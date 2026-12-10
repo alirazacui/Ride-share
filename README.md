@@ -19,12 +19,28 @@ cd Ride-share
 ```
 
 ### 2. Backend (Python 3.12+)
+
+**Windows (PowerShell):**
+```powershell
+cd rideshare_backend
+py -m venv venv
+venv\Scripts\Activate.ps1           # if blocked, run once: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements.txt
+copy .env.example .env
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py seed_demo_rides
+python manage.py runserver 0.0.0.0:8000
+```
+(In Command Prompt use `venv\Scripts\activate.bat`. When it works the prompt starts with `(venv)`.)
+
+**Linux / macOS:**
 ```bash
 cd rideshare_backend
 python3 -m venv venv
-source venv/bin/activate            # Windows: venv\Scripts\activate
+source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                # Windows: copy .env.example .env
+cp .env.example .env
 python manage.py migrate            # creates a fresh, empty database
 python manage.py createsuperuser    # your admin login
 python manage.py seed_demo_rides    # optional: demo drivers + upcoming rides
