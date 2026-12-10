@@ -1,0 +1,82 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Ride #{{ trip.pk }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<a href="{% url 'dashboard:rides' %}" class="small"><span class="material-symbols-outlined" style="font-size:16px">arrow_back</span> All rides</a>
+<div class="page-head" style="margin-top:12px">
+  <div>
+    <span class="eyebrow">Ride #{{ trip.pk }}</span>
+    <h1 class="title" style="font-size:28px;line-height:34px">{{ trip.route.name }}</h1>
+    <div class="page-meta">{{ trip.departure_time|date:"l d M Y, g:i A" }} · {{ trip.route.total_distance_km }} km · about {{ trip.route.estimated_duration_minutes }} min</div>
+  </div>
+  <div class="btn-row">{% status trip.status %}{% if trip.gender_preference == 'FEMALE_ONLY' %}<span class="pill rose">Women only</span>{% endif %}{% if trip.is_negotiable %}<span class="pill amber">Negotiable</span>{% endif %}</div>
+</div>
+
+<div class="grid two">
+  <div class="stack">
+    <section class="card"><div id="map" aria-label="Route map"></div>
+      <p class="small muted" style="margin:10px 0 0">Green: start · Red: end · Grey dots: stops · Amber: passenger pickups. Map © OpenStreetMap.</p></section>
+    <section class="card">
+      <div class="card-head"><div><h2>Bookings</h2><div class="card-sub">{{ trip.booked_seats }} of {{ trip.total_seats }} seats taken</div></div></div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Passenger</th><th>Pickup → drop-off</th><th>Seats</th><th>Fare</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for b in bookings %}
+          <tr>
+            <td><a href="{% url 'dashboard:user' b.passenger_id %}"><b>{{ b.passenger.full_name }}</b></a><br><span class="small muted">{{ b.created_at|ago }}</span></td>
+            <td>{{ b.pickup_name|default:b.from_stop.name }} → {{ b.dropoff_name|default:b.to_stop.name }}</td>
+            <td class="num">{{ b.number_of_seats }}<span class="small muted"> ({% if b.female_seats %}{{ b.female_seats }}F{% endif %}{% if b.male_seats %} {{ b.male_seats }}M{% endif %})</span></td>
+            <td class="num"><b>Rs. {{ b.fare_per_seat }}</b>{% if b.fare_per_seat != b.listed_fare_per_seat and b.listed_fare_per_seat %}<br><span class="small muted">listed Rs. {{ b.listed_fare_per_seat }} · {{ b.offers.count }} offer{{ b.offers.count|pluralize }}</span>{% endif %}</td>
+            <td>{% status b.status %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="5"><div class="empty">No bookings yet.</div></td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+  <div class="stack">
+    <section class="card">
+      <h2 style="margin-bottom:14px">Driver &amp; vehicle</h2>
+      <div class="person" style="margin-bottom:14px"><div class="avatar">{% if trip.driver.profile_photo %}<img src="{{ trip.driver.profile_photo|media }}" alt="">{% else %}{{ trip.driver|initials }}{% endif %}</div>
+        <div class="who"><a href="{% url 'dashboard:user' trip.driver_id %}"><b>{{ trip.driver.full_name }}</b></a><span class="small muted">{{ trip.driver.phone }}</span></div></div>
+      <dl class="kv">
+        <dt>Vehicle</dt><dd>{{ trip.vehicle.company }} {{ trip.vehicle.model_name }} ({{ trip.vehicle.get_vehicle_type_display }})</dd>
+        <dt>Plate</dt><dd class="mono">{{ trip.vehicle.plate_number }}</dd>
+        <dt>Fare / seat</dt><dd>Rs. {{ trip.fare_per_seat }} <span class="muted small">(suggested Rs. {{ trip.suggested_fare_per_seat }})</span></dd>
+        <dt>Seats</dt><dd>{{ trip.available_seats }} free of {{ trip.total_seats }}</dd>
+        {% if trip.notes %}<dt>Note</dt><dd>{{ trip.notes }}</dd>{% endif %}
+        {% if trip.cancellation_reason %}<dt>Cancelled</dt><dd style="color:var(--error)">{{ trip.cancellation_reason }}</dd>{% endif %}
+      </dl>
+    </section>
+    <section class="card">
+      <h2 style="margin-bottom:14px">Stops</h2>
+      <ul class="timeline">
+        {% for s in stops %}
+          <li class="{% if forloop.first %}start{% elif forloop.last %}end{% endif %}"><b>{{ s.name }}</b><div class="small muted">{{ s.distance_from_start_km }} km from start</div></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{{ map_data|json_script:"map-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  const data = JSON.parse(document.getElementById('map-data').textContent);
+  const map = L.map('map');
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+  const line = L.polyline(data.path, { color: '#006b58', weight: 5 }).addTo(map);
+  data.stops.forEach((s, i) => {
+    const color = i === 0 ? '#2e7d32' : (i === data.stops.length - 1 ? '#c62828' : '#6f7975');
+    L.circleMarker([s.lat, s.lng], { radius: i === 0 || i === data.stops.length - 1 ? 9 : 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 })
+      .bindTooltip(s.name).addTo(map);
+  });
+  data.pickups.forEach((p) => L.circleMarker([p.lat, p.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#d97706', fillOpacity: 1 })
+    .bindTooltip(p.who + ' — ' + p.name).addTo(map));
+  map.fitBounds(line.getBounds(), { padding: [30, 30] });
+</script>
+{% endblock %}

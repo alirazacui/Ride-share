@@ -1,0 +1,126 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}{{ u.full_name }}{% endblock %}
+{% block content %}
+<a href="{% url 'dashboard:users' %}" class="small"><span class="material-symbols-outlined" style="font-size:16px">arrow_back</span> Back to verifications</a>
+
+<div class="page-head" style="margin-top:12px">
+  <div style="display:flex;gap:16px;align-items:center">
+    <div class="avatar lg">{% if u.profile_photo %}<img src="{{ u.profile_photo|media }}" alt="">{% else %}{{ u|initials }}{% endif %}</div>
+    <div>
+      <h1 class="title" style="font-size:28px;line-height:34px;margin:0">{{ u.full_name }}</h1>
+      <div class="btn-row" style="margin-top:6px">
+        {% status u.status %}
+        {% if u.driver_status != 'NONE' %}<span class="pill dark">Driver: {{ u.get_driver_status_display }}</span>{% endif %}
+        {% if cnic_blocked %}<span class="pill red"><span class="material-symbols-outlined">block</span>CNIC blacklisted</span>{% endif %}
+        {% if u.is_verification_overdue %}<span class="pill red">Waiting over 24h</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    {% if u.status == 'BANNED' %}
+      <form method="post" action="{% url 'dashboard:user-action' u.pk 'unban' %}" data-confirm="Unban {{ u.full_name }} and remove their CNIC from the blacklist?">{% csrf_token %}
+        <button class="btn secondary"><span class="material-symbols-outlined">lock_open</span>Unban</button></form>
+    {% else %}
+      <button class="btn danger-outline" data-danger data-reason-action="{% url 'dashboard:user-action' u.pk 'ban' %}"
+              data-reason-title="Ban {{ u.full_name }}?" data-reason-hint="The account is blocked and the CNIC can never register again."
+              data-reason-confirm="Ban & blacklist CNIC"><span class="material-symbols-outlined">block</span>Ban user</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid two">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Identity documents</h2><div class="card-sub">Click a picture to enlarge. Check the name and CNIC number match the profile.</div></div>
+      </div>
+      <div class="docs">
+        {% for label, file, required in documents %}
+          <div class="doc">
+            {% if file %}
+              <a class="thumb" href="{{ file|media }}" data-lightbox="{{ label }} — {{ u.full_name }}"><img src="{{ file|media }}" alt="{{ label }}"></a>
+            {% else %}
+              <div class="missing"><div><span class="material-symbols-outlined" style="font-size:32px">image_not_supported</span><br>Not uploaded</div></div>
+            {% endif %}
+            <div class="cap">{{ label }}{% if required and not file %}<span class="pill red">Missing</span>{% elif file %}<span class="pill mint">Uploaded</span>{% endif %}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if u.status == 'PENDING' %}
+        <div class="banner" style="margin:20px 0 0;background:linear-gradient(90deg,var(--surface-high),var(--surface-container));color:var(--on-surface);box-shadow:none">
+          <div class="icon" style="background:#fff"><span class="material-symbols-outlined" style="color:var(--primary)">badge</span></div>
+          <div><div class="t">Profile review</div><p>Submitted {{ u.submitted_at|ago }}. Verifying lets {{ u.first_name }} book rides.</p></div>
+          <div class="btn-row" style="margin-left:auto">
+            <button class="btn danger-outline" data-danger data-reason-action="{% url 'dashboard:user-action' u.pk 'reject' %}"
+                    data-reason-title="Reject {{ u.first_name }}'s profile" data-reason-hint="They will be asked to upload their documents again."
+                    data-reason-confirm="Reject profile">Reject</button>
+            <form method="post" action="{% url 'dashboard:user-action' u.pk 'verify' %}">{% csrf_token %}
+              <button class="btn"><span class="material-symbols-outlined">verified</span>Verify profile</button></form>
+          </div>
+        </div>
+      {% endif %}
+      {% if u.driver_status == 'PENDING' %}
+        <div class="banner" style="margin:12px 0 0;background:linear-gradient(90deg,var(--surface-high),var(--surface-container));color:var(--on-surface);box-shadow:none">
+          <div class="icon" style="background:#fff"><span class="material-symbols-outlined" style="color:var(--primary)">directions_car</span></div>
+          <div><div class="t">Driver review</div><p>License submitted {{ u.driver_submitted_at|ago }}.{% if u.status != 'VERIFIED' %} Verify the profile too, so they can offer rides.{% endif %}</p></div>
+          <div class="btn-row" style="margin-left:auto">
+            <button class="btn danger-outline" data-danger data-reason-action="{% url 'dashboard:user-action' u.pk 'reject-driver' %}"
+                    data-reason-title="Reject driver details" data-reason-hint="They will be asked to upload their license again."
+                    data-reason-confirm="Reject license">Reject</button>
+            <form method="post" action="{% url 'dashboard:user-action' u.pk 'verify-driver' %}">{% csrf_token %}
+              <button class="btn"><span class="material-symbols-outlined">verified</span>Verify driver</button></form>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if vehicles %}
+    <section class="card">
+      <div class="card-head"><div><h2>Vehicles</h2><div class="card-sub">Verify vehicles on the Vehicle Approvals page.</div></div>
+        <a class="btn secondary sm" href="{% url 'dashboard:vehicles' %}">Vehicle approvals</a></div>
+      <div class="docs">
+        {% for v in vehicles %}
+          <div class="doc">
+            {% if v.front_image %}<a class="thumb" href="{{ v.front_image|media }}" data-lightbox="{{ v }}"><img src="{{ v.front_image|media }}" alt="{{ v }}"></a>
+            {% else %}<div class="missing">No photo</div>{% endif %}
+            <div class="cap"><span>{{ v.company }} {{ v.model_name }}<br><span class="small muted">{{ v.plate_number }} · {{ v.get_vehicle_type_display }}</span></span>{% status v.status %}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <h2 style="margin-bottom:14px">Profile</h2>
+      <dl class="kv">
+        <dt>Email</dt><dd>{{ u.email }}{% if u.is_email_verified %} <span class="pill mint">verified</span>{% endif %}</dd>
+        <dt>Phone</dt><dd>{{ u.phone|default:"—" }}</dd>
+        <dt>CNIC</dt><dd class="mono">{{ u.cnic|default:"—" }}</dd>
+        <dt>Gender</dt><dd>{{ u.get_gender_display|default:"—" }}</dd>
+        <dt>Address</dt><dd>{{ u.address|default:"—" }}</dd>
+        <dt>License no.</dt><dd>{{ u.driving_license_no|default:"—" }}</dd>
+        <dt>Bank</dt><dd>{% if u.bank_name %}{{ u.bank_name }} · {{ u.account_number }}{% else %}—{% endif %}</dd>
+        <dt>Joined</dt><dd>{{ u.date_joined|date:"d M Y, g:i A" }}</dd>
+        <dt>Rides offered</dt><dd>{{ trips_count }}</dd>
+        <dt>Bookings</dt><dd>{{ bookings_count }}</dd>
+        {% if u.rejection_reason %}<dt>Last reason</dt><dd style="color:var(--error)">{{ u.rejection_reason }}</dd>{% endif %}
+        {% if u.driver_rejection_reason %}<dt>Driver reason</dt><dd style="color:var(--error)">{{ u.driver_rejection_reason }}</dd>{% endif %}
+      </dl>
+    </section>
+    <section class="card">
+      <h2 style="margin-bottom:14px">Decision history</h2>
+      <ul class="timeline">
+        {% for log in logs %}
+          <li><b>{{ log.get_action_display }}</b>
+            <div class="small muted">{{ log.created_at|date:"d M Y, g:i A" }} · {{ log.admin.get_full_name|default:log.admin.email|default:"system" }}</div>
+            {% if log.reason %}<div class="small">“{{ log.reason }}”</div>{% endif %}</li>
+        {% empty %}<li class="muted">No admin decisions yet.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

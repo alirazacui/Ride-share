@@ -1,0 +1,6 @@
+<div class="filters">
+  {% for key, label, n in tabs %}
+    <a class="filter-chip {% if key == tab %}active{% endif %}" href="?tab={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ label }} <span class="n">{{ n }}</span></a>
+  {% endfor %}
+  {% block extra %}{% endblock %}
+</div>

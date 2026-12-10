@@ -1,0 +1,36 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Rides{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Corridor Radar</span>
+  <h1 class="title">Live &amp; Active Rides</h1>
+  <div class="page-meta">Every ride offered on Ride Share. Search a ride number in the top bar (e.g. #12).</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>#</th><th>Driver</th><th>Route</th><th>Departure</th><th>Seats</th><th>Fare</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for t in page %}
+        <tr>
+          <td class="mono">#{{ t.pk }}</td>
+          <td><div class="person"><div class="avatar">{{ t.driver|initials }}</div><div class="who"><b>{{ t.driver.full_name }}</b><span class="small muted">{{ t.vehicle.company }} {{ t.vehicle.model_name }}</span></div></div></td>
+          <td style="max-width:280px"><b>{{ t.route.name }}</b><br><span class="small muted">{{ t.route.total_distance_km }} km · {{ t.route.estimated_duration_minutes }} min</span>
+            {% if t.gender_preference == 'FEMALE_ONLY' %}<span class="pill rose">Women</span>{% elif t.gender_preference == 'MALE_ONLY' %}<span class="pill grey">Men</span>{% endif %}</td>
+          <td class="num">{{ t.departure_time|date:"D d M" }}<br><span class="small muted">{{ t.departure_time|date:"g:i A" }}</span></td>
+          <td class="num">{{ t.booked_seats }}/{{ t.total_seats }}{% if t.requests %}<br><span class="pill amber">{{ t.requests }} request{{ t.requests|pluralize }}</span>{% endif %}</td>
+          <td class="num"><b>Rs. {{ t.fare_per_seat }}</b>{% if t.is_negotiable %}<br><span class="small muted">negotiable</span>{% endif %}</td>
+          <td>{% status t.status %}</td>
+          <td><a class="btn sm ghost" href="{% url 'dashboard:ride' t.pk %}">Open</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty"><span class="material-symbols-outlined">near_me</span>No rides here.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

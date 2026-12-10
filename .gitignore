@@ -1,0 +1,8 @@
+# Project documentation PDF (contains personal details) — not published
+*.pdf
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

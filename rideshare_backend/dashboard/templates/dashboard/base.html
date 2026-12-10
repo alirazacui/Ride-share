@@ -1,0 +1,107 @@
+{% load static panel %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin{% endblock %} · RideShare Admin</title>
+  <link rel="icon" href="{% static 'dashboard/logo_icon.png' %}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0">
+  <link rel="stylesheet" href="{% static 'dashboard/css/panel.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon"><img src="{% static 'dashboard/logo_icon.png' %}" alt=""></div>
+      <div>
+        <div class="brand-name">Ride Share</div>
+        <div class="brand-sub">Admin Portal</div>
+      </div>
+    </div>
+    <span class="brand-tag"><span class="material-symbols-outlined" style="font-size:14px">verified_user</span>Verification Centre</span>
+
+    {% with n=request.resolver_match.url_name %}
+    <div class="nav-title">Operations &amp; Control</div>
+    <nav class="nav">
+      <a href="{% url 'dashboard:overview' %}" class="{% if n == 'overview' %}active{% endif %}">
+        <span class="material-symbols-outlined">dashboard</span>Overview</a>
+      <a href="{% url 'dashboard:users' %}" class="{% if n == 'users' or n == 'user' %}active{% endif %}">
+        <span class="material-symbols-outlined">badge</span>User Verifications
+        {% if nav_counts.verifications %}<span class="count">{{ nav_counts.verifications }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:vehicles' %}" class="{% if n == 'vehicles' %}active{% endif %}">
+        <span class="material-symbols-outlined">directions_car</span>Vehicle Approvals
+        {% if nav_counts.vehicles %}<span class="count">{{ nav_counts.vehicles }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:rides' %}" class="{% if n == 'rides' or n == 'ride' %}active{% endif %}">
+        <span class="material-symbols-outlined">near_me</span>Live &amp; Active Rides</a>
+      <a href="{% url 'dashboard:bookings' %}" class="{% if n == 'bookings' %}active{% endif %}">
+        <span class="material-symbols-outlined">confirmation_number</span>Bookings</a>
+      <span class="disabled"><span class="material-symbols-outlined">gavel</span>Disputes &amp; Conflicts<span class="soon">SOON</span></span>
+      <a href="{% url 'dashboard:blacklist' %}" class="{% if n == 'blacklist' %}active{% endif %}">
+        <span class="material-symbols-outlined">shield_lock</span>CNIC Blacklist</a>
+      <a href="{% url 'dashboard:reports' %}" class="{% if n == 'reports' %}active{% endif %}">
+        <span class="material-symbols-outlined">monitoring</span>Analytics</a>
+      <a href="{% url 'dashboard:settings' %}" class="{% if n == 'settings' %}active{% endif %}">
+        <span class="material-symbols-outlined">settings</span>Fare &amp; Settings</a>
+    </nav>
+    {% endwith %}
+
+    <div class="sidebar-foot">
+      <div><span class="dot"></span><b>Server online</b></div>
+      <div style="opacity:.75;margin-top:4px">Classic admin: <a href="/admin/" style="color:var(--secondary-fixed)">/admin/</a></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <form class="search" action="{% url 'dashboard:search' %}" method="get" role="search">
+        <span class="material-symbols-outlined muted">search</span>
+        <input name="q" placeholder="Search passenger, driver, CNIC, phone or ride #" value="{{ request.GET.q|default:'' }}" aria-label="Search">
+      </form>
+      <span class="chip-time"><span class="material-symbols-outlined" style="font-size:16px">schedule</span>PKT (UTC+5) · <span id="pkt-clock"></span></span>
+      <a class="icon-btn" href="{% url 'dashboard:users' %}?tab=overdue" title="Verifications pending over 24h">
+        <span class="material-symbols-outlined">notifications</span>
+        {% if nav_counts.verifications %}<span class="badge">{{ nav_counts.verifications }}</span>{% endif %}
+      </a>
+      <div class="admin-chip">
+        <div class="avatar">{{ request.user|initials }}</div>
+        <div class="who">
+          <div class="name">{{ request.user.get_full_name|default:request.user.email }}</div>
+          <div class="role">{% if request.user.is_superuser %}Super Admin{% else %}Admin{% endif %} · RideShare</div>
+        </div>
+        <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}
+          <button class="icon-btn" title="Log out"><span class="material-symbols-outlined">logout</span></button>
+        </form>
+      </div>
+    </header>
+
+    <main class="content">
+      {% if messages %}
+        <div class="messages">
+          {% for m in messages %}
+            <div class="msg {{ m.tags }}"><span class="material-symbols-outlined">{% if m.tags == 'success' %}check_circle{% else %}error{% endif %}</span>{{ m }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<dialog class="modal" id="reason-dialog">
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <h3>Reason</h3>
+    <p class="hint muted small"></p>
+    <div class="field"><label for="reason-text">Reason (shown to the user)</label>
+      <textarea id="reason-text" name="reason" required maxlength="500"></textarea></div>
+    <div class="btn-row" style="justify-content:flex-end">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn">Confirm</button>
+    </div>
+  </form>
+</dialog>
+<script src="{% static 'dashboard/js/panel.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

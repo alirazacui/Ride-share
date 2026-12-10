@@ -1,0 +1,47 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Vehicle approvals{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Fleet Desk</span>
+  <h1 class="title">Vehicle Approvals</h1>
+  <div class="page-meta">Check the photo shows the number plate and the papers match the vehicle.</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="stack">
+  {% for v in page %}
+    <div class="card" style="box-shadow:none;background:var(--surface-low)">
+      <div class="grid" style="grid-template-columns: 1fr 1fr 1.3fr;align-items:start">
+        <div class="doc">{% if v.front_image %}<a class="thumb" href="{{ v.front_image|media }}" data-lightbox="{{ v }} — photo"><img src="{{ v.front_image|media }}" alt="Vehicle photo"></a>{% else %}<div class="missing">No photo</div>{% endif %}<div class="cap">Vehicle photo</div></div>
+        <div class="doc">{% if v.registration_image %}<a class="thumb" href="{{ v.registration_image|media }}" data-lightbox="{{ v }} — papers"><img src="{{ v.registration_image|media }}" alt="Registration papers"></a>{% else %}<div class="missing">No papers</div>{% endif %}<div class="cap">Registration papers</div></div>
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:8px"><h3>{{ v.company }} {{ v.model_name }} {{ v.model_year|default:"" }}</h3>{% status v.status %}</div>
+          <dl class="kv" style="margin-top:12px">
+            <dt>Plate</dt><dd class="mono">{{ v.plate_number }}</dd>
+            <dt>Type</dt><dd>{{ v.get_vehicle_type_display }} · {{ v.seats }} seats</dd>
+            <dt>Fuel</dt><dd>{{ v.get_fuel_type_display }}{% if v.has_ac %} · AC{% endif %}</dd>
+            <dt>Colour</dt><dd>{{ v.color }}</dd>
+            <dt>Owner</dt><dd><a href="{% url 'dashboard:user' v.owner_id %}">{{ v.owner.full_name }}</a> · {{ v.owner.get_driver_status_display }}</dd>
+            <dt>Added</dt><dd>{{ v.created_at|ago }}</dd>
+            {% if v.rejection_reason %}<dt>Reason</dt><dd style="color:var(--error)">{{ v.rejection_reason }}</dd>{% endif %}
+          </dl>
+          {% if v.status == 'PENDING' %}
+          <div class="btn-row" style="margin-top:14px">
+            <form method="post" action="{% url 'dashboard:vehicle-action' v.pk 'verify' %}">{% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn"><span class="material-symbols-outlined">verified</span>Verify vehicle</button></form>
+            <button class="btn danger-outline" data-danger data-reason-action="{% url 'dashboard:vehicle-action' v.pk 'reject' %}"
+                    data-reason-title="Reject {{ v }}" data-reason-hint="The driver will be told why." data-reason-confirm="Reject vehicle">Reject</button>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="empty"><span class="material-symbols-outlined">directions_car</span>No vehicles here.</div>
+  {% endfor %}
+  </div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

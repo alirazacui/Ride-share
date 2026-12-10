@@ -1,0 +1,61 @@
+# Ride Share — Final Year Project
+
+Route-matched ride sharing for Pakistan: passengers book seats on drivers'
+daily routes and share the petrol cost.
+
+| Folder | What |
+|---|---|
+| `rideshare_backend/` | Django + Django REST Framework API, admin panel (`/panel/`) |
+| `rideshare_frontend/` | Flutter app (Android, iOS, web) |
+
+---
+
+## Run it on a new computer
+
+### 1. Get the code
+```bash
+git clone https://github.com/alirazacui/Ride-share.git
+cd Ride-share
+```
+
+### 2. Backend (Python 3.12+)
+```bash
+cd rideshare_backend
+python3 -m venv venv
+source venv/bin/activate            # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env                # Windows: copy .env.example .env
+python manage.py migrate            # creates a fresh, empty database
+python manage.py createsuperuser    # your admin login
+python manage.py seed_demo_rides    # optional: demo drivers + upcoming rides
+python manage.py runserver 0.0.0.0:8000
+```
+- Admin panel: http://127.0.0.1:8000/panel/
+- API docs: http://127.0.0.1:8000/api/docs/
+- Email OTP codes are printed in this terminal while testing.
+- Demo driver logins: `hamza@demo.rideshare.local` / `Demo#Pass1` (also ayesha, bilal, usman, mahnoor, saad).
+
+### 3. App (Flutter stable)
+In a second terminal:
+```bash
+cd rideshare_frontend
+flutter pub get
+flutter run -d chrome                       # in the browser
+flutter run                                 # Android emulator (talks to 10.0.2.2:8000)
+flutter run --dart-define=API_BASE_URL=http://<PC-IP>:8000   # real phone on the same Wi-Fi
+```
+
+### 4. Tests
+```bash
+cd rideshare_backend && python manage.py test
+cd rideshare_frontend && flutter test
+```
+
+---
+
+## About the database
+The database file (`db.sqlite3`) and uploaded pictures (`media/`) are **not** in
+this repository — they contain users' personal data (CNICs, phone numbers).
+Every computer starts with its own empty database (step 2). To share one set of
+data between computers, run the backend on one machine and point the other
+app at it with `API_BASE_URL`, or use the online server.

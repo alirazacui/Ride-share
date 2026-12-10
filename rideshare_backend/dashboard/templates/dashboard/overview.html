@@ -1,0 +1,189 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Command Console</span>
+    <div class="page-meta"><span class="live"></span>Manual CNIC verification · {{ kpi.users }} registered users · fuel Rs. {{ fare.fuel_price_per_litre }}/litre</div>
+    <h1 class="title">Mobility &amp; Verification<br>Centre</h1>
+  </div>
+  <div style="display:grid;gap:10px;justify-items:end">
+    <nav class="tabs">
+      <a class="active" href="{% url 'dashboard:overview' %}">All Operations</a>
+      <a href="{% url 'dashboard:users' %}">Verifications<span class="n">({{ kpi.pending }})</span></a>
+      <a href="{% url 'dashboard:rides' %}?tab=live">Live Rides<span class="n">({{ kpi.live }})</span></a>
+      <a href="{% url 'dashboard:vehicles' %}">Vehicles<span class="n">({{ kpi.vehicles_pending }})</span></a>
+      <a href="{% url 'dashboard:blacklist' %}">CNIC Shield<span class="n">({{ kpi.blocked }})</span></a>
+    </nav>
+    <div class="btn-row">
+      <a class="btn ghost" href="{% url 'dashboard:reports' %}"><span class="material-symbols-outlined">monitoring</span>Analytics</a>
+      <a class="btn" href="#blacklist-hub"><span class="material-symbols-outlined">block</span>Quick CNIC Ban</a>
+    </div>
+  </div>
+</div>
+
+<div class="grid kpis">
+  <div class="card kpi {% if kpi.overdue %}danger{% else %}warn{% endif %}"><span class="blob"></span>
+    <div class="top"><span class="label">Pending<br>verifications</span>
+      {% if kpi.overdue %}<span class="pill red">{{ kpi.overdue }} SLA breach</span>{% else %}<span class="pill mint">On time</span>{% endif %}</div>
+    <div class="value num">{{ kpi.pending }} <small>awaiting</small></div>
+    <div class="foot">Review within 24 hours</div>
+    <div class="bar {% if kpi.overdue %}warn{% endif %}"><span style="width: {{ kpi.overdue|pct:kpi.pending }}%"></span></div>
+  </div>
+  <div class="card kpi"><span class="blob"></span>
+    <div class="top"><span class="label">Upcoming<br>rides</span><span class="pill teal">Live: {{ kpi.live }}</span></div>
+    <div class="value num">{{ kpi.upcoming }}</div>
+    <div class="foot">{{ kpi.requests }} booking request{{ kpi.requests|pluralize }} waiting for drivers</div>
+  </div>
+  <div class="card kpi violet"><span class="blob"></span>
+    <div class="top"><span class="label">Confirmed<br>bookings</span><span class="pill grey">7 days</span></div>
+    <div class="value num">{{ kpi.confirmed_week }}</div>
+    <div class="foot">Seats agreed in the last week</div>
+  </div>
+  <div class="card kpi danger"><span class="blob"></span>
+    <div class="top"><span class="label">CNIC<br>blacklist</span><span class="pill dark"><span class="material-symbols-outlined">lock</span>Locked</span></div>
+    <div class="value num">{{ kpi.blocked }}</div>
+    <div class="foot"><b style="color:var(--error)">+{{ kpi.blocked_week }}</b> this week</div>
+  </div>
+  <div class="card kpi"><span class="blob"></span>
+    <div class="top"><span class="label">Verified<br>community</span><span class="pill mint"><span class="material-symbols-outlined">verified</span>Verified</span></div>
+    <div class="value num">{{ kpi.verified }}</div>
+    <div class="foot">{{ kpi.drivers }} driver{{ kpi.drivers|pluralize }} · +{{ kpi.users_week }} sign-ups this week</div>
+    <div class="bar"><span style="width: {{ kpi.verified|pct:kpi.users }}%"></span></div>
+  </div>
+</div>
+
+{% if kpi.overdue %}
+<div class="banner" role="alert">
+  <div class="icon"><span class="material-symbols-outlined">notifications_active</span></div>
+  <div>
+    <div class="t">SLA warning · {{ kpi.overdue }} submission{{ kpi.overdue|pluralize }} older than 24 hours</div>
+    <p>Users waiting more than 24 hours for document review should be verified or rejected now.</p>
+  </div>
+  <a class="btn" href="{% url 'dashboard:users' %}?tab=overdue">Inspect {{ kpi.overdue }} stalled</a>
+</div>
+{% else %}<div style="height:20px"></div>{% endif %}
+
+<div class="grid two">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Identity &amp; Document Inspection Desk</h2>
+          <div class="card-sub">Check CNICs, driving licenses and live photos, then verify or reject.</div>
+        </div>
+        <a class="btn secondary sm" href="{% url 'dashboard:users' %}">Open queue ({{ kpi.pending }})</a>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>User profile</th><th>Role &amp; mode</th><th>CNIC</th><th>Submitted</th><th></th></tr></thead>
+          <tbody>
+          {% for u in queue %}
+            <tr>
+              <td><div class="person">
+                <div class="avatar">{% if u.profile_photo %}<img src="{{ u.profile_photo|media }}" alt="">{% else %}{{ u|initials }}{% endif %}</div>
+                <div class="who"><b>{{ u.full_name }}</b><span class="small muted">{{ u.phone|default:u.email }}</span></div>
+              </div></td>
+              <td>
+                {% if u.driver_status == 'PENDING' %}<span class="pill dark">Driver partner</span>{% else %}<span class="pill grey">Commuter rider</span>{% endif %}
+                {% if u.gender == 'FEMALE' %}<span class="pill rose">Women</span>{% endif %}
+              </td>
+              <td class="mono">{{ u.cnic|mask_cnic }}</td>
+              <td>
+                {% with since=u.submitted_at|default:u.driver_submitted_at %}
+                  <span class="small">{{ since|ago }}</span><br>
+                  {% if since|hours_since >= 24 %}<span class="pill red">Over 24h</span>{% else %}<span class="pill mint">Within SLA</span>{% endif %}
+                {% endwith %}
+              </td>
+              <td><a class="btn sm" href="{% url 'dashboard:user' u.pk %}">Review</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5"><div class="empty"><span class="material-symbols-outlined">task_alt</span>No one is waiting — the queue is clear.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Active Commutes</h2>
+          <div class="card-sub">Rides in progress and the next departures.</div>
+        </div>
+        <a class="btn secondary sm" href="{% url 'dashboard:rides' %}"><span class="material-symbols-outlined">map</span>All rides</a>
+      </div>
+      <div class="grid halves">
+        {% for t in rides %}
+          <a class="ride-card" href="{% url 'dashboard:ride' t.pk %}" style="color:inherit;text-decoration:none">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar">{{ t.driver|initials }}</div>
+              <div style="flex:1;min-width:0">
+                <b>{{ t.driver.full_name }}</b>
+                <div class="small muted">{{ t.vehicle.company }} {{ t.vehicle.model_name }} · {{ t.vehicle.plate_number }}</div>
+              </div>
+              {% status t.status %}
+            </div>
+            <div class="route"><span class="material-symbols-outlined" style="color:var(--secondary)">trip_origin</span>{{ t.route.name }}</div>
+            <div class="small muted">{{ t.departure_time|date:"D d M, g:i A" }} · {{ t.route.total_distance_km }} km</div>
+            <div class="seatbar" title="{{ t.booked_seats }} of {{ t.total_seats }} seats booked">
+              {% for i in ''|center:t.total_seats %}<span class="{% if forloop.counter <= t.booked_seats %}on{% endif %}"></span>{% endfor %}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span><b style="font-size:18px">Rs. {{ t.fare_per_seat }}</b> <span class="small muted">/ seat</span></span>
+              <span>{% if t.gender_preference == 'FEMALE_ONLY' %}<span class="pill rose">Women only</span>{% endif %}{% if t.is_negotiable %}<span class="pill amber">Negotiable</span>{% endif %}</span>
+            </div>
+          </a>
+        {% empty %}
+          <div class="empty"><span class="material-symbols-outlined">directions_car</span>No upcoming rides.</div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" id="blacklist-hub">
+      <div class="card-head">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="avatar" style="background:var(--error-container);color:var(--on-error-container)"><span class="material-symbols-outlined">shield_lock</span></div>
+          <div><h2>CNIC Blacklist Hub</h2><div class="card-sub">Blocked CNICs can never register again.</div></div>
+        </div>
+        <span class="pill grey">{{ kpi.blocked }} blocked</span>
+      </div>
+      <form method="post" action="{% url 'dashboard:blacklist' %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'dashboard:overview' %}">
+        <div class="field"><label for="bl-cnic">Citizen CNIC (13 digits)</label>
+          <input id="bl-cnic" name="cnic" placeholder="e.g. 42101-1234567-1" pattern="\d{5}-\d{7}-\d" required></div>
+        <div class="field"><label for="bl-reason">Enforcement reason</label>
+          <textarea id="bl-reason" name="reason" rows="2" placeholder="e.g. Forged documents" required></textarea></div>
+        <button class="btn danger" style="width:100%"><span class="material-symbols-outlined">lock</span>Blacklist CNIC</button>
+        <p class="small muted" style="margin:8px 0 0">If an account uses this CNIC it is banned too.</p>
+      </form>
+      <h3 style="margin:20px 0 10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase" class="muted">Recent ban records</h3>
+      {% for b in recent_bans %}
+        <div style="display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid #eef1f6">
+          <div><b class="mono">{{ b.cnic }}</b><div class="small" style="color:var(--error)">{{ b.reason|truncatechars:40 }}</div></div>
+          <div class="small muted" style="text-align:right">{{ b.created_at|date:"d M" }}<br>{{ b.blocked_by.first_name|default:"System" }}</div>
+        </div>
+      {% empty %}<p class="small muted">No bans yet.</p>{% endfor %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Recent decisions</h2><div class="card-sub">Audit log of admin actions</div></div></div>
+      <ul class="timeline">
+        {% for log in activity %}
+          <li><b>{{ log.get_action_display }}</b> — <a href="{% url 'dashboard:user' log.user_id %}">{{ log.user.full_name }}</a>
+            <div class="small muted">{{ log.created_at|ago }} · by {{ log.admin.first_name|default:"admin" }}{% if log.reason %} · “{{ log.reason|truncatechars:40 }}”{% endif %}</div></li>
+        {% empty %}<li class="muted">No decisions yet.</li>{% endfor %}
+      </ul>
+    </section>
+
+    <section class="card" style="background:linear-gradient(135deg,var(--surface-high),var(--surface-container))">
+      <h3>Disputes &amp; Conflicts</h3>
+      <p class="small muted" style="margin:6px 0 0">The dispute desk arrives with the payments &amp; ratings module.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

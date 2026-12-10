@@ -1,0 +1,32 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Analytics</span>
+  <h1 class="title">Ride Share Analytics</h1>
+  <div class="page-meta">Confirmed bookings (accepted, in progress and completed).</div>
+</div></div>
+<div class="grid kpis">
+  <div class="card kpi"><span class="blob"></span><span class="label">Fares agreed</span><div class="value num">Rs. {{ totals.fares|default:0 }}</div><div class="foot">all confirmed bookings</div></div>
+  <div class="card kpi violet"><span class="blob"></span><span class="label">Confirmed bookings</span><div class="value num">{{ bookings_total }}</div><div class="foot">{{ totals.seats|default:0 }} seats</div></div>
+  <div class="card kpi warn"><span class="blob"></span><span class="label">Average fare</span><div class="value num">Rs. {{ avg_fare }}</div><div class="foot">per seat</div></div>
+  <div class="card kpi"><span class="blob"></span><span class="label">Rides offered</span><div class="value num">{{ rides_total }}</div><div class="foot">not cancelled</div></div>
+  <div class="card kpi danger"><span class="blob"></span><span class="label">Women-only rides</span><div class="value num">{{ women_rides }}</div><div class="foot">{{ negotiated }} booking{{ negotiated|pluralize }} negotiated</div></div>
+</div>
+<div class="grid two" style="margin-top:18px">
+  <section class="card">
+    <div class="card-head"><div><h2>Confirmed bookings — last 14 days</h2></div></div>
+    <div class="chart" role="img" aria-label="Bookings per day">
+      {% for day, n, h in chart %}
+        <div class="col" title="{{ day|date:'D d M' }}: {{ n }}"><span class="small num">{{ n }}</span><div class="b" style="height: {{ h }}%"></div><span class="l">{{ day|date:"d" }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <h2 style="margin-bottom:12px">Busiest routes</h2>
+    {% for r in top_routes %}
+      <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #eef1f6"><span>{{ r.route__name }}</span><b class="num">{{ r.n }}</b></div>
+    {% empty %}<p class="small muted">No confirmed bookings yet.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

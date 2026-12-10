@@ -1,0 +1,30 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Seat Ledger</span>
+  <h1 class="title">Bookings</h1>
+  <div class="page-meta">Requests, confirmed seats and fare negotiations.</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Passenger</th><th>Ride</th><th>Pickup → drop-off</th><th>Seats</th><th>Fare</th><th>Status</th><th>Created</th></tr></thead>
+    <tbody>
+    {% for b in page %}
+      <tr>
+        <td><a href="{% url 'dashboard:user' b.passenger_id %}"><b>{{ b.passenger.full_name }}</b></a></td>
+        <td><a href="{% url 'dashboard:ride' b.trip_id %}">#{{ b.trip_id }}</a> · {{ b.trip.driver.full_name }}<br><span class="small muted">{{ b.trip.departure_time|date:"D d M, g:i A" }}</span></td>
+        <td style="max-width:260px">{{ b.pickup_name|default:"—" }} → {{ b.dropoff_name|default:"—" }}</td>
+        <td class="num">{{ b.number_of_seats }}</td>
+        <td class="num"><b>Rs. {{ b.total_fare }}</b><br><span class="small muted">Rs. {{ b.fare_per_seat }}/seat{% if b.listed_fare_per_seat and b.fare_per_seat != b.listed_fare_per_seat %} (listed {{ b.listed_fare_per_seat }}){% endif %}</span></td>
+        <td>{% status b.status %}{% if b.offer_by %}<br><span class="small muted">offer by {{ b.get_offer_by_display|lower }}</span>{% endif %}</td>
+        <td class="small muted">{{ b.created_at|ago }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="7"><div class="empty"><span class="material-symbols-outlined">confirmation_number</span>No bookings here.</div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

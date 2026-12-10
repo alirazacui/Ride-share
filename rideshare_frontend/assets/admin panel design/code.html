@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"on-secondary":"#ffffff","on-secondary-container":"#00705c","primary-container":"#0d5c4d","surface-dim":"#d2d9f4","tertiary-container":"#804000","error-container":"#ffdad6","on-tertiary":"#ffffff","primary-fixed":"#aaf0dc","on-tertiary-fixed":"#301400","surface-bright":"#faf8ff","on-primary-fixed":"#00201a","on-surface":"#131b2e","inverse-on-surface":"#eef0ff","on-primary-fixed-variant":"#005143","outline":"#6f7975","surface-container":"#eaedff","surface-container-high":"#e2e7ff","primary-fixed-dim":"#8fd4c1","surface-variant":"#dae2fd","secondary-fixed-dim":"#78d8be","on-tertiary-fixed-variant":"#713700","tertiary-fixed":"#ffdcc5","outline-variant":"#bfc9c4","error":"#ba1a1a","on-surface-variant":"#3f4945","inverse-primary":"#8fd4c1","secondary-fixed":"#95f4d9","secondary":"#006b58","tertiary":"#5e2d00","tertiary-fixed-dim":"#ffb783","background":"#faf8ff","on-secondary-fixed-variant":"#005142","on-error-container":"#93000a","surface-container-highest":"#dae2fd","surface-tint":"#21695a","primary":"#004337","surface-container-lowest":"#ffffff","surface-container-low":"#f2f3ff","on-primary":"#ffffff","secondary-container":"#92f1d7","on-secondary-fixed":"#002019","on-tertiary-container":"#ffb47e","inverse-surface":"#283044","on-background":"#131b2e","surface":"#faf8ff","on-primary-container":"#8dd2bf","on-error":"#ffffff"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"gutter-sm":"0.75rem","space-xl":"2rem","gutter":"1rem","space-lg":"1.5rem","space-md":"1rem","space-sm":"0.5rem","space-xs":"0.25rem","margin":"1rem","margin-md":"1.5rem"},"fontFamily":{"body-sm":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"label-sm":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"label-md":["Plus Jakarta Sans"],"body-md":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"label-lg":["Plus Jakarta Sans"]},"fontSize":{"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-lg":["30px",{"lineHeight":"38px","letterSpacing":"-0.01em","fontWeight":"700"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"headline-lg-mobile":["24px",{"lineHeight":"32px","fontWeight":"700"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"700"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"headline-md":["20px",{"lineHeight":"28px","fontWeight":"600"}],"display-lg":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"800"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-primary text-on-primary z-50 flex flex-col justify-between shadow-[0_2px_12px_rgba(0,67,55,0.18)]"><div class="flex flex-col"><div class="p-space-lg flex flex-col gap-space-xs"><div class="flex items-center gap-space-sm"><div class="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container"><span class="material-symbols-outlined text-[22px]">commute</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-primary">Humsafar</span><span class="font-label-sm text-label-sm uppercase tracking-wider text-primary-fixed opacity-90">Admin Portal</span></div></div><div class="mt-space-sm inline-flex items-center gap-space-xs px-space-sm py-space-xs bg-primary-container/80 rounded-full w-fit"><span class="material-symbols-outlined text-[14px] text-primary-fixed">verified_user</span><span class="font-label-sm text-label-sm text-primary-fixed">Regulatory Transit Node</span></div></div><div class="px-space-md py-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-widest text-primary-fixed/60 px-space-sm">Operations &amp; Control</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary-container text-on-primary-container font-label-lg font-bold rounded-lg shadow-sm"><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm transition-all bg-primary-container text-on-primary-container font-label-lg font-bold rounded-lg shadow-sm" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-label-lg text-label-lg">Overview</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-primary-fixed/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="user-verifications" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">badge</span><span class="font-label-lg text-label-lg">User Verifications</span></div><span class="bg-secondary text-on-secondary font-label-sm text-label-sm px-space-xs py-0.5 rounded-full">24</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-primary-fixed/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="live-active-rides" href="#"><span class="material-symbols-outlined text-[20px]">near_me</span><span class="font-label-lg text-label-lg">Live &amp; Active Rides</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-primary-fixed/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="dispute-conflict-center" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">gavel</span><span class="font-label-lg text-label-lg">Dispute &amp; Conflicts</span></div><span class="bg-error text-on-error font-label-sm text-label-sm px-space-xs py-0.5 rounded-full">3</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-primary-fixed/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="cnic-blacklist" href="#"><span class="material-symbols-outlined text-[20px]">shield_person</span><span class="font-label-lg text-label-lg">CNIC Blacklist</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-primary-fixed/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="financial-fare-analytics" href="#"><span class="material-symbols-outlined text-[20px]">query_stats</span><span class="font-label-lg text-label-lg">Financial Analytics</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-primary-fixed/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="system-settings" href="#"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-label-lg text-label-lg">System Settings</span></a></nav></div><div class="p-space-md m-space-md rounded-xl bg-primary-container/40 flex flex-col gap-space-xs"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-primary-fixed-dim">Server Network</span><span class="flex items-center gap-1.5 font-label-sm text-label-sm text-secondary-fixed"><span class="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse"></span>Online</span></div><span class="font-body-sm text-body-sm text-primary-fixed/70">PK-KHI Core Region 1</span></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-lg flex-1 max-w-xl"><div class="relative w-full"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span><input class="w-full h-10 pl-10 pr-space-md rounded-lg bg-surface-container-low font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-secondary transition-all" placeholder="Search passenger, driver CNIC, ride ID, or route code..." type="text"/></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm"><span class="material-symbols-outlined text-[16px] text-secondary">schedule</span><span>PKT (UTC+5) • 11:42 AM</span></div><button class="relative p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">emergency</span><span class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error font-label-sm text-[10px] text-on-error font-bold">2</span></button><button class="p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span></button><div class="h-6 w-px bg-outline-variant/40 mx-space-xs"></div><div class="flex items-center gap-space-sm pl-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-bold leading-tight">Tariq Mehmood</span><span class="font-label-sm text-label-sm text-on-surface-variant">Super Admin • Transit Authority</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-screen px-space-lg py-space-lg"><div class="flex flex-col w-full">
+<!-- Top Control Bar / Dashboard Header -->
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-space-md mb-space-lg">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm flex-wrap">
+<span class="px-space-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm uppercase tracking-wider font-bold">FE-4.0 Command Console</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+          NADRA Citizen Link: <strong class="text-on-surface font-semibold">Active (Latency 48ms)</strong>
+</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm hidden md:inline">•</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm hidden md:inline">Shift: Admin Terminal #04 (Sindh &amp; Punjab Clusters)</span>
+</div>
+<h1 class="font-display-lg text-headline-lg lg:text-display-lg text-on-surface font-extrabold tracking-tight">Regulatory Mobility &amp; Verification Center</h1>
+</div>
+<!-- Actions / Quick Switchers -->
+<div class="flex items-center gap-space-sm flex-wrap">
+<div class="inline-flex rounded-lg bg-surface-container-high p-1 shadow-sm">
+<button class="tab-pill px-space-md py-1.5 rounded-md font-label-md text-label-md font-bold transition-all bg-surface-container-lowest text-primary shadow-sm" id="viewBtn-all" onclick="switchMainTab('all')">All Operations</button>
+<button class="tab-pill px-space-md py-1.5 rounded-md font-label-md text-label-md font-medium text-on-surface-variant hover:text-on-surface transition-all" id="viewBtn-verif" onclick="switchMainTab('verif')">Verifications (18)</button>
+<button class="tab-pill px-space-md py-1.5 rounded-md font-label-md text-label-md font-medium text-on-surface-variant hover:text-on-surface transition-all" id="viewBtn-live" onclick="switchMainTab('live')">Live Radar (1.4k)</button>
+<button class="tab-pill px-space-md py-1.5 rounded-md font-label-md text-label-md font-medium text-on-surface-variant hover:text-on-surface transition-all" id="viewBtn-disputes" onclick="switchMainTab('disputes')">Disputes (6)</button>
+<button class="tab-pill px-space-md py-1.5 rounded-md font-label-md text-label-md font-medium text-on-surface-variant hover:text-on-surface transition-all" id="viewBtn-blacklist" onclick="switchMainTab('blacklist')">CNIC Shield</button>
+</div>
+<button class="flex items-center gap-space-xs px-space-md py-2 rounded-lg bg-surface-container-lowest text-primary font-label-md text-label-md font-bold hover:bg-surface-container-low shadow-sm transition-all" onclick="triggerAuditExport()">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export Audit CSV</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold hover:bg-primary-container shadow-sm transition-all" onclick="openBlacklistModal()">
+<span class="material-symbols-outlined text-[18px]">block</span>
+<span>Quick CNIC Ban</span>
+</button>
+</div>
+</div>
+<!-- KPI Summary Bento Strip (5 Core Operational Metrics) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-space-md mb-space-xl">
+<!-- KPI 1: Urgent Verifications -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div class="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-error-container/40 pointer-events-none transition-transform group-hover:scale-125"></div>
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">Pending Verifications</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm font-bold text-error bg-error-container px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]">timer_off</span>
+          5 SLA Breached
+        </span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-on-surface">18</span>
+<span class="font-label-md text-label-md text-on-surface-variant">/ 24 total awaiting</span>
+</div>
+<div class="mt-space-sm flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span class="flex items-center gap-1 text-tertiary font-semibold">
+<span class="material-symbols-outlined text-[15px]">priority_high</span> FE-4.3 Threshold &gt;24h
+        </span>
+<a class="text-secondary font-bold hover:underline" href="#verifications-section">Review →</a>
+</div>
+<!-- SLA progress indicator -->
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-space-xs overflow-hidden">
+<div class="bg-error h-full rounded-full" style="width: 78%"></div>
+</div>
+</div>
+<!-- KPI 2: Live Commutes -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div class="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-secondary-container/40 pointer-events-none transition-transform group-hover:scale-125"></div>
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">Live Active Commutes</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm font-bold text-secondary bg-secondary-container/60 px-2 py-0.5 rounded-full">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-ping"></span> Real-time
+        </span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-on-surface">1,420</span>
+<span class="font-label-md text-label-md text-secondary font-semibold">+14% rush-hr</span>
+</div>
+<div class="mt-space-sm flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>KHI: 680 • LHR: 512 • ISB: 228</span>
+<span class="font-semibold text-on-surface">98.2% smooth</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-space-xs overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 92%"></div>
+</div>
+</div>
+<!-- KPI 3: Disputes -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div class="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-tertiary-fixed/30 pointer-events-none transition-transform group-hover:scale-125"></div>
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">Active Disputes</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm font-bold text-on-tertiary-container bg-tertiary-container/30 px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]">gavel</span> Escalated
+        </span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-on-surface">6</span>
+<span class="font-label-md text-label-md text-error font-bold">2 High Priority</span>
+</div>
+<div class="mt-space-sm flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Avg Mediation: <strong>18 mins</strong></span>
+<span class="text-tertiary font-bold">94% auto-split</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-space-xs overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 45%"></div>
+</div>
+</div>
+<!-- KPI 4: Blacklisted CNICs -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div class="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-surface-variant pointer-events-none transition-transform group-hover:scale-125"></div>
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">CNIC Blacklist (FE-4.2)</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm font-bold text-on-surface bg-surface-container px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]">shield</span> Hard Locked
+        </span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-on-surface">47</span>
+<span class="font-label-md text-label-md text-error font-medium">+2 this week</span>
+</div>
+<div class="mt-space-sm flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>NADRA Anti-Fraud Index</span>
+<span class="font-bold text-primary">0% bypass</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-space-xs overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 100%"></div>
+</div>
+</div>
+<!-- KPI 5: Carbon & Corridor -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+<div class="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-secondary-fixed/50 pointer-events-none transition-transform group-hover:scale-125"></div>
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">24h Carbon Offset</span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm font-bold text-primary bg-secondary-container px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]">eco</span> Verified
+        </span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-display-lg text-display-lg font-extrabold text-secondary">3.8</span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Tons CO₂</span>
+</div>
+<div class="mt-space-sm flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Corridor Adherence:</span>
+<span class="font-bold text-secondary">88.4%</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-space-xs overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 88%"></div>
+</div>
+</div>
+</div>
+<!-- Operational Notification Banner -->
+<div class="rounded-xl bg-gradient-to-r from-primary via-primary-container to-secondary p-space-md text-on-primary mb-space-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest/15 backdrop-blur-sm flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px] text-secondary-fixed">notification_important</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md font-bold uppercase tracking-wider text-secondary-fixed">SLA Emergency Warning: FE-4.3 Protocol</span>
+<span class="px-2 py-0.5 rounded-full bg-error text-on-error font-label-sm text-label-sm font-bold">5 Submissions &gt; 24 Hours</span>
+</div>
+<p class="font-body-md text-body-md text-primary-fixed/90 mt-0.5">Under regulatory transport charter, unverified commuter identities exceeding 24 hours must be inspected or routed to secondary manual dispatch review immediately.</p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-end md:self-auto shrink-0">
+<button class="px-space-md py-2 rounded-lg bg-surface-container-lowest text-primary font-label-md text-label-md font-bold hover:bg-surface-container-low transition-all" onclick="filterUrgentQueue()">Inspect 5 Stalled Queues</button>
+<button class="p-2 rounded-lg bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 transition-all text-on-primary" onclick="this.closest('.mb-space-xl').remove()"><span class="material-symbols-outlined text-[18px]">close</span></button>
+</div>
+</div>
+<!-- MAIN OPERATIONAL GRID (Asymmetric Bento) -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-xl items-start">
+<!-- LEFT 8-COL: Verifications & Live Corridor Radar -->
+<div class="xl:col-span-8 flex flex-col gap-space-xl">
+<!-- SECTION 1: User Verification Queue & Document Inspection (FE-4.1 & FE-4.3) -->
+<section class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm" id="verifications-section">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-md pb-space-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Identity &amp; Document Inspection Desk</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container font-label-sm text-label-sm font-bold text-on-secondary-container">FE-4.1 / FE-4.3</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Inspect physical CNICs, Driving Licenses, and Vehicle Excise docs against NADRA database records.</p>
+</div>
+<div class="flex items-center gap-space-xs">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[16px]">filter_alt</span>
+<select class="h-9 pl-8 pr-6 rounded-lg bg-surface-container-low font-label-md text-label-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary appearance-none cursor-pointer" id="roleFilter" onchange="filterVerifTable()">
+<option value="all">All Roles</option>
+<option value="driver">Drivers Only</option>
+<option value="passenger">Passengers Only</option>
+<option value="dual">Dual Commuters</option>
+</select>
+</div>
+<button class="flex items-center gap-1 h-9 px-space-md rounded-lg bg-surface-container text-primary font-label-md text-label-md font-bold hover:bg-surface-container-high transition-all" onclick="bulkApprovePrompt()">
+<span class="material-symbols-outlined text-[16px]">done_all</span> Bulk Approve Clean (4)
+            </button>
+</div>
+</div>
+<!-- Filter Sub-Tabs -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-space-xs mb-space-md">
+<button class="verif-tab-btn px-space-md py-1.5 rounded-full font-label-md text-label-md font-bold bg-primary text-on-primary whitespace-nowrap shadow-sm" onclick="setVerifFilter('all', this)">All Records (12,490)</button>
+<button class="verif-tab-btn px-space-md py-1.5 rounded-full font-label-md text-label-md font-semibold text-on-surface-variant hover:bg-surface-container-high whitespace-nowrap flex items-center gap-1.5" onclick="setVerifFilter('pending', this)">
+            Pending Review <span class="px-1.5 py-0.2 rounded-full bg-surface-container-highest text-on-surface font-bold text-[11px]">18</span>
+</button>
+<button class="verif-tab-btn px-space-md py-1.5 rounded-full font-label-md text-label-md font-semibold text-error hover:bg-error-container/40 whitespace-nowrap flex items-center gap-1.5" onclick="setVerifFilter('urgent', this)">
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+            Over 24h SLA Warning <span class="px-1.5 py-0.2 rounded-full bg-error text-on-error font-bold text-[11px]">5</span>
+</button>
+<button class="verif-tab-btn px-space-md py-1.5 rounded-full font-label-md text-label-md font-semibold text-on-surface-variant hover:bg-surface-container-high whitespace-nowrap" onclick="setVerifFilter('verified', this)">Verified (11,840)</button>
+<button class="verif-tab-btn px-space-md py-1.5 rounded-full font-label-md text-label-md font-semibold text-on-surface-variant hover:bg-surface-container-high whitespace-nowrap" onclick="setVerifFilter('blacklisted', this)">Rejected / Banned (632)</button>
+</div>
+<!-- Table Container -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-space-sm px-space-md rounded-l-lg">User Profile</th>
+<th class="py-space-sm px-space-md">Role &amp; Mode</th>
+<th class="py-space-sm px-space-md">CNIC (NADRA Check)</th>
+<th class="py-space-sm px-space-md">Uploaded Credentials</th>
+<th class="py-space-sm px-space-md">Elapsed Submission</th>
+<th class="py-space-sm px-space-md text-right rounded-r-lg">Audit Verdict</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-surface-container-low" id="verifTableBody">
+<!-- Row 1: Urgent SLA Breached Driver -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group" data-category="urgent pending driver">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="relative w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-sm bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Close up professional portrait of a 30 year old Pakistani male commuter driver wearing a polo shirt with a friendly and trustworthy expression in neutral warm studio lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBzoJlUswamLgni65indiRb9GDXedfVkbjMwJ9HF4vsoOUjYtuuXyYHsYLogD4mIRttrdIC3ra3TA4h_nGgxEEVccYXgXzudJzGzOfC_VQB_bX53Z8vHnxZVV6Wu_fCpSbFSHb0I2U9D4nLHon-kgUkdH-f2sTU2-HGLnPjzezdT_A63mJQF4J8gBuedoNGknVk5I-IYJOia4LaA_ErlN8uqVdQm97nXm4qzMCbZTI"/>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg font-bold text-on-surface truncate">Zubair Usman</span>
+<span class="material-symbols-outlined text-[16px] text-tertiary" title="Urgent Review Required">priority_high</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">+92 321 8492019</span>
+<span class="font-body-sm text-body-sm text-outline truncate text-[11px]">z.usman@lahorecommute.pk</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col gap-1 items-start">
+<span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">directions_car</span> Driver Partner
+                    </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Toyota Corolla (LEB-19-9402)</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md font-mono text-on-surface font-semibold cnic-mask" data-real="35202-8491029-1">35202-*******-1</span>
+<button class="text-outline hover:text-primary transition-colors" onclick="toggleCnicMask(this)" title="Toggle masking">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+</button>
+</div>
+<span class="inline-flex items-center gap-1 text-[11px] font-label-sm text-secondary font-bold mt-0.5">
+<span class="material-symbols-outlined text-[13px]">verified</span> 100% NADRA OCR Match
+                    </span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-1.5 flex-wrap">
+<button class="px-2 py-1 rounded bg-surface-container font-label-sm text-label-sm font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1" onclick="previewDoc('CNIC Front &amp; Back', 'Zubair Usman')">
+<span class="material-symbols-outlined text-[14px]">id_card</span> CNIC (2)
+                    </button>
+<button class="px-2 py-1 rounded bg-surface-container font-label-sm text-label-sm font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1" onclick="previewDoc('Driving License (LEF-Valid 2027)', 'Zubair Usman')">
+<span class="material-symbols-outlined text-[14px]">license</span> License
+                    </button>
+<span class="px-2 py-1 rounded bg-surface-container-low font-label-sm text-label-sm text-outline">Excise Verified</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm font-bold text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">warning</span> 26h ago
+                    </span>
+<span class="font-body-sm text-[11px] text-error font-medium">SLA Breached (+2h)</span>
+</div>
+</td>
+<td class="py-space-md px-space-md text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1.5 rounded-lg bg-secondary/15 hover:bg-secondary text-secondary hover:text-on-secondary transition-all" onclick="approveUser('Zubair Usman', this)" title="Approve &amp; Verify">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</button>
+<button class="p-1.5 rounded-lg bg-error-container/40 hover:bg-error text-error hover:text-on-error transition-all" onclick="rejectUserModal('Zubair Usman')" title="Reject with Reason">
+<span class="material-symbols-outlined text-[18px]">cancel</span>
+</button>
+<button class="p-1.5 rounded-lg bg-surface-container hover:bg-inverse-surface text-on-surface hover:text-inverse-on-surface transition-all" onclick="quickBanUser('35202-8491029-1', 'Zubair Usman')" title="Blacklist CNIC">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Recent Pending Passenger (Female - Women-Only Commuter) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group" data-category="pending passenger">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="relative w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-sm bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Portrait of a young Pakistani female university student wearing modern modest pastel hijab smiling gently with clean corporate lighting and teal background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB5ysnX4YBG9Ux4I6cBwjsMfrUBmBXdP-3TG7RG9tbqdvEL73ckiox_bsdtp-w-SED4kQWxKv2RrEc1kLLWlO9c3s4_y049_J7qZPGuzplYR8P_eP0syoZVt-vbprOz1x0Qy_A2Cjd1kzwSaPb1e1oul-TwSeTPNAolAR22nIHs7RFHeSt7MkImaG9bJE0vxmcxACUoIkA4kPP4LAOgMexpWr-qS6HD_vskqKk299o"/>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg font-bold text-on-surface truncate">Areeba Siddiqui</span>
+<span class="px-1.5 py-0.2 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-[10px] font-bold">Women Commute</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">+92 300 2938411</span>
+<span class="font-body-sm text-body-sm text-outline truncate text-[11px]">areeba.s@khi-university.edu.pk</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col gap-1 items-start">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">person</span> Commuter Rider
+                    </span>
+<span class="font-label-sm text-label-sm text-secondary font-bold">Safe Corridor Enrolled</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md font-mono text-on-surface font-semibold cnic-mask" data-real="42101-7391823-4">42101-*******-4</span>
+<button class="text-outline hover:text-primary transition-colors" onclick="toggleCnicMask(this)" title="Toggle masking">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+</button>
+</div>
+<span class="inline-flex items-center gap-1 text-[11px] font-label-sm text-secondary font-bold mt-0.5">
+<span class="material-symbols-outlined text-[13px]">verified</span> 99.4% Face Biometric OK
+                    </span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-1.5 flex-wrap">
+<button class="px-2 py-1 rounded bg-surface-container font-label-sm text-label-sm font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1" onclick="previewDoc('CNIC Front &amp; Back + Student Card', 'Areeba Siddiqui')">
+<span class="material-symbols-outlined text-[14px]">badge</span> CNIC &amp; Uni ID
+                    </button>
+<span class="px-2 py-1 rounded bg-secondary-fixed/30 text-on-secondary-fixed-variant font-label-sm text-label-sm font-semibold">Selfie Confirmed</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm font-bold text-on-surface flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-secondary">schedule</span> 3h ago
+                    </span>
+<span class="font-body-sm text-[11px] text-secondary font-medium">Within SLA Target</span>
+</div>
+</td>
+<td class="py-space-md px-space-md text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1.5 rounded-lg bg-secondary/15 hover:bg-secondary text-secondary hover:text-on-secondary transition-all" onclick="approveUser('Areeba Siddiqui', this)" title="Approve &amp; Verify">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</button>
+<button class="p-1.5 rounded-lg bg-error-container/40 hover:bg-error text-error hover:text-on-error transition-all" onclick="rejectUserModal('Areeba Siddiqui')" title="Reject with Reason">
+<span class="material-symbols-outlined text-[18px]">cancel</span>
+</button>
+<button class="p-1.5 rounded-lg bg-surface-container hover:bg-inverse-surface text-on-surface hover:text-inverse-on-surface transition-all" onclick="quickBanUser('42101-7391823-4', 'Areeba Siddiqui')" title="Blacklist CNIC">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Dual Commuter (Urgent Review Warning) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group" data-category="urgent pending dual">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="relative w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-sm bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Portrait of an experienced Pakistani mid-career banker wearing eyeglasses and formal business attire against soft office background with teal and amber hues" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8a7LuBm2NabcdVbqBni5rgVxB746r4pQbgH_b8GGsc2RrMtmawdhP1BuUIhZyY3pAdXsJBwO5HZaolP8BaD0OZA5jiyO_3V4L5h9GvDFyckFM5T3c6MKro3cBQBfhDA4zQ0MysWj5X2p_TK3iLEAgcUMK3qRXoUjJuOpezHMswAeStcmErA57HtYPSisPksaYdHuXbgMXlbLBTqJ9TuY7rG1PKtcDxewJ29W0uVY"/>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg font-bold text-on-surface truncate">Rashid Minhas</span>
+<span class="px-1.5 py-0.2 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-[10px] font-bold">Dual Mode</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">+92 333 5109844</span>
+<span class="font-body-sm text-body-sm text-outline truncate text-[11px]">rashid.minhas@isb-transit.com</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col gap-1 items-start">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">swap_horiz</span> Dual Commuter
+                    </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Honda Civic (ICT-LE-842)</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md font-mono text-on-surface font-semibold cnic-mask" data-real="61101-1928472-9">61101-*******-9</span>
+<button class="text-outline hover:text-primary transition-colors" onclick="toggleCnicMask(this)" title="Toggle masking">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+</button>
+</div>
+<span class="inline-flex items-center gap-1 text-[11px] font-label-sm text-tertiary font-bold mt-0.5">
+<span class="material-symbols-outlined text-[13px]">info</span> Manual Name Diacritic Review
+                    </span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-1.5 flex-wrap">
+<button class="px-2 py-1 rounded bg-surface-container font-label-sm text-label-sm font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1" onclick="previewDoc('CNIC + ICT Excise Smart Card', 'Rashid Minhas')">
+<span class="material-symbols-outlined text-[14px]">file_present</span> Smart Card
+                    </button>
+<button class="px-2 py-1 rounded bg-surface-container font-label-sm text-label-sm font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1" onclick="previewDoc('Islamabad Traffic License', 'Rashid Minhas')">
+<span class="material-symbols-outlined text-[14px]">verified_user</span> License
+                    </button>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm font-bold text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">alarm</span> 24h 40m ago
+                    </span>
+<span class="font-body-sm text-[11px] text-tertiary font-medium">Near Breach Alert</span>
+</div>
+</td>
+<td class="py-space-md px-space-md text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1.5 rounded-lg bg-secondary/15 hover:bg-secondary text-secondary hover:text-on-secondary transition-all" onclick="approveUser('Rashid Minhas', this)" title="Approve &amp; Verify">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</button>
+<button class="p-1.5 rounded-lg bg-error-container/40 hover:bg-error text-error hover:text-on-error transition-all" onclick="rejectUserModal('Rashid Minhas')" title="Reject with Reason">
+<span class="material-symbols-outlined text-[18px]">cancel</span>
+</button>
+<button class="p-1.5 rounded-lg bg-surface-container hover:bg-inverse-surface text-on-surface hover:text-inverse-on-surface transition-all" onclick="quickBanUser('61101-1928472-9', 'Rashid Minhas')" title="Blacklist CNIC">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Verified Regular Commuter -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group opacity-85" data-category="verified passenger">
+<td class="py-space-md px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-bold text-label-lg shrink-0">
+                      MK
+                    </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg font-bold text-on-surface truncate">Mohammad Kazim</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">verified</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">+92 312 4018290</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">Commuter Rider</span>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-mono text-on-surface font-semibold">37405-*******-7</span>
+<span class="font-label-sm text-[11px] text-secondary font-bold">Nadra Verified #8902</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<span class="px-2 py-1 rounded bg-secondary-container/50 text-secondary font-label-sm text-label-sm font-bold flex items-center gap-1 w-fit">
+<span class="material-symbols-outlined text-[14px]">task_alt</span> All Cleared
+                  </span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Validated 18m ago</span>
+</td>
+<td class="py-space-md px-space-md text-right">
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-bold">Approved</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="mt-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pt-space-sm">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing <strong class="text-on-surface">4 of 18 pending</strong> critical regulatory queues. Complete before 18:00 PKT SLA window.</span>
+<div class="flex items-center gap-1">
+<button class="px-3 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-bold hover:bg-surface-container-high transition-colors">Previous</button>
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm font-bold">1</button>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-bold hover:bg-surface-container-high transition-colors">2</button>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-bold hover:bg-surface-container-high transition-colors">Next →</button>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Live & Active Rides Corridor Radar (GPS Telemetry & Deviation Alerts) -->
+<section class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm" id="live-rides-section">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md mb-space-md">
+<div>
+<div class="flex items-center gap-space-xs">
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">Active Commutes Corridor Radar</h2>
+<span class="flex h-2.5 w-2.5 rounded-full bg-secondary relative">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Live corridor tracking with automated waypoint geo-fencing and route deviation alerts.</p>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="px-space-sm py-1 rounded-lg bg-surface-container-low font-label-sm text-label-sm text-on-surface font-semibold">1,420 Active Cars</span>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container text-primary font-label-md text-label-md font-bold hover:bg-surface-container-high transition-all flex items-center gap-1" onclick="toggleTelemetryMap()">
+<span class="material-symbols-outlined text-[16px]">map</span> Expand Map View
+            </button>
+</div>
+</div>
+<!-- Live Visual Feed: Active Ride Cards with Corridor Progress -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
+<!-- Active Commute 1: Normal corridor -->
+<div class="rounded-xl bg-surface-container-low p-space-md shadow-sm hover:shadow transition-all relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center font-bold text-primary font-label-md">
+                  FS
+                </div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">Farhan Shakeel</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-surface-container-high font-medium">Honda City • White</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Car Reg: LEB-21-4820 • Lahore Hub</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">navigation</span> 0 km Detour
+              </span>
+</div>
+<!-- Route Timeline -->
+<div class="my-space-md py-space-xs px-space-sm rounded-lg bg-surface-container-lowest">
+<div class="flex items-center justify-between text-on-surface font-label-md text-label-md font-bold mb-1">
+<span>Johar Town (Phase 1)</span>
+<span class="material-symbols-outlined text-[18px] text-secondary">trending_flat</span>
+<span>Gulberg III (Main Blvd)</span>
+</div>
+<!-- Timeline Bar -->
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden flex mt-2">
+<div class="bg-secondary h-full rounded-full" style="width: 65%"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-[11px] text-on-surface-variant mt-1.5">
+<span>Picked: Bilal &amp; Zain (2/3 Seats Booked)</span>
+<span class="font-bold text-secondary">ETA 12 mins • 8.4 km done</span>
+</div>
+</div>
+<!-- Footer Details & Quick SOS hook -->
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-sm text-headline-sm font-extrabold text-on-surface">Rs. 240 <span class="font-body-sm text-[11px] font-normal text-on-surface-variant">/commuter</span></span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-primary-container/20 text-primary font-bold">Hybrid Fare</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-bold hover:bg-surface-container-high transition-colors" onclick="pingDriver('Farhan Shakeel')">Ping Telemetry</button>
+<button class="px-2.5 py-1 rounded-lg bg-surface-container text-outline hover:text-error hover:bg-error-container/40 transition-colors" onclick="emergencySosModal('Farhan Shakeel', 'LEB-21-4820')" title="Dispatch Help Center">
+<span class="material-symbols-outlined text-[16px]">sos</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Active Commute 2: Route Deviation Warning (Critical Alert) -->
+<div class="rounded-xl bg-surface-container-low p-space-md shadow-sm hover:shadow transition-all relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-error-container text-on-error-container flex items-center justify-center font-bold text-label-md">
+                  MA
+                </div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">Murtaza Abbasi</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-surface-container-high font-medium">Suzuki Cultus • Silver</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Car Reg: BCL-8199 • Karachi Hub</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-error font-label-sm text-label-sm font-bold flex items-center gap-1 animate-pulse">
+<span class="material-symbols-outlined text-[14px]">alt_route</span> +1.2km Detour Warning
+              </span>
+</div>
+<!-- Route Timeline -->
+<div class="my-space-md py-space-xs px-space-sm rounded-lg bg-surface-container-lowest">
+<div class="flex items-center justify-between text-on-surface font-label-md text-label-md font-bold mb-1">
+<span>DHA Phase 5 (Khayaban-e-Shamsheer)</span>
+<span class="material-symbols-outlined text-[18px] text-tertiary">trending_flat</span>
+<span>IBA Karachi (Main Campus)</span>
+</div>
+<!-- Timeline Bar with detour flash -->
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden flex mt-2">
+<div class="bg-tertiary h-full rounded-full" style="width: 40%"></div>
+<div class="bg-error h-full rounded-full" style="width: 15%"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-[11px] text-on-surface-variant mt-1.5">
+<span class="text-error font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">warning</span> Deviation onto University Rd Link
+                </span>
+<span class="font-bold text-on-surface">Passenger (1/2 Booked): Sarah K.</span>
+</div>
+</div>
+<!-- Footer Details & Intercept -->
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-sm text-headline-sm font-extrabold text-on-surface">Rs. 260 <span class="font-body-sm text-[11px] font-normal text-on-surface-variant">/commuter</span></span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-error-container text-error font-bold">Corridor Violation</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1 rounded-lg bg-error text-on-error font-label-sm text-label-sm font-bold hover:bg-error-container hover:text-on-error-container transition-all flex items-center gap-1" onclick="dispatchCallAlert('Murtaza Abbasi', '+92 300 1198273')">
+<span class="material-symbols-outlined text-[14px]">call</span> Intercept Call
+                </button>
+<button class="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-bold hover:bg-surface-container-high transition-colors" onclick="freezeRideTrip('BCL-8199')">Log Deviation</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Simulated Corridor Map Widget Container -->
+<div class="mt-space-md rounded-xl overflow-hidden bg-surface-container-high relative" id="telemetryMapContainer">
+<div class="w-full h-48 bg-cover bg-center rounded-xl relative" data-location="Karachi, Pakistan" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAEuMSEguLzcg2aofxHNa__l9PBoZ2fKUrqjPC875ftbX5oW8kq7cLD4YwVDfIn5172X9JHHbMIAV_w5D3-z0Yp5iG5ejRqgMlCzU0VZprSXwiruBZJM04jK6FfJ_-AOPe06iP2qLq_4na2ongVYIB1VNBRyegTTdTG0pW5nPovFgNr9BScozV01z1jBlMLXHAaXWZ5THn3ghrjPG3hmfDXQ4jq-aO3TOwU2-5P2NY')">
+<div class="absolute inset-0 bg-primary/20 backdrop-blur-[1px] flex flex-col justify-between p-space-md text-on-primary">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs bg-inverse-surface/80 px-space-sm py-1 rounded-md text-inverse-on-surface">
+<span class="material-symbols-outlined text-[16px] text-secondary-fixed">satellite_alt</span>
+<span class="font-label-sm text-label-sm font-bold">GIS Geofencing Engine • Active Polling (5s interval)</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-lowest/90 text-primary font-bold">98.4% On Approved Commuter Corridors</span>
+</div>
+<div class="flex items-end justify-between">
+<div class="bg-inverse-surface/90 p-space-sm rounded-lg backdrop-blur-md max-w-sm">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary-fixed font-bold">Real-time Telemetry Density</span>
+<p class="font-body-sm text-[11px] text-inverse-on-surface/90 mt-0.5">High commuter traffic along Shahrah-e-Faisal (Karachi) &amp; Canal Road (Lahore). Zero safety breaches logged in last 120 mins.</p>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-3 h-3 rounded-full bg-secondary inline-block"></span>
+<span class="font-label-sm text-label-sm font-bold text-on-primary">Safe Path</span>
+<span class="w-3 h-3 rounded-full bg-error inline-block ml-2"></span>
+<span class="font-label-sm text-label-sm font-bold text-on-primary">Flagged Corridor</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- RIGHT 4-COL: Disputes & Conflict Center + CNIC Blacklist Drawer (FE-4.2) -->
+<div class="xl:col-span-4 flex flex-col gap-space-xl">
+<!-- SECTION 3: Dispute & Conflict Center (Escalations & Resolution) -->
+<section class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm" id="disputes-section">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-xs">
+<div class="w-8 h-8 rounded-lg bg-tertiary-container/30 flex items-center justify-center text-on-tertiary-container">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Dispute Resolution Desk</h2>
+<span class="font-body-sm text-[11px] text-on-surface-variant">6 Escalated Tickets Awaiting Mediation</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-error text-on-error font-label-sm text-label-sm font-bold">2 Urgent</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Dispute Card 1: Fare Discrepancy -->
+<div class="rounded-xl bg-surface-container-low p-space-md shadow-sm transition-all hover:shadow">
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-sm text-label-sm font-bold font-mono text-primary bg-surface-container px-2 py-0.5 rounded">TKT #DSP-4091</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-bold">Under Investigation</span>
+</div>
+<h3 class="font-label-lg text-label-lg font-bold text-on-surface">Passenger Fare Discrepancy</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Driver insisted on cash surcharge above agreed hybrid app fare (<strong class="text-on-surface">Rs. 280 agreed</strong> vs <strong class="text-error">Rs. 350 asked</strong>).</p>
+<div class="my-space-sm p-space-xs rounded-lg bg-surface-container-lowest flex items-center justify-between font-label-sm text-label-sm">
+<div class="flex items-center gap-1">
+<span class="text-outline">Driver:</span>
+<span class="font-bold text-on-surface">Hamza Tariq</span>
+</div>
+<span class="text-outline">vs</span>
+<div class="flex items-center gap-1">
+<span class="text-outline">Rider:</span>
+<span class="font-bold text-on-surface">Bilal Ahmed</span>
+</div>
+</div>
+<!-- Mediation Controls -->
+<div class="flex items-center gap-1.5 mt-space-xs pt-space-xs flex-wrap">
+<button class="flex-1 px-space-sm py-1.5 rounded-lg bg-secondary text-on-secondary font-label-sm text-label-sm font-bold hover:bg-secondary/90 transition-all text-center" onclick="resolveDispute('DSP-4091', 'mediate')">Mediate Fare</button>
+<button class="px-space-sm py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-bold hover:bg-surface-container-high transition-colors" onclick="resolveDispute('DSP-4091', 'warning')">Issue Warning</button>
+<button class="px-space-sm py-1.5 rounded-lg bg-error-container text-error font-label-sm text-label-sm font-bold hover:bg-error hover:text-on-error transition-all" onclick="resolveDispute('DSP-4091', 'refund')">Refund</button>
+</div>
+</div>
+<!-- Dispute Card 2: Gender Preference Violation (High Priority) -->
+<div class="rounded-xl bg-error-container/20 p-space-md shadow-sm transition-all hover:shadow relative overflow-hidden">
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-sm text-label-sm font-bold font-mono text-error bg-error-container px-2 py-0.5 rounded">TKT #DSP-4088</span>
+<span class="px-2 py-0.5 rounded-full bg-error text-on-error font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">shield</span> High Priority Flag
+              </span>
+</div>
+<h3 class="font-label-lg text-label-lg font-bold text-on-surface">Gender Preference Violation Report</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Male passenger booked <strong class="text-primary font-bold">Women-Only</strong> labeled commute using a shared family profile. Driver refused entry at pickup.</p>
+<div class="my-space-sm p-space-xs rounded-lg bg-surface-container-lowest flex items-center justify-between font-label-sm text-label-sm">
+<div>
+<span class="text-outline">Rider Profile:</span>
+<span class="font-bold text-on-surface block">Kalsoom Bibi (Shared Acct)</span>
+</div>
+<div class="text-right">
+<span class="text-outline">Host Driver:</span>
+<span class="font-bold text-on-surface block">Dr. Naila Parveen</span>
+</div>
+</div>
+<!-- Escalated Safeguard Actions -->
+<div class="flex items-center gap-1.5 mt-space-xs pt-space-xs flex-wrap">
+<button class="flex-1 px-space-sm py-1.5 rounded-lg bg-error text-on-error font-label-sm text-label-sm font-bold hover:bg-error/90 transition-all text-center" onclick="suspendAccountPrompt('Kalsoom Bibi / Transgressor')">Suspend Acct</button>
+<button class="px-space-sm py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-bold hover:bg-inverse-surface hover:text-inverse-on-surface transition-all" onclick="blacklistFromDispute('42201-9081290-7', 'Gender Preference Policy Breach')">Permanent Blacklist</button>
+<button class="p-1.5 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors" onclick="callCommuter('+92 313 9081221')" title="Contact Driver Directly">
+<span class="material-symbols-outlined text-[16px]">call</span>
+</button>
+</div>
+</div>
+<!-- Dispute Card 3: Severe Detour Complaint -->
+<div class="rounded-xl bg-surface-container-low p-space-md shadow-sm transition-all hover:shadow">
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-sm text-label-sm font-bold font-mono text-outline bg-surface-container px-2 py-0.5 rounded">TKT #DSP-4085</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold">Penalty Deducted</span>
+</div>
+<h3 class="font-label-lg text-label-lg font-bold text-on-surface">Severe Detour Commercial Drop-off</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Driver made an unauthorized 4.8 km cargo pickup detour during office commute. Commuters arrived 34m late.</p>
+<div class="mt-space-sm pt-space-xs flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-secondary font-bold">Rs. 500 compensation credited to riders</span>
+<button class="text-primary font-bold hover:underline" onclick="viewDisputeArchive('DSP-4085')">View History →</button>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: CNIC Blacklist & Security Safeguards Drawer/Panel (FE-4.2) -->
+<section class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm" id="blacklist-section">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-xs">
+<div class="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">shield_person</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">CNIC Blacklist Hub</h2>
+<span class="font-body-sm text-[11px] text-on-surface-variant">FE-4.2 Regulatory Hard Enforcement</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm font-bold">47 Blocked IDs</span>
+</div>
+<!-- Quick Ban Form (FE-4.2 Direct Entry) -->
+<form class="rounded-xl bg-surface-container-low p-space-md shadow-sm mb-space-md flex flex-col gap-space-sm" onsubmit="handleBlacklistSubmit(event)">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-on-surface">Register National ID Ban</span>
+<div>
+<label class="block font-label-sm text-label-sm font-bold text-on-surface-variant mb-1">Citizen CNIC (13 digits)</label>
+<div class="relative">
+<input class="w-full h-10 px-space-md rounded-lg bg-surface-container-lowest font-mono font-label-md text-label-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary" id="inputCnic" placeholder="e.g. 42101-1234567-1" required="" type="text"/>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline text-[16px]">fingerprint</span>
+</div>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm font-bold text-on-surface-variant mb-1">Enforcement Reason (FE-4.2)</label>
+<select class="w-full h-10 px-space-md rounded-lg bg-surface-container-lowest font-label-md text-label-md text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary appearance-none cursor-pointer" id="banReason">
+<option value="Fraud &amp; Document Forgery">Fraud &amp; Document Forgery (Fake CNIC/License)</option>
+<option value="Code of Conduct &amp; Harassment">Safety Violation / Harassment</option>
+<option value="Repeated Route Deviations">Chronic Commercial Detours (&gt;3 strikes)</option>
+<option value="NADRA Criminal Flag">NADRA Criminal Blacklist Link</option>
+<option value="Unregistered Third-Party Driving">Identity Impersonation / Third-Party Driver</option>
+</select>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm font-bold text-on-surface-variant mb-1">Admin Audit Signature Note</label>
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-secondary" id="adminNote" placeholder="Authorized by Reg Officer / Case Ref ID" required="" type="text"/>
+</div>
+<button class="mt-space-xs w-full h-10 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold hover:bg-primary-container shadow-sm transition-all flex items-center justify-center gap-1.5" type="submit">
+<span class="material-symbols-outlined text-[18px]">lock</span> Lock &amp; Push to Federal Filter
+          </button>
+</form>
+<!-- Recent Audit Log of Blacklisted CNICs -->
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-on-surface-variant block mb-space-xs">Recent Ban Records (Live Audit)</span>
+<div class="flex flex-col gap-space-xs font-body-sm text-body-sm" id="blacklistAuditList">
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between">
+<div>
+<span class="font-mono font-bold text-on-surface text-[12px]">35201-9840192-3</span>
+<span class="font-body-sm text-[11px] text-error block">Forged Driving License (Photoshop scan)</span>
+</div>
+<div class="text-right">
+<span class="font-label-sm text-[10px] text-outline block">Yesterday, 16:20</span>
+<span class="font-label-sm text-[10px] font-bold text-primary">Admin: T. Mehmood</span>
+</div>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between">
+<div>
+<span class="font-mono font-bold text-on-surface text-[12px]">42301-0982341-9</span>
+<span class="font-body-sm text-[11px] text-error block">Severe Harassment Strike (DSP-3980)</span>
+</div>
+<div class="text-right">
+<span class="font-label-sm text-[10px] text-outline block">14 Nov 2024</span>
+<span class="font-label-sm text-[10px] font-bold text-primary">Admin: S. Rizvi</span>
+</div>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between">
+<div>
+<span class="font-mono font-bold text-on-surface text-[12px]">61101-7782190-5</span>
+<span class="font-body-sm text-[11px] text-error block">Commercial Bus Impersonation</span>
+</div>
+<div class="text-right">
+<span class="font-label-sm text-[10px] text-outline block">12 Nov 2024</span>
+<span class="font-label-sm text-[10px] font-bold text-primary">Admin: T. Mehmood</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+<!-- INSPECTION & VERIFICATION MODAL (FE-4.1 & FE-4.3 High Fidelity Document Viewer) -->
+<div class="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-sm hidden items-center justify-center p-space-md" id="docViewerModal">
+<div class="w-full max-w-4xl rounded-2xl bg-surface-container-lowest p-space-lg shadow-xl max-h-[921px] overflow-y-auto flex flex-col gap-space-md animate-in fade-in zoom-in duration-150">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">badge</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface" id="modalUserName">Inspection: Zubair Usman</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="modalDocTitle">Document: National Identity Card &amp; NADRA Bio-Record</span>
+</div>
+</div>
+<button class="p-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors" onclick="closeDocModal()">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Comparison Split Screen: Uploaded Document vs NADRA Live Query -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Document Preview Canvas -->
+<div class="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold text-on-surface">Uploaded Scanned Identity Card</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-high font-label-sm text-label-sm text-outline font-mono">1920x1080 • 2.4 MB</span>
+</div>
+<div class="relative w-full h-56 rounded-lg overflow-hidden shadow-inner bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="High quality simulated smart card Pakistani national identity document with clean typography photo badge and official green security holographic watermarks" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_MfjluhFSHtZf-JwrQm3aieORooBAFFL8iOE-oYBxYMBmAV_ytFoLuSLCM0QssF8BFahL5W48b-8yf1luDelHyD5Bgqs6BGdPVs4Qqva_Jj2aKt9R796lpd-v6XgCLIIScgdyiAd3oKsluz8z2waeE5583Jv6b0JweISSof4aZOIDiXTqfkpq-407JoDHc6Rns-XuMmkmZf90yktnqNqKEvZf9AuoP6hDnsqE528"/>
+<div class="absolute bottom-2 left-2 bg-inverse-surface/80 text-inverse-on-surface px-2 py-0.5 rounded text-[11px] font-mono">Front Scan • 300 DPI</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<button class="font-label-sm text-label-sm text-primary font-bold hover:underline flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">zoom_in</span> Full Screen Magnifier
+            </button>
+<span class="font-label-sm text-label-sm text-secondary font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">verified</span> Microprint Verified
+            </span>
+</div>
+</div>
+<!-- NADRA Verisys Live Record Match (FE-4.3) -->
+<div class="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold text-on-surface">NADRA Verisys Direct Registry Match</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold">100% Match</span>
+</div>
+<div class="space-y-space-xs font-body-sm text-body-sm text-on-surface bg-surface-container-lowest p-space-sm rounded-lg">
+<div class="flex justify-between py-1">
+<span class="text-on-surface-variant font-medium">Registered Citizen:</span>
+<strong class="font-semibold">Zubair Usman s/o Usman Ali</strong>
+</div>
+<div class="flex justify-between py-1">
+<span class="text-on-surface-variant font-medium">National CNIC:</span>
+<strong class="font-mono font-semibold">35202-8491029-1</strong>
+</div>
+<div class="flex justify-between py-1">
+<span class="text-on-surface-variant font-medium">Date of Birth:</span>
+<strong class="font-semibold">14-Aug-1993 (Age 31)</strong>
+</div>
+<div class="flex justify-between py-1">
+<span class="text-on-surface-variant font-medium">Perm Address:</span>
+<strong class="text-right max-w-[200px] truncate">H-24, St 12, Johar Town Lahore</strong>
+</div>
+<div class="flex justify-between py-1">
+<span class="text-on-surface-variant font-medium">License LEF-Valid:</span>
+<strong class="text-secondary font-semibold">Clean Record (Expires 2027)</strong>
+</div>
+</div>
+<div class="p-space-xs rounded bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">check_circle</span>
+<span>No criminal or civil transit restrictions on record. Safe to onboard.</span>
+</div>
+</div>
+</div>
+<!-- Action Panel inside inspection -->
+<div class="flex items-center justify-between pt-space-sm flex-wrap gap-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">SLA Timer Status:</span>
+<span class="px-2 py-0.5 rounded bg-error-container text-error font-label-sm text-label-sm font-bold">Overdue: 26h 14m</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-md py-2 rounded-lg bg-error-container text-error font-label-md text-label-md font-bold hover:bg-error hover:text-on-error transition-all" onclick="rejectWithReasonPrompt()">Reject Credential</button>
+<button class="px-space-lg py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold hover:bg-primary-container shadow-sm transition-all flex items-center gap-1" onclick="approveModalUser()">
+<span class="material-symbols-outlined text-[18px]">verified</span> Issue Verified Green Badge
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- QUICK ACTION TOAST NOTIFICATION CONTAINER -->
+<div class="fixed bottom-6 right-6 z-50 bg-inverse-surface text-inverse-on-surface px-space-md py-space-sm rounded-xl shadow-xl font-label-md text-label-md flex items-center gap-space-sm transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none" id="toastMessage">
+<span class="material-symbols-outlined text-secondary-fixed" id="toastIcon">check_circle</span>
+<span id="toastText">Audit action logged successfully to Regulatory Ledger.</span>
+</div>
+</div>
+<!-- Client-side Interactive Logic for Verification, Filters, Masking & Disputes -->
+<script>
+  function showToast(text, icon = 'check_circle') {
+    const toast = document.getElementById('toastMessage');
+    const toastText = document.getElementById('toastText');
+    const toastIcon = document.getElementById('toastIcon');
+    if (!toast) return;
+    toastText.textContent = text;
+    toastIcon.textContent = icon;
+    toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+    toast.classList.add('translate-y-0', 'opacity-100');
+    setTimeout(() => {
+      toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+      toast.classList.remove('translate-y-0', 'opacity-100');
+    }, 3800);
+  }
+
+  function switchMainTab(tab) {
+    const tabs = ['all', 'verif', 'live', 'disputes', 'blacklist'];
+    tabs.forEach(t => {
+      const btn = document.getElementById(`viewBtn-${t}`);
+      if (!btn) return;
+      if (t === tab) {
+        btn.className = 'tab-pill px-space-md py-1.5 rounded-md font-label-md text-label-md font-bold transition-all bg-surface-container-lowest text-primary shadow-sm';
+      } else {
+        btn.className = 'tab-pill px-space-md py-1.5 rounded-md font-label-md text-label-md font-medium text-on-surface-variant hover:text-on-surface transition-all';
+      }
+    });
+
+    const vSec = document.getElementById('verifications-section');
+    const lSec = document.getElementById('live-rides-section');
+    const dSec = document.getElementById('disputes-section');
+    const bSec = document.getElementById('blacklist-section');
+
+    if (tab === 'all') {
+      vSec.classList.remove('hidden');
+      lSec.classList.remove('hidden');
+      dSec.classList.remove('hidden');
+      bSec.classList.remove('hidden');
+      showToast('Switched to Operations Master View');
+    } else if (tab === 'verif') {
+      vSec.classList.remove('hidden');
+      lSec.classList.add('hidden');
+      dSec.classList.add('hidden');
+      bSec.classList.add('hidden');
+      showToast('Filtered: User Verifications Desk');
+    } else if (tab === 'live') {
+      vSec.classList.add('hidden');
+      lSec.classList.remove('hidden');
+      dSec.classList.add('hidden');
+      bSec.classList.add('hidden');
+      showToast('Filtered: Live Corridor Radar');
+    } else if (tab === 'disputes') {
+      vSec.classList.add('hidden');
+      lSec.classList.add('hidden');
+      dSec.classList.remove('hidden');
+      bSec.classList.add('hidden');
+      showToast('Filtered: Dispute Resolution Desk');
+    } else if (tab === 'blacklist') {
+      vSec.classList.add('hidden');
+      lSec.classList.add('hidden');
+      dSec.classList.add('hidden');
+      bSec.classList.remove('hidden');
+      showToast('Filtered: CNIC Blacklist Vault');
+    }
+  }
+
+  function toggleCnicMask(btn) {
+    const container = btn.closest('td').querySelector('.cnic-mask');
+    const isMasked = container.getAttribute('data-masked') !== 'false';
+    const realVal = container.getAttribute('data-real');
+    
+    if (isMasked) {
+      container.textContent = realVal;
+      container.setAttribute('data-masked', 'false');
+      btn.querySelector('.material-symbols-outlined').textContent = 'visibility_off';
+    } else {
+      const parts = realVal.split('-');
+      container.textContent = `${parts[0]}-*******-${parts[2]}`;
+      container.setAttribute('data-masked', 'true');
+      btn.querySelector('.material-symbols-outlined').textContent = 'visibility';
+    }
+  }
+
+  function setVerifFilter(filter, el) {
+    document.querySelectorAll('.verif-tab-btn').forEach(btn => {
+      btn.className = 'verif-tab-btn px-space-md py-1.5 rounded-full font-label-md text-label-md font-semibold text-on-surface-variant hover:bg-surface-container-high whitespace-nowrap';
+    });
+    el.className = 'verif-tab-btn px-space-md py-1.5 rounded-full font-label-md text-label-md font-bold bg-primary text-on-primary whitespace-nowrap shadow-sm';
+
+    const rows = document.querySelectorAll('#verifTableBody tr');
+    rows.forEach(row => {
+      const cat = row.getAttribute('data-category') || '';
+      if (filter === 'all') {
+        row.classList.remove('hidden');
+      } else if (cat.includes(filter)) {
+        row.classList.remove('hidden');
+      } else {
+        row.classList.add('hidden');
+      }
+    });
+  }
+
+  function filterUrgentQueue() {
+    const urgentBtn = document.querySelector('.verif-tab-btn:nth-child(3)');
+    if (urgentBtn) urgentBtn.click();
+    const verifSection = document.getElementById('verifications-section');
+    verifSection.scrollIntoView({ behavior: 'smooth' });
+    showToast('Isolated 5 SLA breached commuter applications', 'priority_high');
+  }
+
+  function filterVerifTable() {
+    const role = document.getElementById('roleFilter').value;
+    const rows = document.querySelectorAll('#verifTableBody tr');
+    rows.forEach(row => {
+      const cat = row.getAttribute('data-category') || '';
+      if (role === 'all' || cat.includes(role)) {
+        row.classList.remove('hidden');
+      } else {
+        row.classList.add('hidden');
+      }
+    });
+  }
+
+  function previewDoc(title, userName) {
+    document.getElementById('modalUserName').textContent = `Inspection: ${userName}`;
+    document.getElementById('modalDocTitle').textContent = `Credential: ${title} & NADRA Verisys Record`;
+    const modal = document.getElementById('docViewerModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeDocModal() {
+    const modal = document.getElementById('docViewerModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  function approveModalUser() {
+    closeDocModal();
+    showToast('Zubair Usman approved. Verification badge deployed to commuter profile.');
+  }
+
+  function rejectWithReasonPrompt() {
+    const reason = prompt('Specify regulatory rejection reason for user notification:', 'Driving License expiry date unclear');
+    if (reason) {
+      closeDocModal();
+      showToast(`Credential rejected: ${reason}`, 'cancel');
+    }
+  }
+
+  function approveUser(userName, btn) {
+    const row = btn.closest('tr');
+    row.style.transition = 'all 0.3s ease';
+    row.style.opacity = '0.4';
+    btn.disabled = true;
+    showToast(`${userName} approved & certified. SMS dispatched.`);
+  }
+
+  function rejectUserModal(userName) {
+    const reason = prompt(`Reason for rejecting ${userName}:`, 'CNIC back scan blurry or unreadable');
+    if (reason) {
+      showToast(`${userName} marked as rejected. Reason: ${reason}`, 'error');
+    }
+  }
+
+  function quickBanUser(cnic, userName) {
+    if (confirm(`Authorize FE-4.2 Blacklist for ${userName} (CNIC: ${cnic})?`)) {
+      document.getElementById('inputCnic').value = cnic;
+      document.getElementById('adminNote').value = `Direct flag from Verification Desk for ${userName}`;
+      document.getElementById('blacklist-section').scrollIntoView({ behavior: 'smooth' });
+      showToast(`CNIC ${cnic} staged for security lockdown.`, 'lock');
+    }
+  }
+
+  function bulkApprovePrompt() {
+    if (confirm('Approve all 4 clean NADRA biometric matches immediately?')) {
+      showToast('Bulk processed 4 user identities without violations.');
+    }
+  }
+
+  function pingDriver(driverName) {
+    showToast(`Telemetry beacon pinged to ${driverName}'s vehicle tracker.`);
+  }
+
+  function emergencySosModal(driverName, reg) {
+    showToast(`Dispatch SOS opened for ${driverName} (${reg}) - Monitoring live audio.`, 'emergency');
+  }
+
+  function dispatchCallAlert(driverName, phone) {
+    showToast(`Initiating Transit Control Room call to ${driverName} (${phone})`, 'phone_in_talk');
+  }
+
+  function freezeRideTrip(carReg) {
+    showToast(`Car ${carReg} deviation logged. Corridor adherence penalty applied.`, 'alt_route');
+  }
+
+  function resolveDispute(ticketId, action) {
+    if (action === 'mediate') {
+      showToast(`Fare mediation algorithm applied to ${ticketId}. Agreed tariff enforced.`);
+    } else if (action === 'warning') {
+      showToast(`Formal regulatory warning recorded against Driver record for ${ticketId}.`);
+    } else if (action === 'refund') {
+      showToast(`Instant PKR refund credited to rider wallet for ${ticketId}.`);
+    }
+  }
+
+  function suspendAccountPrompt(user) {
+    if (confirm(`Suspend commuter account for ${user}?`)) {
+      showToast(`Account ${user} suspended for 14 days pending inquiry.`, 'block');
+    }
+  }
+
+  function blacklistFromDispute(cnic, reason) {
+    document.getElementById('inputCnic').value = cnic;
+    document.getElementById('adminNote').value = reason;
+    document.getElementById('blacklist-section').scrollIntoView({ behavior: 'smooth' });
+    showToast(`CNIC ${cnic} transferred to Blacklist form.`, 'shield');
+  }
+
+  function callCommuter(phone) {
+    showToast(`Connecting secure line to ${phone}...`, 'ring_volume');
+  }
+
+  function viewDisputeArchive(id) {
+    showToast(`Opening complete transcript and telemetry logs for #${id}.`);
+  }
+
+  function handleBlacklistSubmit(e) {
+    e.preventDefault();
+    const cnic = document.getElementById('inputCnic').value;
+    const reason = document.getElementById('banReason').value;
+    const note = document.getElementById('adminNote').value;
+
+    const list = document.getElementById('blacklistAuditList');
+    const newEntry = document.createElement('div');
+    newEntry.className = 'p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between border-l-4 border-error';
+    newEntry.innerHTML = `
+      <div>
+        <span class="font-mono font-bold text-on-surface text-[12px]">${cnic}</span>
+        <span class="font-body-sm text-[11px] text-error block">${reason}</span>
+      </div>
+      <div class="text-right">
+        <span class="font-label-sm text-[10px] text-outline block">Just Now</span>
+        <span class="font-label-sm text-[10px] font-bold text-primary">Admin: T. Mehmood</span>
+      </div>
+    `;
+    list.prepend(newEntry);
+
+    document.getElementById('inputCnic').value = '';
+    document.getElementById('adminNote').value = '';
+    showToast(`FE-4.2 Enforcement: CNIC ${cnic} locked across Pakistan.`, 'gavel');
+  }
+
+  function openBlacklistModal() {
+    document.getElementById('blacklist-section').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('inputCnic').focus();
+  }
+
+  function triggerAuditExport() {
+    showToast('Exporting regulatory audit log (CSV format, 12,490 records)...', 'download');
+  }
+
+  function toggleTelemetryMap() {
+    const map = document.getElementById('telemetryMapContainer');
+    if (map.classList.contains('hidden')) {
+      map.classList.remove('hidden');
+      showToast('Telemetry Corridor GIS View Expanded');
+    } else {
+      map.classList.add('hidden');
+      showToast('GIS Map View Collapsed');
+    }
+  }
+</script></main></div></body></html>
