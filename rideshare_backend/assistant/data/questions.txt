@@ -1,0 +1,793 @@
+# What people ask, one per line, under its topic. English and Roman Urdu.
+# After changing this file run: manage.py train_assistant
+
+[greeting]
+hello there
+salam kya haal hai
+hy
+helo
+assalamualaikum
+walaikum salam
+good afternoon
+hi bot
+how are you
+aap kaise hain
+namaste
+subah bakhair
+are you there
+hello can you hear me
+hi
+hello
+hey there
+good morning
+assalam o alaikum
+salam
+aoa
+hello bhai
+kya haal hai
+kaise ho
+hi can you help me
+salam bhai kaise ho
+good evening
+hey
+
+[thanks]
+thank you
+thanks a lot
+shukria
+bohat bohat shukriya
+okay
+ok
+theek hai
+great
+got it
+samajh gaya
+samajh aa gaya
+nice
+khuda hafiz
+good bye
+that is all
+bas itna hi
+thanks
+thank you so much
+shukriya
+bohat shukriya
+ok thanks
+great thank you
+theek hai shukriya
+jazakallah
+perfect thanks
+acha theek hai
+ok got it
+meherbani
+that helped thanks
+bye
+allah hafiz
+
+[next_ride]
+tell me about my next ride
+next ride details
+agli ride batao
+meri ride kitne baje hai
+when does my ride start tomorrow
+mera agla safar kab hai
+what rides do I have this week
+is hafte meri kitni rides hain
+is my seat confirmed
+meri seat confirm hai
+did my request get accepted
+meri request accept hui
+who is driving me
+kal subah meri ride hai kya
+what time should I be at the pickup point
+upcoming ride ki details
+aaj ki ride kis waqt hai
+is anyone joining my ride
+kitne passengers ne book kiya
+next trip time
+when is my next ride
+what is my next ride
+meri agli ride kab hai
+agli ride kitne baje hai
+show my upcoming rides
+do I have a ride today
+aaj meri koi ride hai
+kal ki ride ka time kya hai
+what time does my ride leave
+when do I have to be ready
+who is my driver tomorrow
+mera driver kaun hai
+is my booking confirmed
+meri booking confirm hui ya nahi
+has the driver accepted my request
+driver ne request accept ki
+where is my pickup point
+status of my booking
+meri ride ka status batao
+upcoming bookings
+
+[my_payment]
+what do I still have to pay
+how much is my bill
+mera bill kitna hai
+kya mujhe kuch dena hai
+any unpaid rides
+unpaid ride hai koi
+did my payment go through
+meri payment confirm hui
+the driver says he did not get the money
+driver keh raha hai paise nahi mile
+I already paid the driver
+main driver ko paise de chuka hoon
+payment abhi tak pending hai
+outstanding amount
+mera hisaab kya hai
+remaining payment
+kis driver ko paise dene hain
+kya meri payment clear hai
+do I have to pay anything
+how much do I owe
+mujhe kitne paise dene hain
+kitne paise baqi hain
+is my payment done
+meri payment ho gayi
+payment status
+my payment is pending
+payment pending kyun hai
+did the driver confirm my payment
+driver ne payment confirm nahi ki
+have I paid for my last ride
+pichli ride ka kiraya diya tha
+I paid but it still shows pending
+maine paise de diye lekin pending dikha raha hai
+
+[how_to_pay]
+how to pay
+what are the ways to pay
+can I pay with jazzcash
+can I pay by easypaisa
+kya cash chalega
+do I pay before or after the ride
+pehle paise dene hain ya baad mein
+paise kis tarah dun
+bank account mein paise bhej sakta hoon
+where can I see the qr code
+qr code kahan hai
+raast se payment ho sakti hai
+do I pay in the app
+app se payment hoti hai
+card se payment ho sakti hai
+debit card chalta hai
+method of payment
+payment karne ka tareeqa kya hai
+how do I pay the driver
+payment kaise karni hai
+can I pay by card
+can I pay cash
+cash de sakta hoon
+easypaisa se pay kar sakta hoon
+jazzcash accept hota hai
+which payment methods are there
+bank transfer kaise karun
+how do I scan the qr code
+do you take credit card
+online payment ka tareeqa
+where is the account number of the driver
+how does payment work
+paise kaise dene hain
+
+[earnings]
+my earnings
+meri earnings dikhao
+how much have I earned so far
+ab tak kitna kamaya hai
+earning kahan dekhun
+where can I see my earnings
+pichle mahine ki kamai
+last month income
+driver ki kamai
+money I made from my rides
+apni rides se kitne paise bane
+total income
+aaj ki earning
+weekly earnings
+mujhe passengers se kitne paise mile
+kamai ka hisaab
+how much did I earn
+show my earnings
+meri kamai kitni hai
+maine kitna kamaya
+is mahine kitni kamai hui
+my income this month
+how much money did I make today
+aaj kitna kamaya
+driver earnings
+total earning batao
+how much have passengers paid me
+kitne paise kamaye maine
+
+[verification]
+when will my account be approved
+mera account kab approve hoga
+account approved or not
+is my profile approved
+meri profile verify hui
+why was my profile rejected
+profile reject kyun hui
+my documents are not checked yet
+documents ki checking kab hogi
+cnic verification status
+cnic verify hone mein kitna time lagega
+is my license approved
+license approve hua ya nahi
+my account is still in review
+account review mein hai
+why does it say pending approval
+booking not allowed until verified
+verified kaise hounga
+admin approval kab milegi
+license reject ho gaya
+is my account verified
+mera account verify hua ya nahi
+why is my account not approved
+account approve kab hoga
+how long does verification take
+verification mein kitna time lagta hai
+my cnic was rejected
+mera cnic reject kyun hua
+profile in review for a long time
+why can I not book rides
+main ride book kyun nahi kar sakta
+license verify nahi hua
+driving license status
+admin ne approve nahi kiya
+when will you check my documents
+documents kab check honge
+my profile status
+
+[book_ride]
+find me a ride
+ride book karni hai
+I need a ride
+mujhe ride book karwani hai
+book a seat for tomorrow
+kal ke liye seat chahiye
+how do I join a ride
+kisi ki ride kaise join karun
+I want to travel to model town
+dha jana hai mujhe
+are there rides to the university
+university ke liye ride hai
+how do I send a request to the driver
+driver ko request kaise bheju
+search a ride near me
+mere qareeb koi ride hai
+I cannot find any ride
+steps to book a ride
+seat reserve karni hai
+women only ride chahiye
+how do I book a ride
+ride kaise book karun
+how to find a ride
+mujhe ride chahiye
+I need a ride to gulberg
+johar town jana hai
+how can I book a seat
+seat kaise book hoti hai
+can I book two seats
+do seat book karni hain
+how do I search for rides
+ride dhoondni hai
+I want to go to the airport
+booking ka tareeqa batao
+how to request a seat for my friend
+no rides are showing
+koi ride nazar nahi aa rahi
+
+[cancel_booking]
+cancel booking
+booking khatam karni hai
+how can I cancel
+main ne ride cancel karni hai
+I want to cancel my seat
+seat cancel kar do
+I booked by mistake cancel it
+ghalti se book ho gayi cancel karo
+my plan changed I will not go
+mera plan change ho gaya
+will I be charged if I cancel
+cancel karne par jurmana hai
+cancellation fee
+cancellation policy
+can I cancel at the last minute
+delete my booking
+as a driver how do I cancel my trip
+my ride was cancelled why
+meri ride cancel kyun hui
+how do I cancel my booking
+booking cancel karni hai
+cancel my ride
+ride cancel kaise karun
+I do not want to go anymore
+main nahi ja sakta ab
+can I cancel after the driver accepted
+is there a fee for cancelling
+cancel karne ke paise lagte hain
+the driver cancelled my ride
+driver ne ride cancel kar di
+how to cancel a ride I offered
+apni ride cancel karni hai
+remove my request
+request wapis leni hai
+
+[offer_ride]
+I have a car and want to share it
+meri gaari hai ride deni hai
+how can I drive with rideshare
+main driver banna chahta hoon
+start driving
+post a ride
+ride post karni hai
+publish my route
+apna route kaise dalun
+how do I give a ride to others
+logon ko ride kaise dun
+vehicle add kahan se hoga
+add a new vehicle
+nayi gaari add karni hai
+car registration papers upload
+gaari ke kaghzat kahan upload karun
+requirements for drivers
+how do I add stops to my route
+offer a ride
+license add karna hai
+how do I offer a ride
+ride offer kaise karun
+I want to become a driver
+driver kaise banun
+how to add my car
+gaari kaise add karun
+how to register my bike
+bike add karni hai
+can I earn with my car
+apni gaari se kamana hai
+what do I need to be a driver
+driver banne ke liye kya chahiye
+how to create a ride
+ride create karni hai
+how do I upload my license
+license kahan upload karun
+edit my vehicle
+change car details
+
+[fare]
+how much is the fare
+kiraya kitna hai
+what will I pay for 10 km
+das kilometer ka kitna kiraya
+how do you calculate the price
+fare calculation
+kiraya calculate kaise hota hai
+rate per km
+is the price per seat
+kiraya har seat ka alag hai
+why do I pay this much
+itna kiraya kyun
+why is it so expensive
+bohat mehnga hai
+base fare kya hai
+fare formula
+fuel price ka fare par asar
+does the fare depend on petrol
+petrol mehnga ho to kiraya barhega
+how is the fare calculated
+kiraya kaise banta hai
+why is the fare so high
+kiraya zyada kyun hai
+fare kitna hoga
+how much does a ride cost
+what is the price per km
+per kilometer kitna kiraya hai
+who decides the price
+is the fare fixed
+kiraya kaun set karta hai
+petrol price and fare
+minimum fare
+sab se kam kiraya kitna hai
+estimate the fare
+
+[negotiate]
+negotiate price
+price negotiate karni hai
+can the price be lowered
+thora kam kar sakte hain
+can I suggest my own fare
+apna kiraya offer kar sakta hoon
+how do I make an offer
+offer kaise bheju
+the driver did not accept my price
+driver ne meri offer reject ki
+bargain karna hai
+rate kam karwao
+kya kiraye par baat ho sakti hai
+how do counter offers work
+offer limit
+discount please
+kuch discount do
+cheaper price possible
+driver ki counter offer ka jawab kaise dun
+can I offer a lower price
+kiraya kam ho sakta hai
+how do I negotiate the fare
+price kam karwani hai
+what is a counter offer
+counter offer kya hai
+can I bargain with the driver
+driver se kiraya kam karwana hai
+how many offers can I make
+kitni dafa offer kar sakte hain
+the driver sent a counter offer
+make a counter offer
+discount mil sakta hai
+
+[pickup_code]
+pickup code
+where is the otp
+otp kahan hai
+otp kya hai aur kis ko dena hai
+which code do I give to the driver
+driver ko kaunsa code dena hai
+how do I start the ride with the code
+code dal kar ride kaise start hogi
+wrong code error
+code ghalat bata raha hai
+the pickup code expired
+pickup code expire ho gaya
+get a new pickup code
+naya code chahiye
+passenger ka code kahan likhun
+why do I need a code at pickup
+code ke baghair ride start ho sakti hai
+six digit code at pickup
+otp match nahi ho raha
+what is the pickup code
+pickup code kya hota hai
+where do I find my code
+code kahan milega
+otp for the driver
+driver otp mang raha hai
+the driver asks for a code
+code kaam nahi kar raha
+the code does not work
+my code expired
+how does the ride start
+ride start kaise hoti hai
+passenger code nahi de raha
+where do I enter the code
+code kahan dalna hai
+
+[track]
+track driver
+driver ki location
+driver ki location dikhao
+driver abhi kahan pohancha
+show me the driver on the map
+gaari kahan hai
+where is the car now
+how many minutes until pickup
+driver ko aane mein kitna time lagega
+live map kahan hai
+open the live map
+driver late hai
+the driver is late
+map kaam nahi kar raha
+where is the passenger waiting
+passenger kahan khara hai
+stop sharing my location
+meri location band karo
+location on karni hai
+can others see my location
+where is my driver
+driver kahan hai
+how can I see the driver on the map
+map par driver kaise dekhun
+live location nahi dikh rahi
+track my ride
+is the driver far away
+driver kitni door hai
+driver kab pohanchega
+how long until the driver arrives
+live tracking kaise kaam karti hai
+the map does not move
+share my location with the driver
+location sharing band karni hai
+turn off my location
+
+[sos]
+sos
+emergency
+help I am scared
+bachao
+mujhe bachao
+someone is following us
+koi hamara peecha kar raha hai
+the driver is drunk
+driver nashe mein hai
+the driver will not stop the car
+driver gaari nahi rok raha
+I need the police
+ambulance chahiye
+ambulance bulao
+how does the emergency button work
+emergency button kahan hai
+who gets my sos alert
+sos kis ko jata hai
+add emergency contact
+emergency number
+I am in danger
+help me please emergency
+mujhe madad chahiye khatra hai
+main khatre mein hoon
+the driver is threatening me
+driver mujhe dhamki de raha hai
+I do not feel safe
+mujhe dar lag raha hai
+what does the sos button do
+sos button kya karta hai
+how to use sos
+we had an accident
+accident ho gaya hai
+call the police
+police ko bulao
+driver galat raste par ja raha hai
+emergency contact kaise add karun
+change my emergency contact
+
+[report]
+report a passenger
+make a complaint
+complaint karni hai
+shikayat darj karni hai
+the driver was rude to me
+driver ne badtameezi ki
+the driver took more money than the fare
+driver ne kiraye se zyada liye
+the driver was using his phone while driving
+driver phone use kar raha tha
+passenger did not show up
+passenger nahi aaya
+the car was not the one in the app
+gaari wo nahi thi jo app mein thi
+block this driver
+is passenger ko block karo
+unblock someone
+status of my complaint
+mere report ka faisla
+appeal against a decision
+I want to report a driver
+driver ki shikayat karni hai
+the passenger was rude
+passenger ne badtameezi ki
+complaint kaise karun
+how do I report a problem
+driver was driving too fast
+driver bohat tez chala raha tha
+the driver asked for more money
+driver ne zyada paise mange
+wrong car came to pick me up
+dusri gaari aayi thi
+the driver did not come
+driver aaya hi nahi
+how can I block someone
+kisi ko block karna hai
+what happened to my report
+meri shikayat ka kya hua
+
+[lost_item]
+I forgot something in the car
+gaari mein kuch bhool gaya hoon
+left my keys in the vehicle
+chabi gaari mein reh gayi
+my laptop is still in the car
+mera laptop reh gaya
+lost my bag
+bag kho gaya
+saman gaari mein reh gaya
+mera saman wapis chahiye
+lost and found
+I left my jacket on the seat
+kuch cheez reh gayi hai
+mera purse gaari mein hai
+found a phone in my car
+meri gaari mein kisi ka bag hai
+how to contact the driver about my lost bag
+gum shuda saman
+I left my bag in the car
+mera bag gaari mein reh gaya
+I lost my phone in the ride
+mera mobile gaari mein reh gaya
+forgot my wallet
+wallet bhool gaya gaari mein
+how do I get my things back
+meri cheez wapis kaise milegi
+lost item
+passenger forgot something in my car
+koi apna saman chor gaya hai
+
+[password]
+forgot password
+password yaad nahi
+I cannot remember my password
+new password
+naya password kaise banaun
+password update
+login problem
+I cannot sign in
+account mein login nahi ho pa raha
+email code did not arrive
+verification code nahi mila email par
+resend the email code
+wrong password error
+password ghalat bata raha hai
+password reset karna hai
+someone knows my password
+sign out other phones
+dusre phone se logout karna hai
+I forgot my password
+password bhool gaya
+how do I change my password
+password change karna hai
+reset password
+password kaise badlun
+I did not get the code by email
+email par code nahi aaya
+cannot log in
+login nahi ho raha
+someone else is using my account
+mera account hack ho gaya
+where is the verification email
+
+[profile]
+edit profile
+profile change karni hai
+my phone number is wrong
+mera number ghalat hai
+new phone number
+naya number add karna hai
+name is spelled wrong
+naam ghalat likha hai
+change profile picture
+photo change karni hai
+address change
+pata change karna hai
+update my bank details
+account number add karna hai
+upload my qr code
+delete my account
+mera account band kar do
+I want to close my account
+apna data delete karwana hai
+change my phone number
+phone number change karna hai
+how do I change my name
+naam change karna hai
+edit my profile
+profile edit kaise karun
+update my address
+apni photo lagani hai
+upload a profile picture
+change my email
+email badalni hai
+how to delete my account
+account delete karna hai
+add my bank account
+bank details add karni hain
+
+[rating]
+rating
+give a rating
+how to give stars
+rating dena
+driver ki rating kaise dun
+rate my passenger
+passenger ko rating deni hai
+who gave me a bad rating
+mujhe kam stars kis ne diye
+is the rating anonymous
+rating kaun dekh sakta hai
+delete a bad review
+bura review hatana hai
+my rating went down
+meri rating gir gayi
+when can I rate
+rating ka option nahi aa raha
+review kaise likhun
+what is my rating
+how do ratings work
+rating kaise deni hai
+how do I rate the driver
+driver ko stars dene hain
+why is my rating low
+meri rating kam kyun hai
+can others see who rated them
+kya driver ko pata chalega maine rating di
+change my rating
+where can I see my reviews
+my reviews
+
+[human]
+human
+support
+customer support
+customer service number
+helpline kya hai
+call me please
+mujhe call karein
+I need help from a real person
+kisi bande se baat karwao
+speak to someone
+speak to the admin
+admin ka number do
+how do I contact you
+aap se rabta kaise karun
+this does not answer my question
+ye jawab sahi nahi
+you do not understand me
+email address of your support
+write to the team
+team ko message karna hai
+I want to talk to a person
+kisi insan se baat karni hai
+connect me to support
+customer care ka number
+talk to an agent
+mujhe admin se baat karni hai
+helpline number
+contact your team
+support se rabta karna hai
+you are not helping
+aap samajh nahi rahe
+real person please
+
+[off_topic]
+how is the weather in lahore
+kal barish hogi
+cricket match kab hai
+who is imran khan
+what is the capital of france
+sing a song
+koi gana sunao
+mujhe biryani khani hai
+order food
+burger order karo
+are you a robot
+kya tum robot ho
+how old are you
+tumhari umar kya hai
+I love you
+translate this sentence
+solve this math problem
+write python code
+what is machine learning
+dollar ka rate kya hai
+gold price today
+latest news
+aaj ki khabar
+play a game
+tell me a story
+kahani sunao
+what is the weather today
+aaj mausam kaisa hai
+who won the match
+cricket ka score kya hai
+tell me a joke
+koi latifa sunao
+what is two plus two
+write my homework
+who is the prime minister
+best biryani in lahore
+gana sunao
+what is your name
+who made you
+do you like me
+order a pizza

@@ -22,6 +22,7 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          options.baseUrl = ApiConfig.apiUrl; // may change in test builds
           final token = await _tokens.accessToken;
           if (token != null && options.extra['auth'] != false) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -34,7 +35,8 @@ class ApiClient {
               error.response?.statusCode == 401 &&
               request.extra['auth'] != false &&
               request.extra['retried'] != true;
-          if (canRetry && await _refreshAccessToken()) {
+          final renewed = canRetry && await _refreshAccessToken();
+          if (renewed) {
             request.extra['retried'] = true;
             request.headers['Authorization'] =
                 'Bearer ${await _tokens.accessToken}';
@@ -45,7 +47,8 @@ class ApiClient {
             }
           }
           if (error.response?.statusCode == 401 &&
-              request.extra['auth'] != false) {
+              request.extra['auth'] != false &&
+              !_refreshUnreachable) {
             await _tokens.clear();
             onSessionExpired?.call();
           }
@@ -63,9 +66,14 @@ class ApiClient {
 
   Future<bool>? _refreshing;
 
+  /// The last refresh got no answer. The session may still be fine, so a bad
+  /// connection does not sign the user out.
+  bool _refreshUnreachable = false;
+
   /// Several requests may fail at once; they all share one refresh call.
   Future<bool> _refreshAccessToken() {
     return _refreshing ??= () async {
+      _refreshUnreachable = false;
       try {
         final refresh = await _tokens.refreshToken;
         if (refresh == null) return false;
@@ -80,7 +88,9 @@ class ApiClient {
           refresh: data['refresh'] as String?,
         );
         return true;
-      } on DioException {
+      } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        _refreshUnreachable = status == null || status >= 500;
         return false;
       } finally {
         _refreshing = null;
@@ -105,8 +115,19 @@ class ApiClient {
     () => dio.post<Map<String, dynamic>>(path, data: data, options: options),
   );
 
+  Future<Map<String, dynamic>> put(String path, {Object? data}) =>
+      _send(() => dio.put<Map<String, dynamic>>(path, data: data));
+
   Future<Map<String, dynamic>> patch(String path, {Object? data}) =>
       _send(() => dio.patch<Map<String, dynamic>>(path, data: data));
+
+  Future<void> delete(String path) async {
+    try {
+      await dio.delete<dynamic>(path);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
 
   Future<Map<String, dynamic>> _send(
     Future<Response<Map<String, dynamic>>> Function() request,

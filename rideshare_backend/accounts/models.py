@@ -7,7 +7,9 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.utils import timezone
 
-from common.validators import cnic_validator, phone_validator, validate_image_file
+from common.validators import (
+    account_number_validator, cnic_validator, phone_validator, validate_image_file,
+)
 
 
 def user_upload_path(instance, filename):
@@ -115,17 +117,25 @@ class User(AbstractUser):
 
     # ---- Payment details (shown to passenger after the ride) ----
     bank_name = models.CharField(max_length=100, blank=True)
-    account_number = models.CharField('account number / IBAN', max_length=34, blank=True)
+    account_title = models.CharField(max_length=100, blank=True)  # name on the account
+    account_number = models.CharField('account number / IBAN', max_length=34, blank=True,
+                                      validators=[account_number_validator])
     account_qr = models.ImageField(
         upload_to=user_upload_path, blank=True, validators=[validate_image_file])
 
-    # ---- Ratings (filled in by the rating module later) ----
+    # ---- Ratings (kept up to date by bookings.services.rate) ----
     passenger_rating = models.DecimalField(max_digits=3, decimal_places=2, default=0)
     passenger_rating_count = models.PositiveIntegerField(default=0)
     driver_rating = models.DecimalField(max_digits=3, decimal_places=2, default=0)
     driver_rating_count = models.PositiveIntegerField(default=0)
 
+    personal_recommendations = models.BooleanField(
+        default=True, help_text='Use past rides and searches for "Rides for you"')
     fcm_token = models.TextField(blank=True)
+
+    @property
+    def has_bank_details(self):
+        return bool(self.account_number or self.account_qr)
     updated_at = models.DateTimeField(auto_now=True)
 
     objects = UserManager()
@@ -238,6 +248,7 @@ class VerificationLog(models.Model):
         DRIVER_REJECT = 'DRIVER_REJECT', 'Driver rejected'
         BAN = 'BAN', 'Banned'
         UNBAN = 'UNBAN', 'Unbanned'
+        CREATE = 'CREATE', 'Account created by an admin'
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='verification_logs')
     admin = models.ForeignKey(

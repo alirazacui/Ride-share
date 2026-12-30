@@ -2,17 +2,22 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/config/api_config.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_logo.dart';
+import '../../../core/utils/open_screen.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/appear.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/password_field.dart';
+import '../../../core/widgets/route_drive.dart';
 import '../../home/home_screen.dart';
 import '../auth_controller.dart';
+import 'forgot_password_screen.dart';
 import 'otp_screen.dart';
 import 'register_screen.dart';
+import 'server_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -31,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _passwordFocus = FocusNode();
 
   bool _loading = false;
+  bool _keepSignedIn = true;
   String? _error;
   bool _needsVerification = false;
 
@@ -59,7 +65,11 @@ class _LoginScreenState extends State<LoginScreen>
 
     setState(() => _loading = true);
     try {
-      await context.read<AuthController>().login(_email.text, _password.text);
+      await context.read<AuthController>().login(
+        _email.text,
+        _password.text,
+        keepSignedIn: _keepSignedIn,
+      );
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
@@ -84,6 +94,21 @@ class _LoginScreenState extends State<LoginScreen>
     'account_banned' => 'This account has been banned. Please contact support.',
     _ => e.message,
   };
+
+  Future<void> _forgotPassword() async {
+    final email = await openScreen<String>(
+      context,
+      ForgotPasswordScreen.routeName,
+      ForgotPasswordScreen(email: _email.text.trim()),
+    );
+    if (email == null || !mounted) return;
+    setState(() {
+      _error = null;
+      _email.text = email;
+      _password.clear();
+    });
+    showNote(context, 'Password changed. Log in with your new password.');
+  }
 
   void _openRegister() {
     Navigator.of(context).push(
@@ -144,7 +169,12 @@ class _LoginScreenState extends State<LoginScreen>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Center(child: AppLogo(width: 210)),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 8),
+                        const RouteDrive(
+                          height: 72,
+                          carColor: AppColors.secondary,
+                        ),
+                        const SizedBox(height: 16),
                         appear(
                           0,
                           Column(
@@ -208,7 +238,30 @@ class _LoginScreenState extends State<LoginScreen>
                             onSubmitted: (_) => _submit(),
                           ),
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 8),
+                        appear(
+                          3,
+                          Material(
+                            type: MaterialType.transparency,
+                            child: CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              secondary: TextButton(
+                                onPressed: _loading ? null : _forgotPassword,
+                                child: const Text('Forgot password?'),
+                              ),
+                              controlAffinity: ListTileControlAffinity.leading,
+                              title: Text(
+                                'Keep me signed in',
+                                style: textTheme.bodyMedium,
+                              ),
+                              value: _keepSignedIn,
+                              onChanged: _loading
+                                  ? null
+                                  : (on) => setState(() => _keepSignedIn = on!),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         appear(
                           3,
                           FilledButton(
@@ -233,6 +286,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 child: Divider(color: AppColors.border),
                               ),
                               Flexible(
+                                flex: 3,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -260,6 +314,10 @@ class _LoginScreenState extends State<LoginScreen>
                             child: const Text('Create an account'),
                           ),
                         ),
+                        if (ApiConfig.testBuild) ...[
+                          const SizedBox(height: 8),
+                          const ServerButton(),
+                        ],
                       ],
                     ),
                   ),

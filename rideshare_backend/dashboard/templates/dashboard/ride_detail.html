@@ -12,7 +12,7 @@
     <h1 class="title" style="font-size:28px;line-height:34px">{{ trip.route.name }}</h1>
     <div class="page-meta">{{ trip.departure_time|date:"l d M Y, g:i A" }} · {{ trip.route.total_distance_km }} km · about {{ trip.route.estimated_duration_minutes }} min</div>
   </div>
-  <div class="btn-row">{% status trip.status %}{% if trip.gender_preference == 'FEMALE_ONLY' %}<span class="pill rose">Women only</span>{% endif %}{% if trip.is_negotiable %}<span class="pill amber">Negotiable</span>{% endif %}</div>
+  <div class="btn-row">{% if trip.status == 'IN_PROGRESS' %}<a class="btn sm" href="{% url 'dashboard:live' %}?ride={{ trip.pk }}">Follow live</a>{% endif %}{% status trip.status %}{% if trip.gender_preference == 'FEMALE_ONLY' %}<span class="pill rose">Women only</span>{% endif %}{% if trip.is_negotiable %}<span class="pill amber">Negotiable</span>{% endif %}</div>
 </div>
 
 <div class="grid two">
@@ -27,10 +27,10 @@
         {% for b in bookings %}
           <tr>
             <td><a href="{% url 'dashboard:user' b.passenger_id %}"><b>{{ b.passenger.full_name }}</b></a><br><span class="small muted">{{ b.created_at|ago }}</span></td>
-            <td>{{ b.pickup_name|default:b.from_stop.name }} → {{ b.dropoff_name|default:b.to_stop.name }}</td>
+            <td>{% firstof b.pickup_name b.from_stop.name %} → {% firstof b.dropoff_name b.to_stop.name %}</td>
             <td class="num">{{ b.number_of_seats }}<span class="small muted"> ({% if b.female_seats %}{{ b.female_seats }}F{% endif %}{% if b.male_seats %} {{ b.male_seats }}M{% endif %})</span></td>
             <td class="num"><b>Rs. {{ b.fare_per_seat }}</b>{% if b.fare_per_seat != b.listed_fare_per_seat and b.listed_fare_per_seat %}<br><span class="small muted">listed Rs. {{ b.listed_fare_per_seat }} · {{ b.offers.count }} offer{{ b.offers.count|pluralize }}</span>{% endif %}</td>
-            <td>{% status b.status %}</td>
+            <td>{% status b.status %}{% if b.status == 'COMPLETED' %}<br><span class="small muted">{{ b.get_payment_status_display }}</span>{% endif %}{% if b.message_count %}<br><a class="small" href="{% url 'dashboard:chat' b.pk %}">{{ b.message_count }} message{{ b.message_count|pluralize }}</a>{% endif %}</td>
           </tr>
         {% empty %}<tr><td colspan="5"><div class="empty">No bookings yet.</div></td></tr>{% endfor %}
         </tbody>

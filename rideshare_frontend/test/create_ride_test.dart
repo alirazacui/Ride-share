@@ -109,6 +109,7 @@ class AuthForTests extends AuthRepository {
   Future<AppUser> login({
     required String email,
     required String password,
+    bool keepSignedIn = true,
   }) async => AppUser.fromJson({
     'id': 1,
     'email': 'd@x.com',

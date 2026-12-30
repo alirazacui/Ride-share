@@ -12,9 +12,11 @@ class AuthRepository {
   Future<bool> get hasSession async => await _tokens.accessToken != null;
 
   /// POST /auth/login/ — saves the tokens and returns the user.
+  /// Without [keepSignedIn] they are forgotten when the app closes.
   Future<AppUser> login({
     required String email,
     required String password,
+    bool keepSignedIn = true,
   }) async {
     final data = await _api.post(
       '/auth/login/',
@@ -24,6 +26,7 @@ class AuthRepository {
     await _tokens.save(
       access: data['access'] as String,
       refresh: data['refresh'] as String,
+      keep: keepSignedIn,
     );
     return AppUser.fromJson(data['user'] as Map<String, dynamic>);
   }
@@ -60,6 +63,7 @@ class AuthRepository {
     await _tokens.save(
       access: data['access'] as String,
       refresh: data['refresh'] as String,
+      keep: true,
     );
     return AppUser.fromJson(data['user'] as Map<String, dynamic>);
   }
@@ -70,6 +74,40 @@ class AuthRepository {
       '/auth/resend-otp/',
       data: {'email': email.trim().toLowerCase()},
       options: ApiClient.public,
+    );
+  }
+
+  /// POST /auth/forgot-password/ — emails a code if the account exists.
+  Future<void> forgotPassword(String email) => _api.post(
+    '/auth/forgot-password/',
+    data: {'email': email.trim().toLowerCase()},
+    options: ApiClient.public,
+  );
+
+  /// POST /auth/reset-password/ — the emailed code sets a new password.
+  Future<void> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) => _api.post(
+    '/auth/reset-password/',
+    data: {
+      'email': email.trim().toLowerCase(),
+      'otp': otp,
+      'new_password': newPassword,
+    },
+    options: ApiClient.public,
+  );
+
+  /// Signs out every other phone; this one gets new tokens.
+  Future<void> changePassword(String oldPassword, String newPassword) async {
+    final data = await _api.post(
+      '/profile/change-password/',
+      data: {'old_password': oldPassword, 'new_password': newPassword},
+    );
+    await _tokens.save(
+      access: data['access'] as String,
+      refresh: data['refresh'] as String,
     );
   }
 

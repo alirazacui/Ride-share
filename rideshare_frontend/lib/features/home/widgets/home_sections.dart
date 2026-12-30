@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../safety/presentation/sos_button.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../auth/data/app_user.dart';
@@ -20,54 +21,6 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(64);
 
-  void _showSos(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
-                  color: AppColors.errorContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.emergency_outlined,
-                  size: 32,
-                  color: AppColors.onErrorContainer,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text('Emergency help', style: AppText.headlineSm),
-              const SizedBox(height: 8),
-              Text(
-                'During a live ride, SOS will alert your emergency contact and '
-                'our team with your location.\n\nIn an emergency right now, call '
-                '15 (Police) or 1122 (Rescue).',
-                textAlign: TextAlign.center,
-                style: AppText.bodyMd.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 20),
-              OutlinedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final photo = user?.profilePhoto;
@@ -79,7 +32,7 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.surface.withValues(alpha: 0.85),
+            color: AppColors.surface.withValues(alpha: 0.96),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x0A000000),
@@ -135,46 +88,14 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
                             ],
                           ),
                           const Text(
-                            'Shared Commute • Explore',
+                            'Share your commute',
                             overflow: TextOverflow.ellipsis,
                             style: AppText.labelSm,
                           ),
                         ],
                       ),
                     ),
-                    Material(
-                      color: AppColors.errorContainer,
-                      borderRadius: BorderRadius.circular(99),
-                      elevation: 2,
-                      shadowColor: const Color(0x4DBA1A1A),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(99),
-                        onTap: () => _showSos(context),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 9,
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.emergency_outlined,
-                                size: 18,
-                                color: AppColors.onErrorContainer,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'SOS',
-                                style: AppText.labelSm.copyWith(
-                                  color: AppColors.onErrorContainer,
-                                  letterSpacing: 1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                    const SosButton(),
                     const NotificationBell(),
                     Semantics(
                       button: true,

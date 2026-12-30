@@ -113,6 +113,7 @@
           <h2>Active Commutes</h2>
           <div class="card-sub">Rides in progress and the next departures.</div>
         </div>
+        <a class="btn sm" href="{% url 'dashboard:live' %}"><span class="material-symbols-outlined">map</span>View all live rides</a>
         <a class="btn secondary sm" href="{% url 'dashboard:rides' %}"><span class="material-symbols-outlined">map</span>All rides</a>
       </div>
       <div class="grid halves">
@@ -182,7 +183,7 @@
 
     <section class="card" style="background:linear-gradient(135deg,var(--surface-high),var(--surface-container))">
       <h3>Disputes &amp; Conflicts</h3>
-      <p class="small muted" style="margin:6px 0 0">The dispute desk arrives with the payments &amp; ratings module.</p>
+      <p class="small muted" style="margin:6px 0 0">Payment disagreements are on the <a href="{% url 'dashboard:payments' %}">Payments</a> page. Other disputes come later.</p>
     </section>
   </div>
 </div>

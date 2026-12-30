@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/code_input.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../home/home_screen.dart';
 import '../auth_controller.dart';
@@ -187,7 +188,7 @@ class _OtpScreenState extends State<OtpScreen> {
                       ErrorBanner(_error!),
                       const SizedBox(height: 16),
                     ],
-                    _CodeInput(
+                    CodeInput(
                       controller: _code,
                       focusNode: _focus,
                       enabled: !_verifying,
@@ -297,119 +298,3 @@ class _MailBadge extends StatelessWidget {
 
 /// Six boxes backed by one invisible text field (so paste and SMS/email
 /// autofill work, and the keyboard behaves normally).
-class _CodeInput extends StatelessWidget {
-  const _CodeInput({
-    required this.controller,
-    required this.focusNode,
-    required this.enabled,
-    required this.hasError,
-    required this.onCompleted,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final bool enabled;
-  final bool hasError;
-  final VoidCallback onCompleted;
-
-  @override
-  Widget build(BuildContext context) {
-    final code = controller.text;
-    return Semantics(
-      label:
-          'Verification code, ${code.length} of ${OtpScreen.codeLength} digits entered',
-      child: Stack(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var i = 0; i < OtpScreen.codeLength; i++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: _Box(
-                      digit: i < code.length ? code[i] : '',
-                      active:
-                          focusNode.hasFocus &&
-                          i == code.length.clamp(0, OtpScreen.codeLength - 1),
-                      hasError: hasError,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          Positioned.fill(
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              enabled: enabled,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              maxLength: OtpScreen.codeLength,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              showCursor: false,
-              enableInteractiveSelection: false,
-              style: const TextStyle(color: Colors.transparent, fontSize: 1),
-              decoration: const InputDecoration(
-                counterText: '',
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-              ),
-              onChanged: (value) {
-                if (value.length == OtpScreen.codeLength) onCompleted();
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Box extends StatelessWidget {
-  const _Box({
-    required this.digit,
-    required this.active,
-    required this.hasError,
-  });
-
-  final String digit;
-  final bool active;
-  final bool hasError;
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = hasError
-        ? AppColors.error
-        : active
-        ? AppColors.primary
-        : digit.isNotEmpty
-        ? AppColors.primary.withValues(alpha: 0.5)
-        : AppColors.border;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      height: 58,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: digit.isEmpty
-            ? AppColors.inputFill
-            : AppColors.accent.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor, width: active ? 2 : 1.2),
-      ),
-      child: Text(
-        digit,
-        style: const TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-        ),
-      ),
-    );
-  }
-}

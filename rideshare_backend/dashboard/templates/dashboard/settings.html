@@ -27,8 +27,9 @@
       {% include 'dashboard/partials/field.html' with field=form.hybrid_factor %}
       {% include 'dashboard/partials/field.html' with field=form.electric_factor %}
     </div>
-    <h2 style="margin:8px 0 14px">Limits</h2>
+    <h2 style="margin:8px 0 14px">Base fare and limits</h2>
     <div class="form-grid">
+      {% include 'dashboard/partials/field.html' with field=form.base_fare %}
       {% include 'dashboard/partials/field.html' with field=form.min_fare %}
       {% include 'dashboard/partials/field.html' with field=form.rounding %}
       {% include 'dashboard/partials/field.html' with field=form.max_override_multiplier %}
@@ -40,10 +41,11 @@
     <ol style="padding-left:18px;line-height:24px">
       <li>Fuel = distance ÷ mileage × fuel price × fuel factor</li>
       <li>Trip cost = fuel × (1 + wear &amp; tear %)</li>
-      <li>Per seat = trip cost ÷ seats in the vehicle (incl. driver)</li>
+      <li>Distance cost = trip cost ÷ seats in the vehicle (incl. driver)</li>
+      <li>Per seat = base fare (Rs. {{ fare.base_fare }}) + distance cost</li>
       <li>Rounded to Rs. {{ fare.rounding }}, never below Rs. {{ fare.min_fare }}</li>
     </ol>
-    <p class="small muted">Example — 10 km by car: 10 ÷ {{ fare.car_km_per_litre }} × {{ fare.fuel_price_per_litre }} = fuel, +{{ fare.wear_and_tear_percent }}% wear, ÷ 5 seats. Drivers may change the suggested fare up to {{ fare.max_override_multiplier }}×.</p>
+    <p class="small muted">Example — 10 km by car: 10 ÷ {{ fare.car_km_per_litre }} × {{ fare.fuel_price_per_litre }} = fuel, +{{ fare.wear_and_tear_percent }}% wear, ÷ 5 seats, + Rs. {{ fare.base_fare }} base. Drivers may change the suggested fare up to {{ fare.max_override_multiplier }}×.</p>
   </section>
 </div>
 {% endblock %}

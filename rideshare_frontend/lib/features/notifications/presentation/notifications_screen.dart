@@ -5,10 +5,13 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/appear_in.dart';
 import '../../../core/widgets/error_banner.dart';
-import '../../bookings/presentation/booking_screen.dart';
+import '../../../core/widgets/route_drive.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../data/notifications_repository.dart';
 import '../notifications_controller.dart';
+import '../open_notification.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -49,16 +52,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           .then((_) => _controller.refresh())
           .ignore();
     }
-    final bookingId = n.bookingId;
-    if (bookingId != null) {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: BookingScreen.routeName),
-          builder: (_) =>
-              BookingScreen(bookingId: bookingId, asDriver: n.forDriver),
-        ),
-      );
-    }
+    final route = routeForNotification(n);
+    if (route != null) await Navigator.of(context).push(route);
+    if (!mounted) return;
     _load();
   }
 
@@ -74,6 +70,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'ACCOUNT' => Icons.verified_user_outlined,
     'VEHICLE' => Icons.directions_car_outlined,
     'RIDE' => Icons.route,
+    'CHAT' => Icons.chat_bubble_outline,
+    'SAFETY' => Icons.emergency_outlined,
+    'DISPUTE' => Icons.gavel_rounded,
+    'SUPPORT' => Icons.support_agent,
     _ => Icons.notifications_none,
   };
 
@@ -100,70 +100,86 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ],
               )
             : items == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const SkeletonList(cardHeight: 84, count: 8)
             : items.isEmpty
             ? ListView(
                 children: const [
-                  SizedBox(height: 120),
-                  Icon(
-                    Icons.notifications_none,
-                    size: 56,
-                    color: AppColors.outline,
-                  ),
-                  SizedBox(height: 12),
-                  Center(
-                    child: Text('No notifications yet', style: AppText.labelLg),
+                  EmptyState(
+                    title: 'No notifications yet',
+                    message:
+                        'News about your rides, payments and messages '
+                        'appears here.',
                   ),
                 ],
               )
-            : ListView.separated(
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 itemCount: items.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (_, i) {
                   final n = items[i];
-                  return Material(
-                    color: n.isRead
-                        ? Colors.transparent
-                        : AppColors.secondaryContainer.withValues(alpha: 0.18),
-                    child: ListTile(
-                      onTap: () => _open(n),
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.secondaryContainer,
-                        child: Icon(
-                          _icon(n),
-                          color: AppColors.primaryDeep,
-                          size: 20,
-                        ),
-                      ),
-                      title: Text(
-                        n.title,
-                        style: AppText.labelLg.copyWith(
-                          fontWeight: n.isRead
-                              ? FontWeight.w500
-                              : FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(n.message, style: AppText.bodySm),
-                          const SizedBox(height: 2),
-                          Text(
-                            Formatters.dayTime(n.createdAt),
-                            style: AppText.bodySm.copyWith(fontSize: 10),
+                  final newDay =
+                      i == 0 ||
+                      !DateUtils.isSameDay(items[i - 1].createdAt, n.createdAt);
+                  return AppearIn(
+                    key: ValueKey(n.id),
+                    index: i,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (newDay)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+                            child: Text(
+                              Formatters.day(n.createdAt),
+                              style: AppText.labelLg,
+                            ),
                           ),
-                        ],
-                      ),
-                      trailing: n.bookingId != null
-                          ? const Icon(
-                              Icons.chevron_right,
-                              color: AppColors.outline,
-                            )
-                          : null,
+                        _card(n),
+                      ],
                     ),
                   );
                 },
               ),
+      ),
+    );
+  }
+
+  Widget _card(AppNotification n) {
+    final urgent = n.type == 'SAFETY';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: n.isRead ? Colors.white : AppColors.greenTint,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+          onTap: () => _open(n),
+          leading: CircleAvatar(
+            backgroundColor: urgent
+                ? AppColors.errorContainer
+                : n.isRead
+                ? AppColors.surfaceContainer
+                : AppColors.primary,
+            child: Icon(
+              _icon(n),
+              color: urgent
+                  ? AppColors.error
+                  : n.isRead
+                  ? AppColors.primaryDeep
+                  : AppColors.accent,
+              size: 20,
+            ),
+          ),
+          title: Text(n.title, style: AppText.labelLg),
+          subtitle: Text(
+            '${n.message}\n${Formatters.time(n.createdAt)}',
+            style: AppText.bodySm,
+          ),
+          trailing: routeForNotification(n) != null
+              ? const Icon(Icons.chevron_right, color: AppColors.secondary)
+              : null,
+        ),
       ),
     );
   }

@@ -48,6 +48,8 @@ class Vehicle {
     this.modelYear,
     this.color,
     this.frontImage,
+    this.backImage,
+    this.papersImage,
     this.rejectionReason,
   });
 
@@ -66,6 +68,8 @@ class Vehicle {
   /// PENDING, VERIFIED or REJECTED (admin check).
   final String status;
   final String? frontImage;
+  final String? backImage;
+  final String? papersImage;
   final String? rejectionReason;
 
   bool get isVerified => status == 'VERIFIED';
@@ -74,7 +78,12 @@ class Vehicle {
       [company, modelName, if (modelYear != null) '$modelYear'].join(' ');
 
   factory Vehicle.fromJson(Map<String, dynamic> json) {
-    final image = json['front_image'] as String?;
+    String? url(String key) {
+      final image = json[key] as String?;
+      if (image == null || image.isEmpty) return null;
+      return image.startsWith('http') ? image : '${ApiConfig.serverUrl}$image';
+    }
+
     return Vehicle(
       id: json['id'] as int,
       company: json['company'] as String? ?? '',
@@ -88,9 +97,9 @@ class Vehicle {
       fuelType: json['fuel_type'] as String? ?? 'PETROL',
       hasAc: json['has_ac'] as bool? ?? false,
       status: json['status'] as String? ?? 'PENDING',
-      frontImage: image == null || image.isEmpty
-          ? null
-          : (image.startsWith('http') ? image : '${ApiConfig.serverUrl}$image'),
+      frontImage: url('front_image'),
+      backImage: url('back_image'),
+      papersImage: url('registration_image'),
       rejectionReason: (json['rejection_reason'] as String?)?.isEmpty ?? true
           ? null
           : json['rejection_reason'] as String,

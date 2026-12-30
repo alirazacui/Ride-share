@@ -1,0 +1,30 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Ratings{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Trust</span>
+  <h1 class="title">Ratings</h1>
+  <div class="page-meta">Only admins see who gave a rating. Remove one only if it is fake or abusive.</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Stars</th><th>About</th><th>Given by</th><th>Comment</th><th>Ride</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+    {% for r in page %}
+      <tr>
+        <td style="white-space:nowrap">{% stars r.score %}</td>
+        <td><a href="{% url 'dashboard:user' r.reviewee_id %}"><b>{{ r.reviewee.full_name }}</b></a><br><span class="small muted">{{ r.get_reviewee_role_display }}</span></td>
+        <td><a href="{% url 'dashboard:user' r.reviewer_id %}">{{ r.reviewer.full_name }}</a></td>
+        <td style="max-width:300px;overflow-wrap:anywhere">{{ r.comment|default:"—" }}</td>
+        <td><a href="{% url 'dashboard:ride' r.booking.trip_id %}">#{{ r.booking.trip_id }}</a></td>
+        <td class="small muted">{{ r.created_at|ago }}</td>
+        <td><form method="post" action="{% url 'dashboard:rating-remove' r.pk %}" data-confirm="Remove this rating? This cannot be undone.">{% csrf_token %}<button class="btn ghost sm">Remove</button></form></td>
+      </tr>
+    {% empty %}<tr><td colspan="7"><div class="empty"><span class="material-symbols-outlined">star</span>No ratings here.</div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

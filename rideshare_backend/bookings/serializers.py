@@ -1,11 +1,12 @@
 from rest_framework import serializers
 
+from accounts.models import User
 from accounts.serializers import ContactUserSerializer, PublicUserSerializer
 from rides.models import RouteStop, Trip
 from vehicles.serializers import VehicleSummarySerializer
 
 from . import services
-from .models import Booking, FareOffer
+from .models import Block, Booking, ChatMessage, FareOffer, Payment, PickupCode, Review
 
 # Contact details (phone) are shared only once the booking is accepted.
 CONTACT_VISIBLE = (Booking.Status.ACCEPTED, Booking.Status.IN_PROGRESS, Booking.Status.COMPLETED)
@@ -92,6 +93,8 @@ class FareOfferSerializer(serializers.ModelSerializer):
 class BookingSerializer(serializers.ModelSerializer):
     """Passenger's view of their booking."""
 
+    rates = Booking.Party.DRIVER  # who the reader of this booking gives stars to
+
     trip = BookingTripSerializer(read_only=True)
     driver = serializers.SerializerMethodField()
     pickup = serializers.SerializerMethodField()
@@ -99,16 +102,26 @@ class BookingSerializer(serializers.ModelSerializer):
     waiting_for = serializers.SerializerMethodField()
     offers = FareOfferSerializer(many=True, read_only=True)
     offers_left = serializers.SerializerMethodField()
+    min_fare = serializers.SerializerMethodField()
+    can_rate = serializers.SerializerMethodField()
+    my_rating = serializers.SerializerMethodField()
+    payment = serializers.SerializerMethodField()
+    can_chat = serializers.SerializerMethodField()
+    can_report = serializers.SerializerMethodField()
+    unread_messages = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
         fields = ('id', 'trip', 'driver', 'pickup', 'dropoff',
                   'male_seats', 'female_seats', 'number_of_seats',
                   'listed_fare_per_seat', 'fare_per_seat', 'total_fare',
-                  'offer_by', 'waiting_for', 'offers', 'offers_left', 'special_request',
+                  'offer_by', 'waiting_for', 'offers', 'offers_left', 'min_fare',
+                  'special_request',
                   'status', 'payment_status', 'rejection_reason',
                   'cancellation_reason', 'cancelled_by',
-                  'responded_at', 'created_at', 'updated_at')
+                  'payment', 'can_rate', 'my_rating',
+                  'can_chat', 'unread_messages', 'can_report',
+                  'picked_up_at', 'responded_at', 'created_at', 'updated_at')
         read_only_fields = fields
 
     @staticmethod
@@ -133,6 +146,47 @@ class BookingSerializer(serializers.ModelSerializer):
     def get_offers_left(self, obj) -> int:
         return max(Booking.MAX_OFFERS - obj.offers.count(), 0) if obj.trip.is_negotiable else 0
 
+    def get_min_fare(self, obj) -> int:
+        """Lowest counter-offer the backend accepts."""
+        return services.lowest_offer(obj.listed_fare_per_seat)
+
+    def _my_review(self, obj):
+        # Only the reader's own rating. Whether the other side has rated them, and
+        # how, is never sent: it could start an argument.
+        return next((r for r in obj.reviews.all() if r.reviewee_role == self.rates), None)
+
+    def get_can_rate(self, obj) -> bool:
+        giver = Booking.Party.PASSENGER if self.rates == Booking.Party.DRIVER \
+            else Booking.Party.DRIVER
+        return services.can_rate(obj, giver) and self._my_review(obj) is None
+
+    def get_can_chat(self, obj) -> bool:
+        return services.can_chat(obj)
+
+    def get_can_report(self, obj) -> bool:
+        return services.can_report(obj)
+
+    def get_unread_messages(self, obj) -> int:
+        return getattr(obj, 'unread_messages', 0)  # counted in the view's queryset
+
+    def get_payment(self, obj) -> dict | None:
+        """Null until the ride is completed. Its state is `payment_status`."""
+        payment = getattr(obj, 'payment', None)
+        if payment is None:
+            return None
+        data = PaymentDetailSerializer(payment, context=self.context).data
+        # Bank details only for the passenger who still has to pay (UC-25, BR-1).
+        if self.rates == Booking.Party.DRIVER \
+                and obj.payment_status in services.WAITING_FOR_PASSENGER:
+            driver = obj.trip.driver
+            data['pay_to'] = PayToSerializer(driver, context=self.context).data \
+                if driver.has_bank_details else None
+        return data
+
+    def get_my_rating(self, obj) -> dict | None:
+        review = self._my_review(obj)
+        return RatingSerializer(review).data if review else None
+
     def get_driver(self, obj) -> dict:
         serializer = ContactUserSerializer if obj.status in CONTACT_VISIBLE else PublicUserSerializer
         return serializer(obj.trip.driver, context=self.context).data
@@ -140,6 +194,8 @@ class BookingSerializer(serializers.ModelSerializer):
 
 class DriverBookingSerializer(BookingSerializer):
     """Driver's view of a booking request on one of their rides."""
+
+    rates = Booking.Party.PASSENGER
 
     passenger = serializers.SerializerMethodField()
 
@@ -152,5 +208,129 @@ class DriverBookingSerializer(BookingSerializer):
         return serializer(obj.passenger, context=self.context).data
 
 
+class PickupCodeSerializer(serializers.ModelSerializer):
+    """Only ever returned to the passenger, never to the driver."""
+
+    class Meta:
+        model = PickupCode
+        fields = ('code', 'expires_at')
+        read_only_fields = fields
+
+
+class VerifyPickupSerializer(serializers.Serializer):
+    code = serializers.RegexField(r'^\d+$', max_length=8,
+                                  error_messages={'invalid': 'Enter the digits of the code.'})
+
+
+class PaymentDetailSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Payment
+        fields = ('id', 'amount', 'method', 'receipt', 'settled_at')
+        read_only_fields = fields
+
+
+class PayToSerializer(serializers.ModelSerializer):
+    """Where the passenger sends the money."""
+
+    class Meta:
+        model = User
+        fields = ('bank_name', 'account_title', 'account_number', 'account_qr')
+        read_only_fields = fields
+
+
+class PaySerializer(serializers.ModelSerializer):
+    """The passenger's "I have paid"."""
+
+    method = serializers.ChoiceField(choices=Payment.Method.choices)
+
+    class Meta:
+        model = Payment
+        fields = ('method', 'receipt')
+
+
+class PaymentAnswerSerializer(serializers.Serializer):
+    received = serializers.BooleanField()
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    """One line of My Earnings / My Spending."""
+
+    booking = serializers.IntegerField(source='booking_id', read_only=True)
+    status = serializers.CharField(source='booking.payment_status', read_only=True)
+    route_name = serializers.CharField(source='booking.trip.route.name', read_only=True)
+    ride_time = serializers.DateTimeField(source='booking.trip.departure_time', read_only=True)
+    other = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Payment
+        fields = ('id', 'booking', 'amount', 'method', 'status', 'route_name', 'ride_time',
+                  'other', 'settled_at', 'created_at')
+        read_only_fields = fields
+
+    def get_other(self, obj) -> str:
+        driver = obj.booking.trip.driver
+        return (obj.booking.passenger if self.context['as_driver'] else driver).full_name
+
+
+class ChatMessageSerializer(serializers.ModelSerializer):
+    is_mine = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ChatMessage
+        fields = ('id', 'text', 'is_mine', 'is_broadcast', 'read_at', 'created_at')
+        read_only_fields = ('id', 'is_broadcast', 'read_at', 'created_at')
+
+    def get_is_mine(self, obj) -> bool:
+        return obj.sender_id == self.context['request'].user.id
+
+
+class ChatQuerySerializer(serializers.Serializer):
+    after = serializers.IntegerField(required=False, min_value=0)
+    before = serializers.IntegerField(required=False, min_value=0)
+
+
+class BroadcastSerializer(serializers.Serializer):
+    """Driver: one message to several passengers of the same ride."""
+
+    trip = serializers.IntegerField()
+    bookings = serializers.ListField(
+        child=serializers.IntegerField(), allow_empty=False, max_length=50)
+    text = serializers.CharField(max_length=1000)
+
+
+class RatingSerializer(serializers.ModelSerializer):
+    """Stars given on a booking."""
+
+    score = serializers.IntegerField(min_value=1, max_value=5)
+
+    class Meta:
+        model = Review
+        fields = ('score', 'comment')
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    """
+    A review as other users see it. Deliberately without the reviewer or the
+    ride, so nobody is afraid to be honest. The admin panel shows both.
+    """
+
+    class Meta:
+        model = Review
+        fields = ('id', 'score', 'comment', 'created_at')
+        read_only_fields = fields
+
+
 class ReasonSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
+
+
+class BlockSerializer(serializers.ModelSerializer):
+    """Create with the `booking` that you shared with the person."""
+
+    booking = serializers.IntegerField(write_only=True)
+    user = PublicUserSerializer(source='blocked', read_only=True)
+
+    class Meta:
+        model = Block
+        fields = ('id', 'booking', 'user', 'reason', 'created_at')
+        read_only_fields = ('id', 'created_at')

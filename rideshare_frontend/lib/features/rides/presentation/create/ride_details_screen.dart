@@ -837,6 +837,10 @@ class _Breakdown extends StatelessWidget {
         '${n(b['wear_and_tear_percent'])}% → Rs. ${n(b['trip_cost'])}',
       ),
       ('Shared by', '${n(b['vehicle_seats'])} seats (incl. yours)'),
+      if (b['base_fare'] != null) ...[
+        ('Distance cost per seat', 'Rs. ${n(b['distance_cost_per_seat'])}'),
+        ('+ Base fare', 'Rs. ${n(b['base_fare'])}'),
+      ],
       ('Per seat', 'Rs. ${n(b['per_seat'])} (rounded)'),
     ];
     return Container(

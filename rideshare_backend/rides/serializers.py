@@ -80,6 +80,29 @@ class TripSerializer(serializers.ModelSerializer):
         return services.segment_fare(obj, *match) if match else None
 
 
+class RecommendedTripSerializer(TripSerializer):
+    """Ride card with short reasons, like "On your usual way"."""
+
+    reasons = serializers.SerializerMethodField()
+
+    class Meta(TripSerializer.Meta):
+        fields = TripSerializer.Meta.fields + ('reasons',)
+        read_only_fields = fields
+
+    def get_reasons(self, obj) -> list[str]:
+        return self.context.get('reasons', {}).get(obj.id, [])
+
+
+class MyTripSerializer(TripSerializer):
+    """Driver's own ride in a list: also counts the requests waiting for a reply."""
+
+    pending_requests = serializers.IntegerField(source='pending_count', read_only=True)
+
+    class Meta(TripSerializer.Meta):
+        fields = TripSerializer.Meta.fields + ('pending_requests',)
+        read_only_fields = fields
+
+
 class TripDetailSerializer(TripSerializer):
     """Ride details (single ride) — includes the map polyline."""
 
@@ -315,3 +338,21 @@ class RideSearchSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     f'Send both {prefix}_lat and {prefix}_lng together.')
         return attrs
+
+
+class LiveLocationSerializer(serializers.Serializer):
+    """A position sent by the phone."""
+
+    latitude = serializers.DecimalField(max_digits=9, decimal_places=6,
+                                        min_value=-90, max_value=90)
+    longitude = serializers.DecimalField(max_digits=9, decimal_places=6,
+                                         min_value=-180, max_value=180)
+    accuracy_m = serializers.IntegerField(min_value=0, max_value=1_000_000,
+                                          required=False, allow_null=True)
+    heading = serializers.IntegerField(min_value=0, max_value=360, required=False, allow_null=True)
+    speed_kmh = serializers.IntegerField(min_value=0, max_value=400, required=False,
+                                         allow_null=True)
+
+    def validate(self, attrs):
+        # Always overwrite the old values: a missing heading is unknown, not unchanged.
+        return {'accuracy_m': None, 'heading': None, 'speed_kmh': None, **attrs}

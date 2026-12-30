@@ -1,8 +1,12 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/widgets/appear_in.dart';
+import '../../core/widgets/section_card.dart';
+import '../assistant/presentation/assistant_screen.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../auth/auth_controller.dart';
@@ -15,6 +19,7 @@ import '../rides/presentation/ride_detail_screen.dart';
 import '../rides/presentation/ride_gates.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/ride_card.dart';
+import 'widgets/rides_for_you.dart';
 import 'widgets/search_widgets.dart';
 
 /// Home / Explore: greeting, search, preferences and the list of upcoming
@@ -34,6 +39,20 @@ class _ExploreTabState extends State<ExploreTab> {
   RideQuery _query = const RideQuery();
   final List<Ride> _rides = [];
   int _total = 0;
+  RidesForUser? _forYou;
+
+  /// The floating bar makes room while the user scrolls down.
+  bool _barHidden = false;
+
+  bool _onScroll(UserScrollNotification n) {
+    if (n.metrics.axis == Axis.vertical &&
+        n.direction != ScrollDirection.idle) {
+      final hide = n.direction == ScrollDirection.reverse;
+      if (hide != _barHidden) setState(() => _barHidden = hide);
+    }
+    return false;
+  }
+
   int? _upcomingCount; // for the greeting card (unfiltered)
   int _page = 1;
   bool _hasMore = false;
@@ -57,7 +76,16 @@ class _ExploreTabState extends State<ExploreTab> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  /// Extra, so a failure simply shows nothing.
+  Future<void> _loadForYou() async {
+    try {
+      final forYou = await _repo.recommended();
+      if (mounted) setState(() => _forYou = forYou);
+    } on ApiException catch (_) {}
+  }
+
   Future<void> _load() async {
+    if (!_filtered) _loadForYou().ignore();
     setState(() {
       _loading = true;
       _error = null;
@@ -196,58 +224,86 @@ class _ExploreTabState extends State<ExploreTab> {
             child: RefreshIndicator(
               onRefresh: _refresh,
               edgeOffset: MediaQuery.paddingOf(context).top + 64,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: MediaQuery.paddingOf(context).top + 64 + 4,
-                    ),
-                  ),
-                  _padded(
-                    GreetingCard(
-                      firstName: user?.firstName ?? '',
-                      activeRides: _upcomingCount,
-                    ),
-                  ),
-                  _padded(const ProfileStatusBanner(), top: 16),
-                  _padded(
-                    SearchCard(
-                      query: _query,
-                      locating: _locating,
-                      onSearch: _search,
-                      onUseMyLocation: _useMyLocation,
-                    ),
-                    top: 16,
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: PreferenceChips(
-                        query: _query,
-                        userGender: user?.gender,
-                        onChanged: _search,
+              child: NotificationListener<UserScrollNotification>(
+                onNotification: _onScroll,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: MediaQuery.paddingOf(context).top + 64 + 4,
                       ),
                     ),
-                  ),
-                  _padded(
-                    RidesSectionHeader(
-                      title: title,
-                      subtitle: subtitle,
-                      count: _loading ? null : _total,
-                      onClear: _filtered
-                          ? () => _search(const RideQuery())
-                          : null,
+                    _padded(
+                      GreetingCard(
+                        firstName: user?.firstName ?? '',
+                        activeRides: _upcomingCount,
+                      ),
                     ),
-                    top: 16,
-                  ),
-                  ..._rideSlivers(visible),
-                  if (!_loading && _rides.isNotEmpty) ...[
-                    _padded(MapPreviewCard(rides: _rides), top: 16),
+                    _padded(const ProfileStatusBanner(), top: 16),
+                    _padded(
+                      SearchCard(
+                        query: _query,
+                        locating: _locating,
+                        onSearch: _search,
+                        onUseMyLocation: _useMyLocation,
+                      ),
+                      top: 16,
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: PreferenceChips(
+                          query: _query,
+                          userGender: user?.gender,
+                          onChanged: _search,
+                        ),
+                      ),
+                    ),
+                    if (!_filtered && (_forYou?.rides.isNotEmpty ?? false))
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 20, bottom: 4),
+                          child: RidesForYou(
+                            data: _forYou!,
+                            onOpen: _openDetails,
+                          ),
+                        ),
+                      ),
+                    _padded(
+                      RidesSectionHeader(
+                        title: title,
+                        subtitle: subtitle,
+                        count: _loading ? null : _total,
+                        onClear: _filtered
+                            ? () => _search(const RideQuery())
+                            : null,
+                      ),
+                      top: 16,
+                    ),
+                    ..._rideSlivers(visible),
+                    if (!_loading && _rides.isNotEmpty) ...[
+                      _padded(MapPreviewCard(rides: _rides), top: 16),
+                    ],
+                    _padded(
+                      SectionCard(
+                        children: [
+                          LinkRow(
+                            icon: Icons.forum_outlined,
+                            title: 'Ask RideShare',
+                            subtitle: const Text(
+                              'Questions in English or Roman Urdu',
+                            ),
+                            onTap: () => openAssistant(context),
+                          ),
+                        ],
+                      ),
+                      top: 16,
+                    ),
+                    _padded(const SafetyPromiseCard(), top: 16),
+                    const SliverToBoxAdapter(child: SizedBox(height: 96)),
                   ],
-                  _padded(const SafetyPromiseCard(), top: 16),
-                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
-                ],
+                ),
               ),
             ),
           ),
@@ -255,7 +311,14 @@ class _ExploreTabState extends State<ExploreTab> {
             left: 16,
             right: 16,
             bottom: 12,
-            child: OfferRideBar(onOffer: () => openOfferRide(context)),
+            child: AnimatedSlide(
+              offset: Offset(0, _barHidden ? 1.6 : 0),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              child: OfferRideBar(onOffer: () => openOfferRide(context)),
+            ),
           ),
         ],
       ),
@@ -293,11 +356,15 @@ class _ExploreTabState extends State<ExploreTab> {
           separatorBuilder: (_, _) => const SizedBox(height: 16),
           itemBuilder: (context, i) {
             final ride = visible[i];
-            return RideCard(
-              ride: ride,
-              isRouteMatch: _query.hasRoute,
-              onBook: () => _openDetails(ride),
-              onDetails: () => _openDetails(ride),
+            return AppearIn(
+              key: ValueKey(ride.id),
+              index: i,
+              child: RideCard(
+                ride: ride,
+                isRouteMatch: _query.hasRoute,
+                onBook: () => _openDetails(ride),
+                onDetails: () => _openDetails(ride),
+              ),
             );
           },
         ),

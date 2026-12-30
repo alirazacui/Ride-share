@@ -50,6 +50,14 @@ class RegistrationTests(APITestCase):
         self.assertEqual(res.status_code, 200, res.data)
         self.assertIn('refresh', res.data)
 
+    def test_mail_server_down_then_signing_up_again(self):
+        with patch.object(services, 'send_mail', side_effect=OSError('down')), \
+                self.assertLogs('accounts.services', 'ERROR'):
+            res = self.client.post('/api/v1/auth/register/', REGISTER)
+        self.assertEqual((res.status_code, res.data['code']), (503, 'email_not_sent'))
+        res = self.client.post('/api/v1/auth/register/', REGISTER)
+        self.assertEqual(res.status_code, 201, res.data)
+
     def test_validation(self):
         bad = {**REGISTER, 'password': 'weakpass', 'cnic': '123'}
         res = self.client.post('/api/v1/auth/register/', bad)
@@ -143,3 +151,10 @@ class ProfileTests(APITestCase):
                                                                'password': PASSWORD})
         self.assertEqual(res.data['code'], 'account_banned')
         self.assertTrue(BlockedCNIC.objects.filter(cnic='35202-7654321-1').exists())
+
+    def test_forgot_password_never_reveals_who_is_registered(self):
+        first, again, unknown = (self.client_class().post(
+            '/api/v1/auth/forgot-password/', {'email': email})
+            for email in ('new@example.com', 'new@example.com', 'nobody@example.com'))
+        self.assertEqual([first.status_code, again.status_code, unknown.status_code], [200] * 3)
+        self.assertEqual(again.data, unknown.data)

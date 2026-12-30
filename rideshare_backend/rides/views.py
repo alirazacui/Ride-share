@@ -1,6 +1,4 @@
-from datetime import timedelta
-
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
@@ -11,17 +9,17 @@ from rest_framework.response import Response
 
 from accounts.permissions import IsVerifiedDriver
 from accounts.models import User
+from bookings import services as booking_services
 
-from . import services
+from . import recommendations, services, tracking
+from .filters import MyRideFilter
 from .models import Trip
-from .permissions import IsTripDriver
+from .permissions import IsTravelling, IsTripDriver
 from .serializers import (
-    CancelTripSerializer, FareEstimateSerializer, RideSearchSerializer, TripDetailSerializer,
-    TripSerializer, TripWriteSerializer,
+    RecommendedTripSerializer,
+    CancelTripSerializer, FareEstimateSerializer, LiveLocationSerializer, MyTripSerializer,
+    RideSearchSerializer, RouteDetailSerializer, TripDetailSerializer, TripSerializer, TripWriteSerializer,
 )
-
-# A ride can be started from 30 minutes before its departure time.
-START_WINDOW = timedelta(minutes=30)
 
 
 class MyRideViewSet(mixins.ListModelMixin,
@@ -33,18 +31,20 @@ class MyRideViewSet(mixins.ListModelMixin,
     """
     Rides offered by the logged-in driver (also the driver's ride history).
 
-    Filter: `?status=SCHEDULED|IN_PROGRESS|COMPLETED|CANCELLED`
+    Filter: `?status=SCHEDULED|IN_PROGRESS|COMPLETED|CANCELLED` or `?section=upcoming|past`
     """
 
     queryset = Trip.objects.none()  # real queryset comes from get_queryset()
     permission_classes = (IsAuthenticated, IsTripDriver)
-    filterset_fields = ('status',)
+    filterset_class = MyRideFilter
     ordering_fields = ('departure_time', 'created_at')
 
     def get_queryset(self):
         return (Trip.objects.filter(driver=self.request.user)
                 .select_related('driver', 'vehicle', 'route')
                 .prefetch_related('route__stops')
+                .annotate(pending_count=Count(
+                    'bookings', filter=Q(bookings__status='REQUESTED')))
                 .order_by('-departure_time'))
 
     def get_serializer_class(self):
@@ -55,7 +55,7 @@ class MyRideViewSet(mixins.ListModelMixin,
         if self.action == 'cancel':
             return CancelTripSerializer
         if self.action == 'list':
-            return TripSerializer
+            return MyTripSerializer
         return TripDetailSerializer
 
     def get_permissions(self):
@@ -113,17 +113,16 @@ class MyRideViewSet(mixins.ListModelMixin,
     @extend_schema(request=None, responses={200: TripDetailSerializer})
     @action(detail=True, methods=['post'])
     def start(self, request, pk=None):
-        """Start the ride (pickup-code verification will be added in the next phase)."""
+        """
+        Start a ride that has no confirmed passengers. With passengers, the first
+        matching pickup code starts it (/bookings/requests/{id}/verify-pickup/).
+        """
         trip = self.get_object()
-        if trip.status != Trip.Status.SCHEDULED:
-            raise ValidationError({'detail': 'This ride cannot be started.',
-                                   'code': 'invalid_status'})
-        if timezone.now() < trip.departure_time - START_WINDOW:
-            raise ValidationError({'detail': 'You can start the ride 30 minutes before departure.',
-                                   'code': 'too_early'})
-        if Trip.objects.filter(driver=request.user, status=Trip.Status.IN_PROGRESS).exists():
-            raise ValidationError({'detail': 'Finish your current ride first.',
-                                   'code': 'ride_in_progress'})
+        services.ensure_can_start(trip)
+        if trip.bookings.filter(status='ACCEPTED').exists():
+            raise ValidationError(
+                {'detail': "Enter your passenger's pickup code to start the ride.",
+                 'code': 'pickup_code_required'})
         services.start_trip(trip)
         return Response(TripDetailSerializer(trip, context={'request': request}).data)
 
@@ -162,6 +161,9 @@ class BrowseRideViewSet(mixins.ListModelMixin,
               .filter(status=Trip.Status.SCHEDULED, departure_time__gt=timezone.now(),
                       driver__is_active=True)
               .exclude(driver=user)
+              # Blocked either way (bookings.Block).
+              .exclude(driver__blocks_made__blocked=user)
+              .exclude(driver__blocks_received__blocker=user)
               .select_related('driver', 'vehicle', 'route')
               .prefetch_related('route__stops'))
         # Respect driver-imposed gender rules: hide rides the user can never join.
@@ -173,6 +175,8 @@ class BrowseRideViewSet(mixins.ListModelMixin,
 
     @extend_schema(parameters=[RideSearchSerializer])
     def list(self, request, *args, **kwargs):
+        # Unanswered requests must not keep seats hidden from other passengers.
+        booking_services.expire_stale_bookings()
         params = RideSearchSerializer(data=request.query_params)
         params.is_valid(raise_exception=True)
         p = params.validated_data
@@ -201,7 +205,58 @@ class BrowseRideViewSet(mixins.ListModelMixin,
                 trips.append(trip)
                 matches[trip.id] = match
 
+        recommendations.remember_search(request.user, from_point, to_point)
         page = self.paginate_queryset(trips)
         context = {**self.get_serializer_context(), 'matches': matches}
         serializer = TripSerializer(page, many=True, context=context)
         return self.get_paginated_response(serializer.data)
+
+    @extend_schema(responses=RecommendedTripSerializer(many=True))
+    @action(detail=False, methods=['get'])
+    def recommended(self, request):
+        """Up to 5 rides our trained model expects this user to like, with reasons."""
+        personal, picked = recommendations.recommend(request.user, self.get_queryset())
+        context = {**self.get_serializer_context(),
+                   'matches': {trip.id: match for trip, match, _ in picked},
+                   'reasons': {trip.id: why for trip, _, why in picked}}
+        serializer = RecommendedTripSerializer([p[0] for p in picked], many=True, context=context)
+        return Response({'personal': personal, 'results': serializer.data})
+
+
+class LiveRideViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """
+    Live tracking for the people on a ride, from 30 minutes before departure
+    until it ends. The app opens the ride once (with the road line), then posts
+    its position every few seconds and gets the others' positions back.
+    """
+
+    queryset = Trip.objects.none()  # real queryset comes from get_queryset()
+    permission_classes = (IsAuthenticated, IsTravelling)
+    serializer_class = LiveLocationSerializer
+
+    def get_queryset(self):
+        return tracking.live_trips_for(self.request.user)
+
+    @extend_schema(responses={200: dict})
+    def retrieve(self, request, *args, **kwargs):
+        trip = self.get_object()
+        data = tracking.snapshot(trip, request.user)
+        if request.query_params.get('route') != '0':  # ?route=0: positions only
+            data['route'] = RouteDetailSerializer(trip.route).data
+        return Response(data)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=['post'])
+    def location(self, request, pk=None):
+        trip = self.get_object()
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        tracking.save_location(trip, request.user, serializer.validated_data)
+        return Response(tracking.snapshot(trip, request.user))
+
+    @extend_schema(request=None, responses={204: None})
+    @action(detail=True, methods=['post'], url_path='stop-sharing')
+    def stop_sharing(self, request, pk=None):
+        """Forget this person's position (they can share again at any time)."""
+        self.get_object().live_locations.filter(user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

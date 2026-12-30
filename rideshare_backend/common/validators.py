@@ -19,6 +19,13 @@ phone_validator = RegexValidator(
 )
 
 
+# Bank account, IBAN, JazzCash or Easypaisa number.
+account_number_validator = RegexValidator(
+    regex=r'^[A-Za-z0-9]{8,34}$',
+    message='Enter the account number or IBAN without spaces (8 to 34 letters and digits).',
+)
+
+
 def validate_image_file(file):
     """JPG/PNG only, smaller than RIDESHARE['MAX_IMAGE_SIZE_MB']."""
     max_mb = settings.RIDESHARE['MAX_IMAGE_SIZE_MB']

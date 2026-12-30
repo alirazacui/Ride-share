@@ -1,0 +1,30 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Safety checks{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Found by the system</span>
+  <h1 class="title">Safety Checks</h1>
+  <div class="page-meta">Rides that ran very late or look unusual. This is a hint to look closer, not proof.</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>What</th><th>Person</th><th>Ride</th><th>Found</th><th></th></tr></thead>
+    <tbody>
+    {% for a in page %}
+      <tr>
+        <td><b>{{ a.get_kind_display }}</b><div class="small muted">{{ a.details }}</div>
+          {% if a.contact_told_at %}<div class="small">Emergency contact emailed {{ a.contact_told_at|ago }}</div>{% endif %}
+          {% if a.note %}<div class="small">Checked by {{ a.handled_by.full_name|default:"—" }}: {{ a.note }}</div>{% endif %}</td>
+        <td><a href="{% url 'dashboard:user' a.user_id %}">{{ a.user.full_name }}</a><div class="small"><a class="mono" href="tel:{{ a.user.phone }}">{{ a.user.phone }}</a></div></td>
+        <td>{% if a.trip %}<a href="{% url 'dashboard:ride' a.trip_id %}">#{{ a.trip_id }}</a> <span class="small muted">{{ a.trip.route.name }}</span>{% else %}—{% endif %}</td>
+        <td class="small muted">{{ a.created_at|ago }}</td>
+        <td>{% if a.closed_at %}<span class="pill mint">Checked</span>{% else %}<button class="btn ghost sm" data-reason-action="{% url 'dashboard:safety-close' a.pk %}" data-reason-title="Mark as checked" data-reason-hint="What did you find? Only admins see this note." data-reason-confirm="Mark as checked">Mark as checked</button>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="5"><div class="empty"><span class="material-symbols-outlined">verified_user</span>Nothing to check.</div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

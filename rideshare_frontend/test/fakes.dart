@@ -2,6 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:rideshare_frontend/features/tracking/data/live_ride.dart';
+import 'package:rideshare_frontend/features/tracking/data/live_repository.dart';
+import 'package:rideshare_frontend/core/network/api_exception.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:rideshare_frontend/core/network/api_client.dart';
 import 'package:rideshare_frontend/core/storage/token_storage.dart';
 import 'package:rideshare_frontend/features/bookings/data/booking.dart';
@@ -11,6 +16,9 @@ import 'package:rideshare_frontend/features/rides/data/ride.dart';
 import 'package:rideshare_frontend/features/rides/data/ride_detail.dart';
 import 'package:rideshare_frontend/features/rides/data/ride_query.dart';
 import 'package:rideshare_frontend/features/rides/data/rides_repository.dart';
+import 'package:rideshare_frontend/features/safety/data/safety_repository.dart';
+import 'package:rideshare_frontend/core/utils/location_service.dart';
+import 'package:rideshare_frontend/core/utils/photo_picker.dart';
 import 'package:rideshare_frontend/features/vehicles/data/vehicles_repository.dart';
 
 /// Raw ride JSON recorded from the real backend (test/fixtures/rides.json).
@@ -40,6 +48,11 @@ class FakeRidesRepository extends RidesRepository {
     if (query.womenOnly) result = result.where((r) => r.isWomenOnly).toList();
     return RidePage(rides: result, total: result.length, hasMore: false);
   }
+
+  RidesForUser forYou = const RidesForUser(personal: false, rides: []);
+
+  @override
+  Future<RidesForUser> recommended() async => forYou;
 
   @override
   Future<RideDetail> rideDetail(int id) async {
@@ -155,11 +168,240 @@ class FakeBookingsRepository extends BookingsRepository {
   }
 
   @override
+  Future<PickupCode> pickupCode(int id) async => PickupCode(
+    code: '482913',
+    expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+  );
+
+  @override
+  Future<Booking> verifyPickup(int id, String code) async {
+    calls.add('verify:$code');
+    current = {...current, 'status': 'IN_PROGRESS'};
+    return Booking.fromJson(current, asDriver: true);
+  }
+
+  @override
+  Future<Booking> rate(
+    int id, {
+    required bool asDriver,
+    required int score,
+    String comment = '',
+  }) async {
+    calls.add('rate:$score:$comment');
+    if (rateFails) {
+      rateFails = false;
+      throw ApiException('No internet connection.');
+    }
+    current = {
+      ...current,
+      'can_rate': false,
+      'my_rating': {'score': score, 'comment': comment},
+    };
+    return Booking.fromJson(current, asDriver: asDriver);
+  }
+
+  bool rateFails = false;
+  bool payFails = false;
+
+  Booking _payment(String status, {required bool asDriver}) {
+    current = {
+      ...current,
+      'payment_status': status,
+      'can_rate': status != 'PENDING',
+    };
+    return Booking.fromJson(current, asDriver: asDriver);
+  }
+
+  @override
+  Future<Booking> reached(int id, {required bool asDriver}) async {
+    calls.add('reached');
+    current = {
+      ...current,
+      'status': 'COMPLETED',
+      'payment': {'id': 8, 'amount': 180, 'method': '', 'pay_to': null},
+    };
+    return _payment('PENDING', asDriver: asDriver);
+  }
+
+  @override
+  Future<Booking> pay(int id, String method, {PickedPhoto? receipt}) async {
+    calls.add('pay:$method:${receipt?.name}');
+    if (payFails) {
+      payFails = false;
+      throw ApiException('No internet connection.');
+    }
+    return _payment('PASSENGER_CONFIRMED', asDriver: false);
+  }
+
+  @override
+  Future<Booking> confirmPayment(int id, {required bool received}) async {
+    calls.add('received:$received');
+    return _payment(received ? 'COMPLETED' : 'NOT_RECEIVED', asDriver: true);
+  }
+
+  @override
   Future<Booking> counterAsDriver(int id, int fare) async {
     calls.add('counter:$fare');
     current = bookingJson(waitingFor: 'PASSENGER', fare: fare);
     return Booking.fromJson(current, asDriver: true);
   }
+}
+
+class FakeSafetyRepository extends SafetyRepository {
+  FakeSafetyRepository() : super(ApiClient(TokenStorage()));
+
+  final calls = <String>[];
+  EmergencyContact? saved;
+  SosIncident? active;
+
+  @override
+  Future<EmergencyContact?> contact() async => saved;
+
+  @override
+  Future<EmergencyContact> saveContact(EmergencyContact contact) async =>
+      saved = contact;
+
+  @override
+  Future<SosIncident?> activeSos() async => active;
+
+  @override
+  Future<SosIncident> sendSos(Position? position, {String device = ''}) async {
+    calls.add('sos');
+    return active = SosIncident(
+      id: 1,
+      status: 'OPEN',
+      hasLocation: position != null,
+      contactEmailed: saved != null,
+      contactName: saved?.name ?? '',
+      contactPhone: saved?.phone ?? '',
+      createdAt: DateTime.now(),
+      shareUrl: 'http://localhost/track/abc/',
+    );
+  }
+
+  @override
+  Future<SosIncident> setProblem(int id, String problem) async {
+    calls.add('problem:$problem');
+    return active!;
+  }
+
+  @override
+  Future<void> markSafe(int id) async {
+    calls.add('safe');
+    active = null;
+  }
+}
+
+/// A live ride: the driver Hamza is on the way to pick up Sara.
+class FakeLiveRepository extends LiveRepository {
+  FakeLiveRepository() : super(ApiClient(TokenStorage()));
+
+  final calls = <String>[];
+  bool over = false;
+  Map<String, dynamic> json = {
+    'trip': 3,
+    'status': 'SCHEDULED',
+    'role': 'passenger',
+    'driver': {
+      'id': 5,
+      'name': 'Hamza Tariq',
+      'phone': '03001234567',
+      'location': {
+        'latitude': 31.48,
+        'longitude': 74.28,
+        'seconds_ago': 2,
+        'heading': 90,
+      },
+    },
+    'passengers': [
+      {
+        'id': 7,
+        'name': 'Sara Khan',
+        'phone': '03007654321',
+        'location': {
+          'latitude': 31.5041,
+          'longitude': 74.3311,
+          'seconds_ago': 4,
+        },
+        'booking': 1,
+        'status': 'ACCEPTED',
+        'pickup': {
+          'kind': 'pickup',
+          'name': 'Kalma Chowk',
+          'latitude': 31.504,
+          'longitude': 74.331,
+        },
+      },
+    ],
+    'target': {
+      'kind': 'pickup',
+      'name': 'Kalma Chowk',
+      'latitude': 31.504,
+      'longitude': 74.331,
+    },
+    'distance_km': 5.4,
+    'eta_minutes': 11,
+  };
+
+  LiveRide _answer(String call) {
+    calls.add(call);
+    if (over) throw ApiException('Not found.', statusCode: 404);
+    return LiveRide.fromJson(json);
+  }
+
+  @override
+  Future<(LiveRide, LiveRoute)> open(int tripId) async => (
+    _answer('open'),
+    const LiveRoute(
+      line: [
+        LatLng(31.47, 74.24),
+        LatLng(31.504, 74.331),
+        LatLng(31.51, 74.35),
+      ],
+      stops: [
+        ('Thokar', LatLng(31.47, 74.24)),
+        ('Liberty', LatLng(31.51, 74.35)),
+      ],
+    ),
+  );
+
+  @override
+  Future<LiveRide> look(int tripId) async => _answer('look');
+
+  @override
+  Future<LiveRide> send(int tripId, Position p) async => _answer('send');
+
+  @override
+  Future<void> stopSharing(int tripId) async => calls.add('stop');
+}
+
+/// A phone standing at Kalma Chowk.
+class FixedLocation extends LocationService {
+  @override
+  Future<Stream<Position>?> watch() async => Stream.value(
+    Position(
+      latitude: 31.5042,
+      longitude: 74.3312,
+      timestamp: DateTime.now(),
+      accuracy: 8,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    ),
+  );
+}
+
+/// A phone that cannot find its position.
+class NoLocation extends LocationService {
+  @override
+  Future<Stream<Position>?> watch() async => null;
+  @override
+  Future<Position?> lastKnown() async => null;
+  @override
+  Future<Position?> current() async => null;
 }
 
 class FakeNotificationsRepository extends NotificationsRepository {
@@ -169,7 +411,7 @@ class FakeNotificationsRepository extends NotificationsRepository {
   Future<List<AppNotification>> list() async => const [];
 
   @override
-  Future<int> unreadCount() async => 2;
+  Future<({int unread, int newest})> check() async => (unread: 2, newest: 0);
 }
 
 class FakeVehiclesRepository extends VehiclesRepository {

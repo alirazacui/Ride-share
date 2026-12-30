@@ -1,0 +1,22 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}New account{% endblock %}
+{% block content %}
+<a href="{% url 'dashboard:users' %}" class="small"><span class="material-symbols-outlined" style="font-size:16px">arrow_back</span> Back to verifications</a>
+<div class="page-head" style="margin-top:12px"><div>
+  <span class="eyebrow">On request</span>
+  <h1 class="title">Create an Account</h1>
+  <div class="page-meta">For someone who cannot sign up alone. They get an email and choose their own password with "Forgot password?".</div>
+</div></div>
+<section class="card" style="max-width:720px">
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% for e in form.non_field_errors %}<span class="error">{{ e }}</span>{% endfor %}
+    {% for field in form %}
+      <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+        {% for e in field.errors %}<span class="error">{{ e }}</span>{% endfor %}</div>
+    {% endfor %}
+    <button class="btn"><span class="material-symbols-outlined">person_add</span>Create account</button>
+  </form>
+</section>
+{% endblock %}

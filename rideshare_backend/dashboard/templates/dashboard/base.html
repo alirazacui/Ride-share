@@ -6,7 +6,7 @@
   <title>{% block title %}Admin{% endblock %} · RideShare Admin</title>
   <link rel="icon" href="{% static 'dashboard/logo_icon.png' %}">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0..1,0">
-  <link rel="stylesheet" href="{% static 'dashboard/css/panel.css' %}">
+  <link rel="stylesheet" href="{% static 'dashboard/css/panel.css' %}?v={{ panel_version }}">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -26,17 +26,35 @@
     <nav class="nav">
       <a href="{% url 'dashboard:overview' %}" class="{% if n == 'overview' %}active{% endif %}">
         <span class="material-symbols-outlined">dashboard</span>Overview</a>
+      <a href="{% url 'dashboard:sos' %}" class="{% if n == 'sos' %}active{% endif %}">
+        <span class="material-symbols-outlined">emergency_home</span>SOS Emergencies
+        <span class="count" id="sos-count" {% if not nav_counts.sos %}hidden{% endif %}>{{ nav_counts.sos }}</span></a>
       <a href="{% url 'dashboard:users' %}" class="{% if n == 'users' or n == 'user' %}active{% endif %}">
         <span class="material-symbols-outlined">badge</span>User Verifications
         {% if nav_counts.verifications %}<span class="count">{{ nav_counts.verifications }}</span>{% endif %}</a>
       <a href="{% url 'dashboard:vehicles' %}" class="{% if n == 'vehicles' %}active{% endif %}">
         <span class="material-symbols-outlined">directions_car</span>Vehicle Approvals
         {% if nav_counts.vehicles %}<span class="count">{{ nav_counts.vehicles }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:live' %}" class="{% if n == 'live' %}active{% endif %}">
+        <span class="material-symbols-outlined">map</span>Live Map</a>
       <a href="{% url 'dashboard:rides' %}" class="{% if n == 'rides' or n == 'ride' %}active{% endif %}">
         <span class="material-symbols-outlined">near_me</span>Live &amp; Active Rides</a>
       <a href="{% url 'dashboard:bookings' %}" class="{% if n == 'bookings' %}active{% endif %}">
         <span class="material-symbols-outlined">confirmation_number</span>Bookings</a>
-      <span class="disabled"><span class="material-symbols-outlined">gavel</span>Disputes &amp; Conflicts<span class="soon">SOON</span></span>
+      <a href="{% url 'dashboard:payments' %}" class="{% if n == 'payments' %}active{% endif %}">
+        <span class="material-symbols-outlined">payments</span>Payments
+        {% if nav_counts.payments %}<span class="count">{{ nav_counts.payments }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:ratings' %}" class="{% if n == 'ratings' %}active{% endif %}">
+        <span class="material-symbols-outlined">star</span>Ratings</a>
+      <a href="{% url 'dashboard:disputes' %}" class="{% if n == 'disputes' %}active{% endif %}">
+        <span class="material-symbols-outlined">gavel</span>Disputes
+        {% if nav_counts.disputes %}<span class="count">{{ nav_counts.disputes }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:support' %}" class="{% if n == 'support' %}active{% endif %}">
+        <span class="material-symbols-outlined">support_agent</span>Support
+        {% if nav_counts.support %}<span class="count">{{ nav_counts.support }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:safety' %}" class="{% if n == 'safety' %}active{% endif %}">
+        <span class="material-symbols-outlined">policy</span>Safety Checks
+        {% if nav_counts.safety %}<span class="count">{{ nav_counts.safety }}</span>{% endif %}</a>
       <a href="{% url 'dashboard:blacklist' %}" class="{% if n == 'blacklist' %}active{% endif %}">
         <span class="material-symbols-outlined">shield_lock</span>CNIC Blacklist</a>
       <a href="{% url 'dashboard:reports' %}" class="{% if n == 'reports' %}active{% endif %}">
@@ -76,6 +94,8 @@
     </header>
 
     <main class="content">
+      <a class="msg error" id="sos-alarm" role="alert" href="{% url 'dashboard:sos' %}" data-poll="{% url 'dashboard:sos-open' %}"
+         style="margin-bottom:16px;font-weight:700{% if not nav_counts.sos %};display:none{% endif %}"><span class="material-symbols-outlined">emergency_home</span><span>Someone pressed SOS and is waiting for a call. Open SOS Emergencies.</span></a>
       {% if messages %}
         <div class="messages">
           {% for m in messages %}
@@ -93,7 +113,7 @@
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <h3>Reason</h3>
     <p class="hint muted small"></p>
-    <div class="field"><label for="reason-text">Reason (shown to the user)</label>
+    <div class="field"><label for="reason-text">Reason</label>
       <textarea id="reason-text" name="reason" required maxlength="500"></textarea></div>
     <div class="btn-row" style="justify-content:flex-end">
       <button type="button" class="btn ghost" data-close>Cancel</button>
@@ -101,7 +121,7 @@
     </div>
   </form>
 </dialog>
-<script src="{% static 'dashboard/js/panel.js' %}"></script>
+<script src="{% static 'dashboard/js/panel.js' %}?v={{ panel_version }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

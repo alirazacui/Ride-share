@@ -2,6 +2,7 @@ from django.db import transaction
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -57,7 +58,9 @@ class AuthViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             user = serializer.save()
-            services.send_otp(user, EmailOTP.Purpose.VERIFY_EMAIL, enforce_cooldown=False)
+        # After saving: a slow mail server must not keep the database locked. If the
+        # email fails, signing up again with the same email simply sends a new code.
+        services.send_otp(user, EmailOTP.Purpose.VERIFY_EMAIL, enforce_cooldown=False)
         return Response(
             {'detail': 'Account created. Enter the code sent to your email.', 'email': user.email},
             status=status.HTTP_201_CREATED,
@@ -118,7 +121,10 @@ class AuthViewSet(viewsets.GenericViewSet):
         user = User.objects.filter(email=serializer.validated_data['email'].lower(),
                                    is_email_verified=True, is_active=True).first()
         if user:
-            services.send_otp(user, EmailOTP.Purpose.RESET_PASSWORD)
+            try:
+                services.send_otp(user, EmailOTP.Purpose.RESET_PASSWORD)
+            except (ValidationError, services.EmailNotSent):
+                pass  # asked again too soon, or the mail server is down (logged)
         # Same answer either way so emails cannot be probed.
         return Response({'detail': 'If this email is registered, a reset code has been sent.'})
 
@@ -127,10 +133,12 @@ class AuthViewSet(viewsets.GenericViewSet):
     def reset_password(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = self._get_user(serializer.validated_data['email'])
+        user = User.objects.filter(email=serializer.validated_data['email'].lower()).first()
+        if user is None:  # same answer as for an old code, so emails cannot be probed
+            raise ValidationError({'detail': 'Code has expired. Please request a new one.',
+                                   'code': 'otp_expired'})
         services.verify_otp(user, EmailOTP.Purpose.RESET_PASSWORD, serializer.validated_data['otp'])
-        user.set_password(serializer.validated_data['new_password'])
-        user.save(update_fields=['password', 'updated_at'])
+        services.set_new_password(user, serializer.validated_data['new_password'])
         return Response({'detail': 'Password has been reset. Please log in.'})
 
     @staticmethod
@@ -183,6 +191,6 @@ class ProfileViewSet(mixins.RetrieveModelMixin,
     def change_password(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        request.user.set_password(serializer.validated_data['new_password'])
-        request.user.save(update_fields=['password', 'updated_at'])
-        return Response({'detail': 'Password changed.'})
+        services.set_new_password(request.user, serializer.validated_data['new_password'])
+        # This phone stays signed in with new tokens.
+        return Response({'detail': 'Password changed.', **tokens_for(request.user)})

@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart' show FormData;
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/utils/photo_picker.dart';
 import 'booking.dart';
 
 /// Where the passenger gets on / off: a stop of the route, or a point on it.
@@ -19,6 +21,13 @@ class PointChoice {
           '${side}_longitude': position!.longitude.toStringAsFixed(6),
           '${side}_name': name,
         };
+}
+
+class BookingPage {
+  const BookingPage({required this.bookings, required this.hasMore});
+
+  final List<Booking> bookings;
+  final bool hasMore;
 }
 
 class BookingsRepository {
@@ -51,6 +60,21 @@ class BookingsRepository {
     return Booking.fromJson(data, asDriver: false);
   }
 
+  /// GET /bookings/ — my seats: upcoming (soonest first) or past.
+  Future<BookingPage> myBookings({required bool past, int page = 1}) async {
+    final data = await _api.get(
+      '/bookings/',
+      query: {'section': past ? 'past' : 'upcoming', 'page': '$page'},
+    );
+    return BookingPage(
+      bookings: [
+        for (final item in data['results'] as List)
+          Booking.fromJson(item as Map<String, dynamic>, asDriver: false),
+      ],
+      hasMore: data['next'] != null,
+    );
+  }
+
   Future<Booking> mine(int id) async =>
       Booking.fromJson(await _api.get('/bookings/$id/'), asDriver: false);
 
@@ -74,7 +98,23 @@ class BookingsRepository {
         asDriver: false,
       );
 
+  /// The code to read out to the driver (the same one until it expires).
+  Future<PickupCode> pickupCode(int id) async =>
+      PickupCode.fromJson(await _api.post('/bookings/$id/pickup-code/'));
+
   // ---------------- driver ----------------
+  /// Every booking on one of my rides.
+  Future<List<Booking>> requestsForRide(int tripId) async {
+    final data = await _api.get(
+      '/bookings/requests/',
+      query: {'trip': '$tripId', 'page_size': '100'},
+    );
+    return [
+      for (final item in data['results'] as List)
+        Booking.fromJson(item as Map<String, dynamic>, asDriver: true),
+    ];
+  }
+
   Future<Booking> forDriver(int id) async => Booking.fromJson(
     await _api.get('/bookings/requests/$id/'),
     asDriver: true,
@@ -100,6 +140,63 @@ class BookingsRepository {
       data: {'fare_per_seat': fare},
     ),
     asDriver: true,
+  );
+
+  /// Driver enters the passenger's code; the first match starts the ride.
+  Future<Booking> verifyPickup(int id, String code) async => Booking.fromJson(
+    await _api.post(
+      '/bookings/requests/$id/verify-pickup/',
+      data: {'code': code},
+    ),
+    asDriver: true,
+  );
+
+  /// The passenger got off; the other passengers keep riding.
+  Future<Booking> reached(int id, {required bool asDriver}) async =>
+      Booking.fromJson(
+        await _api.post(
+          asDriver
+              ? '/bookings/requests/$id/reached/'
+              : '/bookings/$id/reached/',
+        ),
+        asDriver: asDriver,
+      );
+
+  /// Passenger: "I have paid". [method] is CASH or BANK.
+  Future<Booking> pay(int id, String method, {PickedPhoto? receipt}) async =>
+      Booking.fromJson(
+        await _api.post(
+          '/bookings/$id/pay/',
+          data: FormData.fromMap({
+            'method': method,
+            if (receipt != null) 'receipt': receipt.toMultipart(),
+          }),
+        ),
+        asDriver: false,
+      );
+
+  /// Driver: did the money arrive?
+  Future<Booking> confirmPayment(int id, {required bool received}) async =>
+      Booking.fromJson(
+        await _api.post(
+          '/bookings/requests/$id/confirm-payment/',
+          data: {'received': received},
+        ),
+        asDriver: true,
+      );
+
+  /// Rate the other person of a finished booking, once.
+  Future<Booking> rate(
+    int id, {
+    required bool asDriver,
+    required int score,
+    String comment = '',
+  }) async => Booking.fromJson(
+    await _api.post(
+      asDriver ? '/bookings/requests/$id/rate/' : '/bookings/$id/rate/',
+      data: {'score': score, 'comment': comment},
+    ),
+    asDriver: asDriver,
   );
 
   /// Load a booking from either side.

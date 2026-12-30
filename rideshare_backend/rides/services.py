@@ -3,30 +3,42 @@ Route distance, fare calculation and ride matching.
 
 Fare (per seat, full route) — cost sharing, numbers editable in admin (FareSettings):
     trip fuel cost = distance / km_per_litre[vehicle type] * fuel price * fuel factor
-    per seat       = trip fuel cost * (1 + wear & tear %) / seats in the vehicle
-    rounded to Rs. 10, never below the minimum fare.
+    distance cost  = trip fuel cost * (1 + wear & tear %) / seats in the vehicle
+    per seat       = base fare + distance cost
+    rounded to Rs. 5, never below the minimum fare.
+
+The base fare is added (not used as a floor), so every extra kilometre changes
+the price — also on short city trips.
 
 A passenger travelling only part of the route pays a share proportional to
 the distance between their pickup and drop-off stops:
     A→C = Rs. 200 (10 km), A→B = 6 km  =>  A→B = 6/10 * 200 = Rs. 120
 """
+import math
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 from common.geo import haversine_km, path_length_km
+from notifications.models import Notification
+from notifications.services import notify
 
 from .models import FareSettings, Route, RouteStop, Trip
 
 CONF = settings.RIDESHARE
+# A ride can be started from this long before its departure time.
+START_WINDOW = timedelta(minutes=CONF['START_WINDOW_MINUTES'])
 
 
 def _round_fare(amount, fare_settings=None):
     s = fare_settings or FareSettings.load()
     step = s.rounding or 1
-    return int(max(s.min_fare, round(amount / step) * step))
+    # Halves go up, exactly like the app's preview (Python's round() would not).
+    return int(max(s.min_fare, math.floor(amount / step + 0.5) * step))
 
 
 def route_metrics(stops, geometry=None):
@@ -64,6 +76,8 @@ def fare_breakdown(distance_km, vehicle):
     fuel_cost = litres * s.fuel_price_per_litre * factor
     with_wear = fuel_cost * (1 + s.wear_and_tear_percent / 100)
     seats = max(vehicle.seats, 1)
+    distance_cost = with_wear / seats
+    per_seat = _round_fare(s.base_fare + distance_cost, s)
     return {
         'distance_km': round(km, 2),
         'fuel_price_per_litre': s.fuel_price_per_litre,
@@ -74,9 +88,12 @@ def fare_breakdown(distance_km, vehicle):
         'wear_and_tear_percent': s.wear_and_tear_percent,
         'trip_cost': round(with_wear),
         'vehicle_seats': seats,
-        'per_seat': _round_fare(with_wear / seats, s),
+        'distance_cost_per_seat': round(distance_cost),
+        'base_fare': s.base_fare,
+        'per_seat': per_seat,
         'min_fare': s.min_fare,
-        'max_fare': _round_fare(with_wear / seats, s) * s.max_override_multiplier,
+        'rounding': s.rounding,
+        'max_fare': per_seat * s.max_override_multiplier,
     }
 
 
@@ -185,12 +202,26 @@ def has_active_bookings(trip):
 
 
 @transaction.atomic
-def cancel_trip(trip, reason=''):
+def cancel_trip(trip, reason='', by_system=False):
     from bookings import services as booking_services
     trip.status = Trip.Status.CANCELLED
     trip.cancellation_reason = reason
     trip.save(update_fields=['status', 'cancellation_reason', 'updated_at'])
-    booking_services.cancel_all_for_trip(trip, reason)
+    trip.live_locations.all().delete()
+    booking_services.cancel_all_for_trip(trip, reason, by_system)
+
+
+def ensure_can_start(trip):
+    """Same rules whether a pickup code or the driver's button starts the ride."""
+    if trip.status != Trip.Status.SCHEDULED:
+        raise ValidationError({'detail': 'This ride cannot be started.', 'code': 'invalid_status'})
+    if timezone.now() < trip.departure_time - START_WINDOW:
+        raise ValidationError({
+            'detail': f'You can start the ride {CONF["START_WINDOW_MINUTES"]} minutes '
+                      'before departure.', 'code': 'too_early'})
+    if Trip.objects.filter(driver=trip.driver_id, status=Trip.Status.IN_PROGRESS).exists():
+        raise ValidationError({'detail': 'Finish your current ride first.',
+                               'code': 'ride_in_progress'})
 
 
 @transaction.atomic
@@ -208,4 +239,15 @@ def complete_trip(trip):
     trip.status = Trip.Status.COMPLETED
     trip.completed_at = timezone.now()
     trip.save(update_fields=['status', 'completed_at', 'updated_at'])
+    trip.live_locations.all().delete()  # nobody is tracked after the ride
     booking_services.on_trip_completed(trip)
+
+
+def close_missed_trips():
+    """A ride nobody started would stay "upcoming" for ever and keep people waiting."""
+    late = timezone.now() - timedelta(hours=CONF['LIVE_MAX_DELAY_HOURS'])
+    for trip in Trip.objects.filter(status=Trip.Status.SCHEDULED, departure_time__lt=late):
+        cancel_trip(trip, 'The driver never started this ride, so it was closed.', by_system=True)
+        notify(trip.driver, 'Your ride was closed',
+               f'{trip.route.name} was never started, so it is closed. Please cancel rides you '
+               'cannot drive.', Notification.Type.RIDE, {'trip_id': trip.id, 'role': 'driver'})

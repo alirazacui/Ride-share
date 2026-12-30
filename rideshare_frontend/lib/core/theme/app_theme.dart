@@ -25,11 +25,28 @@ abstract final class AppTheme {
       fontFamily: fontFamily,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
+      hoverColor: AppColors.accent.withValues(alpha: .10),
+      highlightColor: AppColors.accent.withValues(alpha: .14),
+      splashColor: AppColors.accent.withValues(alpha: .28),
+      // Bars stay the colour of the screen when content scrolls under them.
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+      ),
+      // Same soft slide on every platform.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       textTheme: Typography.blackMountainView.apply(
         fontFamily: fontFamily,
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
+      dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.inputFill,

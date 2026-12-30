@@ -13,7 +13,7 @@ class FareSettingsAdmin(admin.ModelAdmin):
             'bike_km_per_litre', 'car_km_per_litre', 'van_km_per_litre', 'bus_km_per_litre')}),
         ('Other fuels (cost compared with petrol)', {'fields': (
             'diesel_factor', 'cng_factor', 'hybrid_factor', 'electric_factor')}),
-        ('Limits', {'fields': ('min_fare', 'rounding', 'max_override_multiplier')}),
+        ('Base fare and limits', {'fields': ('base_fare', 'min_fare', 'rounding', 'max_override_multiplier')}),
     )
 
     def has_add_permission(self, request):

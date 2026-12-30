@@ -45,7 +45,7 @@ class Vehicle(models.Model):
     model_name = models.CharField(max_length=50, help_text='e.g. Corolla, City, CD 70')
     variant = models.CharField(max_length=50, blank=True, help_text='e.g. GLi, Aspire')
     model_year = models.PositiveSmallIntegerField(null=True, blank=True)
-    plate_number = models.CharField(max_length=20, unique=True)
+    plate_number = models.CharField(max_length=20)  # unique among active vehicles (see Meta)
     vehicle_type = models.CharField(max_length=3, choices=Type.choices)
     color = models.CharField(max_length=30)
     # Total seats INCLUDING the driver's seat (one seat is always reserved for the driver).
@@ -79,6 +79,13 @@ class Vehicle(models.Model):
 
     class Meta:
         ordering = ('-created_at',)
+        constraints = [
+            # A deleted vehicle kept for history must not block adding it again.
+            models.UniqueConstraint(
+                fields=['plate_number'], condition=models.Q(is_active=True),
+                name='unique_active_plate',
+                violation_error_message='A vehicle with this plate number already exists.'),
+        ]
 
     def __str__(self):
         return f'{self.company} {self.model_name} ({self.plate_number})'

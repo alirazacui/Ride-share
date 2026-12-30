@@ -13,7 +13,7 @@ class AppNotification {
 
   final int id;
 
-  /// ACCOUNT, BOOKING, RIDE, VEHICLE or SYSTEM.
+  /// ACCOUNT, BOOKING, RIDE, VEHICLE, SAFETY, CHAT, DISPUTE, SUPPORT, SYSTEM.
   final String type;
   final String title;
   final String message;
@@ -22,6 +22,8 @@ class AppNotification {
   final Map<String, dynamic> data;
 
   int? get bookingId => data['booking_id'] as int?;
+  int? get disputeId => data['dispute_id'] as int?;
+  int? get tripId => data['trip_id'] as int?;
   bool get forDriver => data['role'] == 'driver';
 
   factory AppNotification.fromJson(Map<String, dynamic> json) =>
@@ -49,8 +51,14 @@ class NotificationsRepository {
     ];
   }
 
-  Future<int> unreadCount() async =>
-      (await _api.get('/notifications/unread-count/'))['unread'] as int? ?? 0;
+  /// How many are unread, and the id of the newest notification.
+  Future<({int unread, int newest})> check() async {
+    final data = await _api.get('/notifications/unread-count/');
+    return (
+      unread: data['unread'] as int? ?? 0,
+      newest: data['newest'] as int? ?? 0,
+    );
+  }
 
   Future<void> markRead(int id) => _api.post('/notifications/$id/read/');
 

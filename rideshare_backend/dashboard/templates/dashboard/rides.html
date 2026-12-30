@@ -6,7 +6,9 @@
   <span class="eyebrow">Corridor Radar</span>
   <h1 class="title">Live &amp; Active Rides</h1>
   <div class="page-meta">Every ride offered on Ride Share. Search a ride number in the top bar (e.g. #12).</div>
-</div></div>
+</div>
+  <a class="btn" href="{% url 'dashboard:live' %}"><span class="material-symbols-outlined">map</span>View all live rides</a>
+</div>
 <section class="card">
   {% include 'dashboard/partials/chips.html' %}
   <div class="table-wrap">

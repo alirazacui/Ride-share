@@ -1,0 +1,56 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Disputes{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Fair decisions</span>
+  <h1 class="title">Disputes</h1>
+  <div class="page-meta">Look at the evidence, ask both sides, then decide. Neither person sees what the other one wrote.</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="stack">
+  {% for d in page %}
+    {% with b=d.booking %}
+    <div class="card" style="box-shadow:none;background:var(--surface-low)" id="dispute-{{ d.pk }}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+        <div><h3>{{ d.get_category_display }}{% if d.appealed %} <span class="pill amber">Second look</span>{% endif %}</h3>
+          <div class="small muted">Dispute #{{ d.pk }} · {{ d.created_at|ago }} · <a href="{% url 'dashboard:ride' b.trip_id %}">ride #{{ b.trip_id }}</a> {{ b.trip.route.name }}</div></div>
+        {% if d.decision %}{% status d.decision d.get_decision_display %}{% else %}{% status d.status d.get_status_display %}{% endif %}
+      </div>
+      <dl class="kv" style="margin-top:12px">
+        <dt>Reported by</dt><dd><a href="{% url 'dashboard:user' d.reporter_id %}">{{ d.reporter.full_name }}</a> ({% if d.reporter_id == b.passenger_id %}passenger{% else %}driver{% endif %}) · <a class="mono" href="tel:{{ d.reporter.phone }}">{{ d.reporter.phone }}</a></dd>
+        <dt>About</dt><dd><a href="{% url 'dashboard:user' d.respondent_id %}">{{ d.respondent.full_name }}</a> · <a class="mono" href="tel:{{ d.respondent.phone }}">{{ d.respondent.phone }}</a></dd>
+        <dt>Evidence</dt><dd>
+          Booking: {{ b.get_status_display|lower }}{% if b.picked_up_at %}, on board {{ b.picked_up_at|date:"d M, g:i A" }}{% else %}, never picked up{% endif %}{% if b.cancellation_reason %} ({{ b.cancellation_reason }}){% endif %}<br>
+          Payment: Rs. {{ b.total_fare }}, {{ b.get_payment_status_display|lower }}<br>
+          Pickup codes: {{ b.pickup_codes.all|length }}{% for c in b.pickup_codes.all %} · {{ c.attempts }} tr{{ c.attempts|pluralize:"y,ies" }}{% if c.used_at %}, matched{% endif %}{% endfor %}<br>
+          <a href="{% url 'dashboard:chat' b.pk %}">Chat ({{ d.message_count }} message{{ d.message_count|pluralize }})</a>{% if d.sos_count %} · <b style="color:var(--error)">{{ d.sos_count }} SOS on this ride</b>{% endif %}{% if d.alert_count %} · {{ d.alert_count }} safety check{{ d.alert_count|pluralize }}{% endif %}
+        </dd>
+      </dl>
+      <ul class="timeline" style="margin-top:12px">
+        {% for e in d.events.all %}
+          <li><b>{{ e.get_action_display }}</b> <span class="small muted">{{ e.created_at|date:"D d M, g:i A" }}{% if e.actor %} · {{ e.actor.full_name|default:e.actor.email }}{% endif %}{% if e.action == 'ASKED' %} → {{ e.get_audience_display|lower }}{% endif %}</span>
+            {% if e.text %}<div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ e.text }}</div>{% endif %}
+            {% if e.image %}<a class="small" href="{{ e.image|media }}" data-lightbox="Picture for dispute #{{ d.pk }}">Open the picture</a>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% if d.status != 'RESOLVED' %}
+      <div class="btn-row" style="margin-top:14px">
+        {% if d.status == 'OPEN' %}
+        <button class="btn secondary" data-reason-action="{% url 'dashboard:dispute-action' d.pk 'ask-reporter' %}" data-reason-title="Ask {{ d.reporter.first_name }}" data-reason-hint="Only {{ d.reporter.first_name }} sees this question." data-reason-confirm="Send question">Ask {{ d.reporter.first_name }}</button>
+        <button class="btn secondary" data-reason-action="{% url 'dashboard:dispute-action' d.pk 'ask-respondent' %}" data-reason-title="Ask {{ d.respondent.first_name }}" data-reason-hint="{{ d.respondent.first_name }} will learn that this ride was reported, and by whom." data-reason-confirm="Send question">Ask {{ d.respondent.first_name }}</button>
+        {% endif %}
+        <button class="btn" data-reason-action="{% url 'dashboard:dispute-action' d.pk 'accept' %}" data-reason-title="Accept the report" data-reason-hint="Both people will read this. To ban {{ d.respondent.first_name }}, open their page afterwards." data-reason-confirm="Accept report">Accept report</button>
+        <button class="btn ghost" data-reason-action="{% url 'dashboard:dispute-action' d.pk 'dismiss' %}" data-reason-title="Do not accept the report" data-reason-hint="{{ d.reporter.first_name }} will read this{% if d.respondent_involved %}, and so will {{ d.respondent.first_name }}{% endif %}." data-reason-confirm="Close without accepting">Do not accept</button>
+      </div>
+      {% endif %}
+    </div>
+    {% endwith %}
+  {% empty %}
+    <div class="empty"><span class="material-symbols-outlined">gavel</span>No disputes here.</div>
+  {% endfor %}
+  </div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

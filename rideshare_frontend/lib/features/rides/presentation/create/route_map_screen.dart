@@ -135,9 +135,11 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   }
 
   void _clearAll() {
+    _routeDebounce?.cancel();
     setState(() {
       _stops.clear();
       _road = null;
+      _routing = false;
     });
   }
 
@@ -147,13 +149,24 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   void _scheduleRoute() {
     _routeDebounce?.cancel();
     if (_stops.length < 2) {
-      setState(() => _road = null);
+      setState(() {
+        _road = null;
+        _routing = false;
+      });
       return;
     }
+    setState(() {
+      _road = null; // belongs to the old stops
+      _routing = true;
+    });
     _routeDebounce = Timer(const Duration(milliseconds: 500), () async {
       final points = [for (final s in _stops) s.position];
-      setState(() => _routing = true);
-      final road = await _geo.route(points);
+      RoadRoute? road;
+      try {
+        road = await _geo.route(points);
+      } catch (_) {
+        // Routing failed: straight lines are used instead.
+      }
       if (!mounted) return;
       // Ignore answers for an older set of stops.
       final current = [for (final s in _stops) s.position];
@@ -275,7 +288,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final line = _road?.points ?? [for (final s in _stops) s.position];
-    final canContinue = _stops.length >= 2 && _stops.every((s) => !s.resolving);
+    // Wait for the road route, or the fare would use the previous stops' distance.
+    final canContinue =
+        _stops.length >= 2 && !_routing && _stops.every((s) => !s.resolving);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,

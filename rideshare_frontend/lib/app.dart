@@ -1,11 +1,19 @@
+import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
+import 'features/chat/presentation/chat_screen.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/notifications/data/notifications_repository.dart';
 import 'features/notifications/notifications_controller.dart';
+import 'features/notifications/open_notification.dart';
+import 'features/notifications/presentation/notification_banner.dart';
+import 'features/tracking/live_tracker.dart';
 import 'features/splash/splash_screen.dart';
 
 class RideShareApp extends StatefulWidget {
@@ -20,17 +28,56 @@ class _RideShareAppState extends State<RideShareApp> {
   late final AuthController _auth = context.read<AuthController>();
   late final Future<void> _sessionRestored = _auth.restoreSession();
   bool _splashDone = false;
+  late final StreamSubscription<AppNotification> _arrivals;
+  OverlayEntry? _banner;
 
   @override
   void initState() {
     super.initState();
     _auth.addListener(_onAuthChanged);
+    _arrivals = context.read<NotificationsController>().arrivals.listen(
+      _showBanner,
+    );
   }
 
   @override
   void dispose() {
     _auth.removeListener(_onAuthChanged);
+    _arrivals.cancel();
     super.dispose();
+  }
+
+  void _showBanner(AppNotification notification) {
+    final overlay = _navigatorKey.currentState?.overlay;
+    if (!_splashDone || overlay == null) return;
+    if (notification.type == 'CHAT' &&
+        notification.bookingId == ChatScreen.openBookingId) {
+      return; // already reading it
+    }
+    _hideBanner();
+    final entry = _banner = OverlayEntry(
+      builder: (_) => NotificationBanner(
+        notification: notification,
+        onTap: () => _openNotification(notification),
+        onGone: _hideBanner,
+      ),
+    );
+    overlay.insert(entry);
+  }
+
+  void _hideBanner() {
+    _banner?.remove();
+    _banner = null;
+  }
+
+  void _openNotification(AppNotification notification) {
+    final controller = context.read<NotificationsController>();
+    controller.repository
+        .markRead(notification.id)
+        .then((_) => controller.refresh())
+        .ignore();
+    final route = routeForNotification(notification);
+    if (route != null) _navigatorKey.currentState?.push(route);
   }
 
   /// If the session expires while using the app, go back to the login screen.
@@ -41,6 +88,8 @@ class _RideShareAppState extends State<RideShareApp> {
       notifications.start();
     } else {
       notifications.stop();
+      context.read<LiveTracker>().stop();
+      _hideBanner();
     }
     if (_splashDone && _auth.status == AuthStatus.unauthenticated) {
       final navigator = _navigatorKey.currentState;
@@ -85,7 +134,20 @@ class _RideShareAppState extends State<RideShareApp> {
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       theme: AppTheme.light,
+      scrollBehavior: const _DragToScroll(),
       home: SplashScreen(onFinished: _afterSplash),
     );
   }
+}
+
+/// In a browser Flutter scrolls only with the wheel. Dragging with the mouse
+/// is allowed too, so pull down to refresh works there as on a phone.
+class _DragToScroll extends MaterialScrollBehavior {
+  const _DragToScroll();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+  };
 }

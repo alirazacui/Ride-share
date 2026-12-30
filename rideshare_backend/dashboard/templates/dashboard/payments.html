@@ -1,0 +1,52 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Fares</span>
+  <h1 class="title">Payments</h1>
+  <div class="page-meta">Passengers pay drivers directly. You only decide when they disagree or one of them does not answer.</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="stack">
+  {% for p in page %}
+    {% with b=p.booking %}
+    <div class="card" style="box-shadow:none;background:var(--surface-low)" id="payment-{{ p.pk }}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+        <div><h3>Rs. {{ p.amount }}{% if p.method %} <span class="small muted">{{ p.get_method_display }}</span>{% endif %}</h3>
+          <div class="small muted">Payment #{{ p.pk }} · <a href="{% url 'dashboard:ride' b.trip_id %}">ride #{{ b.trip_id }}</a> {{ b.trip.route.name }}</div></div>
+        {% status b.payment_status b.get_payment_status_display %}
+      </div>
+      <dl class="kv" style="margin-top:12px">
+        <dt>Passenger</dt><dd><a href="{% url 'dashboard:user' b.passenger_id %}">{{ b.passenger.full_name }}</a> · <a class="mono" href="tel:{{ b.passenger.phone }}">{{ b.passenger.phone }}</a></dd>
+        <dt>Driver</dt><dd><a href="{% url 'dashboard:user' b.trip.driver_id %}">{{ b.trip.driver.full_name }}</a> · <a class="mono" href="tel:{{ b.trip.driver.phone }}">{{ b.trip.driver.phone }}</a></dd>
+        {% if p.receipt %}<dt>Receipt</dt><dd><a href="{{ p.receipt|media }}" data-lightbox="Receipt of payment #{{ p.pk }}">Open the picture</a> <span class="small muted">It can be edited, so ask the driver to check their bank.</span></dd>{% endif %}
+      </dl>
+      <p class="small" style="margin:10px 0 0"><a href="{% url 'dashboard:chat' b.pk %}">Read their chat</a></p>
+      {% if p.events.all %}
+      <ul class="timeline" style="margin-top:12px">
+        {% for e in p.events.all %}
+          <li><b>{{ e.get_action_display }}</b>{% if e.method and e.action == 'PAID' %} <span class="small muted">({{ e.get_method_display }})</span>{% endif %}
+            <div class="small muted">{{ e.created_at|date:"D d M, g:i A" }}{% if e.actor %} · {{ e.actor.full_name|default:e.actor.email }}{% endif %}</div>
+            {% if e.note %}<div class="small">{{ e.note }}</div>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if b.payment_status == 'IN_REVIEW' %}
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn" data-reason-action="{% url 'dashboard:payment-action' p.pk 'paid' %}"
+                data-reason-title="Rs. {{ p.amount }} was paid" data-reason-hint="How did you check? Only admins see this note." data-reason-confirm="Mark as paid">Mark as paid</button>
+        <button class="btn ghost" data-reason-action="{% url 'dashboard:payment-action' p.pk 'unpaid' %}"
+                data-reason-title="Rs. {{ p.amount }} was not paid" data-reason-hint="How did you check? Only admins see this note." data-reason-confirm="Mark as not paid">Mark as not paid</button>
+      </div>
+      {% endif %}
+    </div>
+    {% endwith %}
+  {% empty %}
+    <div class="empty"><span class="material-symbols-outlined">payments</span>No payments here.</div>
+  {% endfor %}
+  </div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

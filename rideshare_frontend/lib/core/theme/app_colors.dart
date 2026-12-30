@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 /// Brand colours (from assets/logo.png) plus the tokens of the Home design
-/// (assets/main ride screen/DESIGN.md).
+/// (assets/main ride screen/DESIGN.md). The design's lavender
+/// surfaces were replaced by green-white ones: next to the brand green they
+/// looked grey.
 abstract final class AppColors {
   // Brand
   static const Color primary = Color(0xFF055842); // dark green (logo lines)
@@ -18,16 +20,22 @@ abstract final class AppColors {
   static const Color tertiary = Color(0xFF5E2D00); // departure countdown
   static const Color tertiaryFixed = Color(0xFFFFDCC5); // rating chip
   static const Color onTertiaryFixed = Color(0xFF301400);
-  static const Color surface = Color(0xFFFAF8FF); // Home background
-  static const Color surfaceLow = Color(0xFFF2F3FF); // inputs, timelines
-  static const Color surfaceContainer = Color(0xFFEAEDFF); // chips
-  static const Color surfaceHigh = Color(0xFFE2E7FF);
-  static const Color onSurface = Color(0xFF131B2E);
+  static const Color surface = Color(0xFFF5FBF8); // screen background
+  static const Color surfaceLow = Color(0xFFEDF7F2); // inputs, timelines
+  static const Color surfaceContainer = Color(0xFFE2F3EB); // chips
+  static const Color surfaceHigh = Color(0xFFD5ECE1);
+  static const Color onSurface = Color(0xFF10231C);
   static const Color onSurfaceVariant = Color(0xFF3F4945);
   static const Color outline = Color(0xFF6F7975);
   static const Color outlineVariant = Color(0xFFBFC9C4);
   static const Color errorContainer = Color(0xFFFFDAD6);
   static const Color onErrorContainer = Color(0xFF93000A);
+
+  // Solid tints for status cards. Never put a see-through green on a coloured
+  // background: it turns grey.
+  static const Color greenTint = Color(0xFFD9F7EA);
+  static const Color amberTint = Color(0xFFFFEEDD);
+  static const Color greyTint = Color(0xFFEBEFED);
 
   // Women-only rides
   static const Color rose = Color(0xFF8E244D);
@@ -40,8 +48,8 @@ abstract final class AppColors {
   static const Color error = Color(0xFFC62828);
   static const Color errorSurface = Color(0xFFFDECEA);
   static const Color background = Color(0xFFFFFFFF);
-  static const Color inputFill = Color(0xFFF3F7F5);
-  static const Color border = Color(0xFFDCE6E1);
+  static const Color inputFill = Color(0xFFF1FAF6);
+  static const Color border = Color(0xFFCDE6DB);
   static const Color textPrimary = Color(0xFF1B1F1D);
   static const Color textSecondary = Color(0xFF5F6B66);
 }

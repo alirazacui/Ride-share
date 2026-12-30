@@ -1,7 +1,7 @@
 from rest_framework.test import APITestCase
 
 from accounts.models import User
-from common.testing import client_for, image, make_user
+from common.testing import client_for, image, make_user, make_vehicle
 
 
 class VehicleTests(APITestCase):
@@ -32,3 +32,11 @@ class VehicleTests(APITestCase):
         # Other users cannot see it
         other = make_user('o@example.com', driver=True)
         self.assertEqual(client_for(other).get('/api/v1/vehicles/').data['count'], 0)
+
+    def test_deleted_vehicle_can_be_added_again(self):
+        owner = make_user('again@example.com', driver=True)
+        old = make_vehicle(owner)
+        old.is_active = False
+        old.save()
+        new = make_vehicle(owner)  # same plate number
+        self.assertEqual(new.plate_number, old.plate_number)

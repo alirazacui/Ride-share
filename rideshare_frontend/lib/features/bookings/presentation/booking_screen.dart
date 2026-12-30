@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,10 +9,26 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/text_input_dialog.dart';
+import '../../notifications/notifications_controller.dart';
+import '../../safety/presentation/sos_button.dart';
 import '../../rides/presentation/ride_detail_screen.dart'
     show showFareOfferDialog;
+import '../../../core/widgets/appear_in.dart';
+import '../../../core/utils/open_screen.dart';
+import '../../disputes/presentation/disputes_screen.dart';
+import '../../disputes/presentation/report_screen.dart';
 import '../data/booking.dart';
 import '../data/bookings_repository.dart';
+import '../../tracking/presentation/live_ride_card.dart';
+import '../../tracking/presentation/live_ride_screen.dart';
+import '../../payments/presentation/pay_sheet.dart';
+import '../../payments/presentation/payment_card.dart';
+import '../../ratings/presentation/rate_sheet.dart';
+import '../../ratings/presentation/rating_card.dart';
+import '../../ratings/presentation/reviews_screen.dart';
+import '../../../core/widgets/stars.dart';
+import '../../chat/presentation/chat_button.dart';
+import 'pickup_code_card.dart';
 
 /// One booking, seen by the passenger ([asDriver] = false) or the driver.
 /// Shows the status, the fare negotiation and the actions for whoever must
@@ -40,6 +58,10 @@ class _BookingScreenState extends State<BookingScreen> {
   String? _loadError;
   bool _busy = false;
   String? _error;
+  PickupCode? _code;
+  Timer? _codeTimer;
+  bool _askedToPay = false;
+  NotificationsController? _notifications;
 
   BookingsRepository get _repo => context.read<BookingsRepository>();
   bool get _myTurn =>
@@ -49,16 +71,70 @@ class _BookingScreenState extends State<BookingScreen> {
   void initState() {
     super.initState();
     _load();
+    // The other person did something: show it without a manual refresh.
+    _notifications = context.read<NotificationsController?>()
+      ?..addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    _codeTimer?.cancel();
+    _notifications?.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _getCode() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final code = await _repo.pickupCode(widget.bookingId);
+      if (!mounted) return;
+      setState(() => _code = code);
+      // Turns into "Ride in progress" soon after the driver enters it.
+      _codeTimer ??= Timer.periodic(const Duration(seconds: 4), (_) => _load());
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Hide a code that was used or ran out.
+  void _checkCode() {
+    final code = _code;
+    if (code == null) return;
+    final over = _booking?.status != 'ACCEPTED';
+    if (over || DateTime.now().isAfter(code.expiresAt)) {
+      _code = null;
+      _codeTimer?.cancel();
+      _codeTimer = null;
+    }
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() => _loadError = null);
     try {
       final booking = await _repo.load(
         widget.bookingId,
         asDriver: widget.asDriver,
       );
-      if (mounted) setState(() => _booking = booking);
+      if (mounted) {
+        var boarded = false;
+        setState(() {
+          boarded = _code != null && booking.status == 'IN_PROGRESS';
+          _booking = booking;
+          _checkCode();
+        });
+        // The driver entered the code: show the way to the destination.
+        if (boarded && (ModalRoute.of(context)?.isCurrent ?? false)) {
+          await LiveRideScreen.open(context, booking.tripId);
+          return await _load(); // the ride may be over by now
+        }
+        _askToPay();
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _loadError = e.message);
     }
@@ -84,6 +160,122 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
+  /// The ride is over: the payment opens by itself, once.
+  void _askToPay() {
+    if (_askedToPay ||
+        widget.asDriver ||
+        _booking?.payment == null ||
+        _booking!.paymentStatus != 'PENDING' ||
+        !(ModalRoute.of(context)?.isCurrent ?? false)) {
+      return;
+    }
+    _askedToPay = true;
+    _pay();
+  }
+
+  Future<void> _pay() async {
+    final b = _booking!;
+    final sent = await showPaySheet(
+      context,
+      payment: b.payment!,
+      driverName: b.other.fullName,
+      send: (method, receipt) => _repo.pay(b.id, method, receipt: receipt),
+    );
+    if (!mounted) return;
+    if (sent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'We asked ${b.other.fullName.split(' ').first} to confirm.',
+          ),
+        ),
+      );
+    }
+    _load();
+  }
+
+  Future<void> _answerPayment(bool received) async {
+    final b = _booking!;
+    if (!received) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Money not received?'),
+          content: Text(
+            'We ask ${b.other.fullName.split(' ').first} to check it. If you '
+            'still disagree, our team decides.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Go back'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Not received'),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    await _run(
+      () => _repo.confirmPayment(b.id, received: received),
+      received ? 'Added to your earnings.' : 'We told the passenger.',
+    );
+  }
+
+  Future<void> _reached() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Have you arrived?'),
+        content: const Text(
+          'Your ride ends here and you can pay the driver. The others keep '
+          'riding.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Not yet'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('I have arrived'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(
+      () => _repo.reached(widget.bookingId, asDriver: false),
+      'You have arrived.',
+    );
+    if (mounted) _askToPay();
+  }
+
+  Future<void> _rate() async {
+    final b = _booking!;
+    final sent = await showRateSheet(
+      context,
+      name: b.other.fullName,
+      driver: !widget.asDriver,
+      send: (score, comment) => _repo.rate(
+        b.id,
+        asDriver: widget.asDriver,
+        score: score,
+        comment: comment,
+      ),
+    );
+    if (!mounted) return;
+    if (sent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thank you for your rating.')),
+      );
+    }
+    _load();
+  }
+
   Future<void> _counter() async {
     final b = _booking!;
     final fare = await showFareOfferDialog(
@@ -94,7 +286,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 '${Formatters.rupees(b.listedFarePerSeat)} per seat.'
           : 'Driver asks ${Formatters.rupees(b.farePerSeat)} per seat. '
                 '${b.offersLeft} offer(s) left.',
-      min: 50,
+      min: b.minFare,
       max: b.listedFarePerSeat,
     );
     if (fare == null) return;
@@ -157,11 +349,29 @@ class _BookingScreenState extends State<BookingScreen> {
           style: AppText.headlineSm,
         ),
         actions: [
+          if (b != null &&
+              (b.status == 'IN_PROGRESS' || b.status == 'ACCEPTED'))
+            const SosButton(),
           IconButton(
             tooltip: 'Refresh',
             onPressed: _load,
             icon: const Icon(Icons.refresh),
           ),
+          if (b != null)
+            ReportMenu(
+              bookingId: b.id,
+              name: b.other.fullName.split(' ').first,
+              canReport: b.canReport,
+              onReport: () => openScreen<void>(
+                context,
+                ReportScreen.routeName,
+                ReportScreen(
+                  bookingId: b.id,
+                  otherName: b.other.fullName.split(' ').first,
+                ),
+              ),
+              onBlocked: _load,
+            ),
         ],
       ),
       body: b == null
@@ -187,12 +397,58 @@ class _BookingScreenState extends State<BookingScreen> {
                     asDriver: widget.asDriver,
                     justSent: widget.justSent,
                   ),
+                  if (b.payment != null) ...[
+                    const SizedBox(height: 12),
+                    PaymentCard(
+                      booking: b,
+                      asDriver: widget.asDriver,
+                      busy: _busy,
+                      onPay: _pay,
+                      onAnswer: _answerPayment,
+                    ),
+                  ],
+                  if (RatingCard.shownFor(b)) ...[
+                    const SizedBox(height: 12),
+                    RatingCard(booking: b, onRate: _rate),
+                  ],
+                  if (b.isLive) ...[
+                    const SizedBox(height: 12),
+                    LiveRideCard(
+                      tripId: b.tripId,
+                      asDriver: widget.asDriver,
+                      onClosed: _load,
+                    ),
+                  ],
+                  if (!widget.asDriver && b.status == 'ACCEPTED') ...[
+                    const SizedBox(height: 12),
+                    PickupCodeCard(
+                      booking: b,
+                      code: _code,
+                      onGetCode: _busy ? null : _getCode,
+                    ),
+                  ],
                   const SizedBox(height: 12),
-                  _PersonCard(booking: b, asDriver: widget.asDriver),
+                  AppearIn(
+                    key: const ValueKey('card-1'),
+                    index: 1,
+                    child: _PersonCard(
+                      booking: b,
+                      asDriver: widget.asDriver,
+                      onChatClosed: _load,
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  _TripCard(booking: b),
+                  AppearIn(
+                    key: const ValueKey('card-2'),
+                    index: 2,
+                    child: _TripCard(booking: b),
+                  ),
                   const SizedBox(height: 12),
-                  _FareCard(booking: b),
+                  AppearIn(
+                    key: const ValueKey('card-3'),
+                    index: 3,
+                    child: _FareCard(booking: b),
+                  ),
                   if (b.offers.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     _OffersCard(booking: b, asDriver: widget.asDriver),
@@ -289,6 +545,14 @@ class _BookingScreenState extends State<BookingScreen> {
           child: Text(
             b.status == 'ACCEPTED' ? 'Cancel booking' : 'Cancel request',
           ),
+        ),
+      );
+    }
+    if (!widget.asDriver && b.status == 'IN_PROGRESS') {
+      buttons.add(
+        FilledButton(
+          onPressed: _busy ? null : _reached,
+          child: const Text('I have arrived'),
         ),
       );
     }
@@ -402,12 +666,19 @@ class _StatusCard extends StatelessWidget {
       ),
     };
 
+    // Solid tints: a see-through green turned grey on the screen background.
+    final tint = switch (color) {
+      AppColors.error => AppColors.errorSurface,
+      AppColors.tertiary => AppColors.amberTint,
+      AppColors.outline => AppColors.greyTint,
+      _ => AppColors.greenTint,
+    };
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        color: tint,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,7 +726,13 @@ class _Card extends StatelessWidget {
 }
 
 class _PersonCard extends StatelessWidget {
-  const _PersonCard({required this.booking, required this.asDriver});
+  const _PersonCard({
+    required this.booking,
+    required this.asDriver,
+    required this.onChatClosed,
+  });
+
+  final VoidCallback onChatClosed;
 
   final Booking booking;
   final bool asDriver;
@@ -484,6 +761,7 @@ class _PersonCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(person.fullName, style: AppText.labelLg),
+                RatingSummary(rating: person.rating, count: person.ratingCount),
                 Text(
                   person.phone ??
                       'Phone number is shared once the booking is confirmed',
@@ -494,6 +772,23 @@ class _PersonCard extends StatelessWidget {
               ],
             ),
           ),
+          if (person.ratingCount > 0)
+            TextButton(
+              onPressed: () => ReviewsScreen(
+                userId: person.id,
+                title: person.fullName,
+                asDriver: !asDriver,
+                rating: person.rating,
+                count: person.ratingCount,
+              ).open(context),
+              child: const Text('Reviews'),
+            ),
+          if (ChatButton.shownFor(booking))
+            ChatButton(
+              booking: booking,
+              asDriver: asDriver,
+              onClosed: onChatClosed,
+            ),
         ],
       ),
     );

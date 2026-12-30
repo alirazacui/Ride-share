@@ -1,7 +1,8 @@
 from django.contrib.auth import password_validation
+from django.contrib.auth.models import update_last_login
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -109,7 +110,10 @@ class LoginSerializer(TokenObtainPairSerializer):
         email = attrs.get('email', '').lower()
         attrs['email'] = email
         user = User.objects.filter(email=email).first()
-        if user and user.check_password(attrs.get('password', '')):
+        if user is None:
+            return super().validate(attrs)  # raises "Invalid email or password."
+        # The password is checked only once: hashing is slow on purpose.
+        if user.check_password(attrs.get('password', '')):
             if user.status == User.Status.BANNED:
                 # PermissionDenied (not ValidationError) keeps the {"detail", "code"} shape flat.
                 raise PermissionDenied(
@@ -117,9 +121,11 @@ class LoginSerializer(TokenObtainPairSerializer):
             if not user.is_email_verified:
                 raise PermissionDenied(
                     {'detail': 'Please verify your email first.', 'code': 'email_not_verified'})
-        data = super().validate(attrs)
-        data['user'] = UserSerializer(self.user, context=self.context).data
-        return data
+            if user.is_active:
+                update_last_login(None, user)
+                return {**tokens_for(user),
+                        'user': UserSerializer(user, context=self.context).data}
+        raise AuthenticationFailed(self.error_messages['no_active_account'], 'no_active_account')
 
 
 def tokens_for(user):
@@ -145,6 +151,7 @@ class UserSerializer(serializers.ModelSerializer):
     missing_driver_fields = serializers.SerializerMethodField()
     can_book = serializers.BooleanField(read_only=True)
     can_offer_rides = serializers.BooleanField(read_only=True)
+    remove_account_qr = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = User
@@ -158,7 +165,8 @@ class UserSerializer(serializers.ModelSerializer):
             'driving_license_no', 'license_front', 'license_back',
             'driver_status', 'driver_rejection_reason', 'driver_submitted_at', 'driver_verified_at',
             # payment
-            'bank_name', 'account_number', 'account_qr',
+            'bank_name', 'account_title', 'account_number', 'account_qr',
+            'remove_account_qr', 'personal_recommendations',
             # ratings
             'passenger_rating', 'passenger_rating_count', 'driver_rating', 'driver_rating_count',
             # computed
@@ -185,6 +193,8 @@ class UserSerializer(serializers.ModelSerializer):
 
         if user.status not in (User.Status.INCOMPLETE, User.Status.REJECTED):
             for field in IDENTITY_FIELDS:
+                if field == 'profile_photo' and not user.profile_photo:
+                    continue  # a missing photo can still be added
                 if field in attrs:
                     errors[field] = 'Cannot be changed after the profile is submitted.'
 
@@ -201,6 +211,10 @@ class UserSerializer(serializers.ModelSerializer):
 
         if errors:
             raise serializers.ValidationError(errors)
+        if attrs.pop('remove_account_qr', False):
+            attrs['account_qr'] = ''
+        if attrs.get('personal_recommendations') is False:
+            user.ride_searches.all().delete()  # switched off: forget them now
         return attrs
 
 

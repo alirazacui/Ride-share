@@ -1,0 +1,31 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% block title %}Live rides{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Live map</span>
+    <h1 class="title">Live Rides</h1>
+    <div class="page-meta"><span class="live"></span><span id="live-summary">Loading…</span></div>
+  </div>
+  <a class="btn secondary" href="{% url 'dashboard:rides' %}?tab=live">Open as a list</a>
+</div>
+<div class="live-layout" id="live" data-url="{% url 'dashboard:live-data' %}" data-focus="{{ focus }}">
+  <section class="card live-map"><div id="map" aria-label="Map of all live rides"></div>
+    <ul class="live-legend">
+      <li><i style="background:#006b58"></i>On the way</li>
+      <li><i style="background:#d97706"></i>Before departure</li>
+      <li><i style="background:#c62828"></i>SOS</li>
+      <li><i class="small" style="background:#1d4ed8"></i>Waiting passenger</li>
+      <li><i class="old"></i>Old or missing location</li>
+    </ul></section>
+  <section class="card"><h2 style="margin-bottom:10px">Rides</h2><div id="live-list" class="live-list"></div></section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{% static 'dashboard/js/live.js' %}?v={{ panel_version }}"></script>
+{% endblock %}

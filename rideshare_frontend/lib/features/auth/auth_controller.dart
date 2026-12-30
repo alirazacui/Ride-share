@@ -35,8 +35,16 @@ class AuthController extends ChangeNotifier {
   }
 
   /// Throws [ApiException] with a readable message on failure.
-  Future<void> login(String email, String password) async {
-    final user = await _repository.login(email: email, password: password);
+  Future<void> login(
+    String email,
+    String password, {
+    bool keepSignedIn = true,
+  }) async {
+    final user = await _repository.login(
+      email: email,
+      password: password,
+      keepSignedIn: keepSignedIn,
+    );
     _set(AuthStatus.authenticated, user);
   }
 
@@ -60,6 +68,22 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> resendOtp(String email) => _repository.resendOtp(email);
+
+  Future<void> forgotPassword(String email) =>
+      _repository.forgotPassword(email);
+
+  Future<void> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) => _repository.resetPassword(
+    email: email,
+    otp: otp,
+    newPassword: newPassword,
+  );
+
+  Future<void> changePassword(String oldPassword, String newPassword) =>
+      _repository.changePassword(oldPassword, newPassword);
 
   /// Replace the cached user after a profile change (e.g. a picture upload).
   void updateUser(AppUser user) {

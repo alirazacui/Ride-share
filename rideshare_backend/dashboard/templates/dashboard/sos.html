@@ -1,0 +1,47 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}SOS emergencies{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Emergency Desk</span>
+  <h1 class="title">SOS Emergencies</h1>
+  <div class="page-meta">Call the person first, then their emergency contact. Police 15 · Rescue 1122.</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="stack">
+  {% for i in page %}
+    <div class="card" style="box-shadow:none;background:var(--surface-low)" id="sos-{{ i.pk }}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+        <div><h3><a href="{% url 'dashboard:user' i.user_id %}">{{ i.user.full_name }}</a></h3>
+          <div class="small muted">SOS #{{ i.pk }} · {{ i.created_at|date:"D d M, g:i A" }} ({{ i.created_at|ago }}){% if i.role %} · {{ i.get_role_display }}{% endif %}</div></div>
+        {% status i.status i.get_status_display %}
+      </div>
+      <dl class="kv" style="margin-top:12px">
+        <dt>Phone</dt><dd>{% if i.user.phone %}<a class="mono" href="tel:{{ i.user.phone }}">{{ i.user.phone }}</a>{% else %}Not given{% endif %}</dd>
+        <dt>Location</dt><dd>{% if i.map_url %}<a href="{{ i.map_url }}" target="_blank" rel="noopener">Open on the map</a> <span class="small muted">{% if i.accuracy_m %}within {{ i.accuracy_m }} m · {% endif %}{{ i.located_at|ago }}</span>{% else %}The phone could not share it{% endif %}</dd>
+        <dt>Contact</dt><dd>{% if i.contact_name %}{{ i.contact_name }} ({{ i.contact_relation }}) · <a class="mono" href="tel:{{ i.contact_phone }}">{{ i.contact_phone }}</a> · {% if i.contact_emailed %}emailed{% else %}<b style="color:var(--error)">email not sent, call them</b>{% endif %}{% else %}<b style="color:var(--error)">No emergency contact saved</b>{% endif %}</dd>
+        {% if i.trip %}<dt>Ride</dt><dd><a href="{% url 'dashboard:ride' i.trip_id %}">#{{ i.trip_id }}</a> {{ i.trip.route.name }}</dd>
+        <dt>Driver</dt><dd>{{ i.trip.driver.full_name }} · {{ i.trip.vehicle.color }} {{ i.trip.vehicle.company }} {{ i.trip.vehicle.model_name }}, <span class="mono">{{ i.trip.vehicle.plate_number }}</span></dd>{% endif %}
+        {% if i.problem %}<dt>Problem</dt><dd><b>{{ i.get_problem_display }}</b> <span class="small muted">their own answer</span></dd>{% endif %}
+        {% if i.others %}<dt>Same ride</dt><dd>{{ i.others|length }} other{{ i.others|length|pluralize }} pressed SOS too. Call each one alone and compare:
+          {% for o in i.others %}<div class="small"><a href="{% url 'dashboard:user' o.user_id %}">{{ o.user.full_name }}</a> ({{ o.get_role_display|lower }}) · {% if o.problem %}says: <b>{{ o.get_problem_display|lower }}</b>{% else %}did not say what is wrong{% endif %} · {{ o.created_at|date:"g:i:s A" }}</div>{% endfor %}</dd>{% endif %}
+        {% if i.handled_by %}<dt>Handled by</dt><dd>{{ i.handled_by.full_name }}</dd>{% endif %}
+        {% if i.admin_note %}<dt>Note</dt><dd>{{ i.admin_note }}</dd>{% endif %}
+      </dl>
+      {% if i.is_active %}
+      <div class="btn-row" style="margin-top:14px">
+        {% if i.status == 'OPEN' %}<form method="post" action="{% url 'dashboard:sos-action' i.pk 'acknowledge' %}">{% csrf_token %}
+          <button class="btn"><span class="material-symbols-outlined">call</span>I am handling this</button></form>{% endif %}
+        <button class="btn ghost" data-reason-action="{% url 'dashboard:sos-action' i.pk 'resolve' %}"
+                data-reason-title="Close SOS #{{ i.pk }}" data-reason-hint="Write what happened. Only admins see this note." data-reason-confirm="Close emergency">Close emergency</button>
+      </div>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="empty"><span class="material-symbols-outlined">health_and_safety</span>No emergencies here.</div>
+  {% endfor %}
+  </div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

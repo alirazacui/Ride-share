@@ -8,7 +8,7 @@ import 'vehicle.dart';
 /// Vehicle state needed by the "Offer ride" checkpoint.
 enum VehicleState { none, pending, verified }
 
-/// Data for a new vehicle.
+/// Data for a new vehicle, or for changing one (then null photos stay).
 class NewVehicle {
   const NewVehicle({
     required this.type,
@@ -19,8 +19,8 @@ class NewVehicle {
     required this.seats,
     required this.fuelType,
     required this.hasAc,
-    required this.frontImage,
-    required this.papersImage,
+    this.frontImage,
+    this.papersImage,
     this.modelYear,
     this.backImage,
   });
@@ -34,8 +34,8 @@ class NewVehicle {
   final int seats;
   final String fuelType;
   final bool hasAc;
-  final PickedPhoto frontImage;
-  final PickedPhoto papersImage;
+  final PickedPhoto? frontImage;
+  final PickedPhoto? papersImage;
   final PickedPhoto? backImage;
 }
 
@@ -67,21 +67,32 @@ class VehiclesRepository {
   }
 
   /// POST /vehicles/ (multipart). The admin verifies it before it can be used.
-  Future<Vehicle> create(NewVehicle v) async {
-    final form = FormData.fromMap({
-      'vehicle_type': v.type.code,
-      'company': v.company,
-      'model_name': v.modelName,
+  Future<Vehicle> create(NewVehicle v) async =>
+      Vehicle.fromJson(await _api.post('/vehicles/', data: _form(v)));
+
+  /// Sends only what is different from [old]: the backend checks a vehicle
+  /// again when its plate, type, name or main photos are sent.
+  Future<Vehicle> update(Vehicle old, NewVehicle v) async => Vehicle.fromJson(
+    await _api.patch('/vehicles/${old.id}/', data: _form(v, old: old)),
+  );
+
+  Future<void> delete(int id) => _api.delete('/vehicles/$id/');
+
+  static FormData _form(NewVehicle v, {Vehicle? old}) {
+    final plate = v.plateNumber.trim().toUpperCase();
+    return FormData.fromMap({
+      if (v.type != old?.type) 'vehicle_type': v.type.code,
+      if (v.company != old?.company) 'company': v.company,
+      if (v.modelName != old?.modelName) 'model_name': v.modelName,
       if (v.modelYear != null) 'model_year': '${v.modelYear}',
-      'plate_number': v.plateNumber,
+      if (plate != old?.plateNumber) 'plate_number': plate,
       'color': v.color,
       'seats': '${v.seats}',
       'fuel_type': v.fuelType,
       'has_ac': '${v.hasAc}',
-      'front_image': v.frontImage.toMultipart(),
-      'registration_image': v.papersImage.toMultipart(),
-      if (v.backImage != null) 'back_image': v.backImage!.toMultipart(),
+      'front_image': ?v.frontImage?.toMultipart(),
+      'registration_image': ?v.papersImage?.toMultipart(),
+      'back_image': ?v.backImage?.toMultipart(),
     });
-    return Vehicle.fromJson(await _api.post('/vehicles/', data: form));
   }
 }

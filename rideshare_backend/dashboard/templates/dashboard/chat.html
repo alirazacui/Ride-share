@@ -1,0 +1,21 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Chat of booking #{{ b.pk }}{% endblock %}
+{% block content %}
+<a href="{% url 'dashboard:ride' b.trip_id %}" class="small"><span class="material-symbols-outlined" style="font-size:16px">arrow_back</span> Ride #{{ b.trip_id }}</a>
+<div class="page-head" style="margin-top:12px"><div>
+  <span class="eyebrow">Booking #{{ b.pk }}</span>
+  <h1 class="title">Chat</h1>
+  <div class="page-meta">Driver <a href="{% url 'dashboard:user' b.trip.driver_id %}">{{ b.trip.driver.full_name }}</a> and passenger <a href="{% url 'dashboard:user' b.passenger_id %}">{{ b.passenger.full_name }}</a>. Read it only to settle a problem.</div>
+</div>{% status b.status %}</div>
+<section class="card">
+  <ul class="timeline">
+  {% for m in page %}
+    <li><b>{{ m.sender.full_name }}</b> <span class="small muted">{% if m.sender_id == b.passenger_id %}passenger{% else %}driver{% endif %}{% if m.is_broadcast %} · sent to several passengers{% endif %}</span>
+      <div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ m.text }}</div>
+      <div class="small muted">{{ m.created_at|date:"D d M, g:i A" }} · {% if m.read_at %}read {{ m.read_at|date:"g:i A" }}{% else %}not read{% endif %}</div></li>
+  {% empty %}<li class="muted">They did not write to each other.</li>{% endfor %}
+  </ul>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% endblock %}

@@ -10,6 +10,7 @@ import '../../../core/widgets/error_banner.dart';
 import '../../auth/auth_controller.dart';
 import '../../auth/data/app_user.dart';
 import '../data/profile_repository.dart';
+import '../../payments/presentation/payment_details_screen.dart';
 import 'document_photo_card.dart';
 
 enum _Step { basic, cnicFront, cnicBack, licenseFront, licenseBack, review }
@@ -550,6 +551,16 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
               setState(() => _skippedLicense = false);
               _goTo(_steps.indexOf(_Step.licenseFront));
             },
+          ),
+        if (addsLicense)
+          _ReviewRow(
+            icon: Icons.qr_code_2,
+            title: 'Bank or wallet',
+            detail: user.payTo == null
+                ? 'Optional. Passengers can pay you without cash'
+                : 'Added',
+            done: user.payTo != null,
+            onEdit: () => const PaymentDetailsScreen().open(context),
           ),
         const SizedBox(height: 12),
         if (addsLicense)

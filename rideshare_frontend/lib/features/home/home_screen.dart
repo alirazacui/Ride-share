@@ -15,6 +15,10 @@ class HomeScreen extends StatefulWidget {
 
   static const routeName = '/home';
 
+  /// 0 Explore, 1 My Rides, 2 Profile. [context] must be inside this screen.
+  static void showTab(BuildContext context, int tab) =>
+      context.findAncestorStateOfType<_HomeScreenState>()?._show(tab);
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -31,6 +35,8 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _tab = item == 0 ? 0 : item - 1);
   }
 
+  void _show(int tab) => setState(() => _tab = tab);
+
   int get _selectedItem => _tab == 0 ? 0 : _tab + 1;
 
   @override
@@ -40,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
         index: _tab,
         children: [
           ExploreTab(onOpenProfile: () => setState(() => _tab = 2)),
-          const MyRidesTab(),
+          MyRidesTab(active: _tab == 1),
           const ProfileTab(),
         ],
       ),
@@ -130,7 +136,18 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 22, color: color),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.symmetric(horizontal: selected ? 16 : 6),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.secondaryContainer
+                      : AppColors.secondaryContainer.withValues(alpha: 0),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Icon(icon, size: 22, color: color),
+              ),
               const SizedBox(height: 2),
               Text(
                 label,

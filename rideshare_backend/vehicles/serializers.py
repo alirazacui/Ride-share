@@ -23,7 +23,7 @@ class VehicleSerializer(serializers.ModelSerializer):
 
     def validate_plate_number(self, value):
         value = value.strip().upper()
-        qs = Vehicle.objects.filter(plate_number=value)
+        qs = Vehicle.objects.filter(plate_number=value, is_active=True)
         if self.instance:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():

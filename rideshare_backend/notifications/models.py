@@ -10,6 +10,10 @@ class Notification(models.Model):
         BOOKING = 'BOOKING', 'Booking'
         RIDE = 'RIDE', 'Ride'
         VEHICLE = 'VEHICLE', 'Vehicle'
+        SAFETY = 'SAFETY', 'Safety'
+        CHAT = 'CHAT', 'Chat'
+        DISPUTE = 'DISPUTE', 'Dispute'
+        SUPPORT = 'SUPPORT', 'Support'
         SYSTEM = 'SYSTEM', 'System'
 
     user = models.ForeignKey(

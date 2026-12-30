@@ -1,0 +1,75 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>{{ data.name }} · RideShare emergency</title>
+  <link rel="icon" href="{% static 'dashboard/logo_icon.png' %}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #10241f; background: #f3fbf8;
+           display: flex; flex-direction: column; min-height: 100vh }
+    header { background: #b3261e; color: #fff; padding: 16px 20px }
+    header.closed { background: #00513f }
+    h1 { font-size: 20px; margin: 0 }
+    p { margin: 4px 0 0 }
+    #map { flex: 1; min-height: 320px }
+    #map[hidden] { display: none }
+    main { padding: 16px 20px }
+    .calls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px }
+    .calls a { flex: 1 1 140px; text-align: center; padding: 13px; border-radius: 12px; font-weight: 700;
+               text-decoration: none; background: #00513f; color: #fff }
+    .calls a.police { background: #b3261e }
+  </style>
+</head>
+<body>
+  <header id="head"{% if not data.active %} class="closed"{% endif %} role="status">
+    <h1 id="title"></h1><p id="line"></p>
+  </header>
+  <div id="map" aria-label="Map with the last known position" hidden></div>
+  <main>
+    <div id="car"></div>
+    <div class="calls"><a class="police" href="tel:15">Police 15</a><a href="tel:1122">Rescue 1122</a></div>
+  </main>
+  {{ data|json_script:"first" }}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let map, marker, timer;
+    const ago = (s) => s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago';
+    function show(d) {
+      $('head').className = d.active ? '' : 'closed';
+      $('title').textContent = d.active ? d.name + ' needs help' : 'This emergency is closed';
+      if (!d.active) {
+        clearInterval(timer);
+        $('map').hidden = true; $('car').textContent = '';
+        $('line').textContent = d.status === 'CANCELLED' ? d.name + ' marked themselves safe. You may still want to call.'
+          : 'The RideShare team has closed it. You may still want to call ' + d.name + '.';
+        return;
+      }
+      const p = d.position;
+      $('line').textContent = p ? 'Last position: ' + ago(p.seconds_ago) + '. This page updates by itself.'
+        : 'Their phone has not shared a position yet. Please call them.';
+      $('car').textContent = d.car ? 'Ride with ' + d.driver + ' in a ' + d.car + ', ' + d.plate : '';
+      if (!p || !window.L) return;
+      const at = [p.latitude, p.longitude];
+      $('map').hidden = false;
+      if (!map) {
+        map = L.map('map').setView(at, 16);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          { maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'origin' }).addTo(map);
+        marker = L.circleMarker(at, { radius: 11, color: '#fff', weight: 3, fillColor: '#b3261e', fillOpacity: 1 }).addTo(map);
+      }
+      marker.setLatLng(at); map.panTo(at);
+    }
+    async function refresh() {
+      try { const r = await fetch('data/'); if (r.ok) show(await r.json()); } catch (_) { /* try again soon */ }
+    }
+    timer = setInterval(refresh, 10000);
+    show(JSON.parse($('first').textContent));
+  </script>
+</body>
+</html>

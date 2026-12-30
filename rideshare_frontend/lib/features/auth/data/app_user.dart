@@ -1,4 +1,5 @@
 import '../../../core/config/api_config.dart';
+import '../../payments/data/payment.dart';
 
 /// The logged-in user, as returned by GET /profile/ and the login endpoint.
 class AppUser {
@@ -15,6 +16,7 @@ class AppUser {
     required this.missingDriverFields,
     this.cnic,
     this.phone,
+    this.address,
     this.gender,
     this.profilePhoto,
     this.cnicFront,
@@ -23,6 +25,12 @@ class AppUser {
     this.licenseBack,
     this.rejectionReason,
     this.driverRejectionReason,
+    this.driverRating = 0,
+    this.driverRatingCount = 0,
+    this.passengerRating = 0,
+    this.passengerRatingCount = 0,
+    this.payTo,
+    this.personalRecommendations = true,
   });
 
   final int id;
@@ -31,6 +39,7 @@ class AppUser {
   final String fullName;
   final String? cnic;
   final String? phone;
+  final String? address;
 
   /// MALE or FEMALE (null until the profile is completed).
   final String? gender;
@@ -55,6 +64,17 @@ class AppUser {
   final String? rejectionReason;
   final String? driverRejectionReason;
 
+  final double driverRating;
+  final int driverRatingCount;
+  final double passengerRating;
+  final int passengerRatingCount;
+
+  /// Own bank or wallet details; null when none were added.
+  final PayTo? payTo;
+
+  /// Past rides and searches may be used for "Rides for you".
+  final bool personalRecommendations;
+
   /// Profile can still be edited and sent for review.
   bool get canEditProfile => status == 'INCOMPLETE' || status == 'REJECTED';
 
@@ -72,6 +92,7 @@ class AppUser {
         json['full_name'] as String? ?? json['first_name'] as String? ?? '',
     cnic: _text(json['cnic']),
     phone: _text(json['phone']),
+    address: _text(json['address']),
     gender: _text(json['gender']),
     status: json['status'] as String? ?? 'INCOMPLETE',
     driverStatus: json['driver_status'] as String? ?? 'NONE',
@@ -90,6 +111,16 @@ class AppUser {
     licenseBack: _url(json['license_back']),
     rejectionReason: _text(json['rejection_reason']),
     driverRejectionReason: _text(json['driver_rejection_reason']),
+    driverRating: double.tryParse('${json['driver_rating']}') ?? 0,
+    driverRatingCount: json['driver_rating_count'] as int? ?? 0,
+    passengerRating: double.tryParse('${json['passenger_rating']}') ?? 0,
+    passengerRatingCount: json['passenger_rating_count'] as int? ?? 0,
+    personalRecommendations: json['personal_recommendations'] as bool? ?? true,
+    payTo:
+        _text(json['account_number']) == null &&
+            _text(json['account_qr']) == null
+        ? null
+        : PayTo.fromJson(json),
   );
 
   static String? _text(Object? value) =>

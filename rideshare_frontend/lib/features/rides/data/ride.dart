@@ -76,6 +76,8 @@ class RideVehicle {
     required this.hasAc,
     this.modelYear,
     this.color,
+    this.seats = 5,
+    this.plateNumber = '',
   });
 
   final String company;
@@ -86,6 +88,10 @@ class RideVehicle {
   /// TW (bike) or FW (car).
   final String type;
   final bool hasAc;
+
+  /// Seats in the vehicle including the driver's.
+  final int seats;
+  final String plateNumber;
 
   /// e.g. "Honda City 2021 • AC"
   String get summary => [
@@ -101,6 +107,8 @@ class RideVehicle {
     color: json['color'] as String?,
     type: json['vehicle_type'] as String? ?? 'FW',
     hasAc: json['has_ac'] as bool? ?? false,
+    seats: json['seats'] as int? ?? 5,
+    plateNumber: json['plate_number'] as String? ?? '',
   );
 }
 
@@ -124,6 +132,9 @@ class Ride {
     this.pickupStop,
     this.dropoffStop,
     this.fareForSegment,
+    this.status = 'SCHEDULED',
+    this.pendingRequests = 0,
+    this.cancellationReason = '',
   });
 
   final int id;
@@ -147,6 +158,15 @@ class Ride {
   final RideStop? pickupStop;
   final RideStop? dropoffStop;
   final int? fareForSegment;
+
+  /// SCHEDULED, IN_PROGRESS, COMPLETED or CANCELLED.
+  final String status;
+
+  /// Booking requests waiting for the driver (only on the driver's own rides).
+  final int pendingRequests;
+  final String cancellationReason;
+
+  int get bookedSeats => totalSeats - availableSeats;
 
   bool get isWomenOnly => genderPreference == 'FEMALE_ONLY';
   bool get isMenOnly => genderPreference == 'MALE_ONLY';
@@ -186,6 +206,9 @@ class Ride {
       pickupStop: pickup == null ? null : RideStop.fromJson(pickup),
       dropoffStop: dropoff == null ? null : RideStop.fromJson(dropoff),
       fareForSegment: json['fare_for_segment'] as int?,
+      status: json['status'] as String? ?? 'SCHEDULED',
+      pendingRequests: json['pending_requests'] as int? ?? 0,
+      cancellationReason: json['cancellation_reason'] as String? ?? '',
     );
   }
 }

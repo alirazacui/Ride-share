@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +19,7 @@ import 'package:rideshare_frontend/features/rides/data/rides_repository.dart';
 import 'package:rideshare_frontend/features/vehicles/data/vehicles_repository.dart';
 import 'package:rideshare_frontend/features/bookings/data/bookings_repository.dart';
 import 'package:rideshare_frontend/features/notifications/notifications_controller.dart';
+import 'package:rideshare_frontend/features/tracking/live_tracker.dart';
 
 import 'fakes.dart';
 
@@ -24,11 +27,15 @@ import 'fakes.dart';
 class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository(TokenStorage tokens) : super(ApiClient(tokens), tokens);
 
+  static bool? kept;
+
   @override
   Future<AppUser> login({
     required String email,
     required String password,
+    bool keepSignedIn = true,
   }) async {
+    kept = keepSignedIn;
     if (password != 'Strong#Pass1') {
       throw ApiException('Invalid email or password.', statusCode: 401);
     }
@@ -92,6 +99,9 @@ Widget buildApp(Widget child) {
       ChangeNotifierProvider(
         create: (_) => NotificationsController(FakeNotificationsRepository()),
       ),
+      ChangeNotifierProvider(
+        create: (_) => LiveTracker(FakeLiveRepository(), NoLocation()),
+      ),
     ],
     child: child,
   );
@@ -113,10 +123,85 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
+  testWidgets('dragging with the mouse refreshes too, as in a browser', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildApp(const RideShareApp()));
+    await tester.pump(const Duration(milliseconds: 6000));
+    await tester.pumpAndSettle();
+    var refreshed = 0;
+    Navigator.of(tester.element(find.byType(LoginScreen))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          body: RefreshIndicator(
+            onRefresh: () async => refreshed++,
+            child: ListView(children: const [Text('one')]),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byType(ListView),
+      const Offset(0, 400),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(refreshed, 1);
+  });
+
+  test(
+    'keep me signed in decides whether the tokens outlive the app',
+    () async {
+      final tokens = TokenStorage();
+      await tokens.save(access: 'a1', refresh: 'r1', keep: true);
+      expect(await TokenStorage().accessToken, 'a1'); // app opened again
+
+      await tokens.save(access: 'a2', refresh: 'r2', keep: false);
+      expect(await tokens.refreshToken, 'r2');
+      await tokens.save(access: 'a3'); // renewed while the app is open
+      expect(
+        (await tokens.accessToken, await tokens.refreshToken),
+        ('a3', 'r2'),
+      );
+      expect(await TokenStorage().accessToken, isNull);
+      expect(await TokenStorage().refreshToken, isNull);
+
+      await tokens.clear();
+      expect(await tokens.accessToken, isNull);
+    },
+  );
+
+  testWidgets('login passes on the keep me signed in choice', (tester) async {
+    await tester.pumpWidget(buildApp(const MaterialApp(home: LoginScreen())));
+    await tester.pumpAndSettle();
+    final box = find.widgetWithText(CheckboxListTile, 'Keep me signed in');
+    expect(tester.widget<CheckboxListTile>(box).value, isTrue);
+    await tester.ensureVisible(box);
+    await tester.pump();
+    await tester.tap(find.text('Keep me signed in'));
+    await tester.pump();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'ali@example.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'Strong#Pass1',
+    );
+    await tester.ensureVisible(find.text('Log in'));
+    await settle(tester);
+    await tester.tap(find.text('Log in'));
+    await settle(tester);
+    expect(FakeAuthRepository.kept, isFalse);
+  });
+
   testWidgets('login validates input and shows server errors', (tester) async {
     await tester.pumpWidget(buildApp(const MaterialApp(home: LoginScreen())));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Log in'));
+    await settle(tester);
     await tester.tap(find.text('Log in'));
     await tester.pump();
     expect(find.text('Please enter your email'), findsOneWidget);
@@ -130,6 +215,8 @@ void main() {
       find.widgetWithText(TextFormField, 'Password'),
       'wrong',
     );
+    await tester.ensureVisible(find.text('Log in'));
+    await settle(tester);
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
     expect(find.text('Invalid email or password.'), findsOneWidget);
@@ -138,6 +225,8 @@ void main() {
       find.widgetWithText(TextFormField, 'Password'),
       'Strong#Pass1',
     );
+    await tester.ensureVisible(find.text('Log in'));
+    await settle(tester);
     await tester.tap(find.text('Log in'));
     await settle(tester);
     expect(find.text('As-salamu alaykum, Ali!'), findsOneWidget);

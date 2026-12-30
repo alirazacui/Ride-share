@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../ratings/presentation/reviews_screen.dart';
 import '../../../core/geo/route_projector.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -106,9 +108,11 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
         widget.ride.id,
       );
       if (!mounted) return;
+      final sameRoute = listEquals(detail.path, _detail?.path);
       final projector = RouteProjector(detail.path);
       setState(() {
         _detail = detail;
+        if (sameRoute) return; // refreshed: keep the points already chosen
         _projector = projector;
         // Start with the stops matched by the search (or the whole route).
         _pickup = _fromStop(detail.ride.pickupStop ?? widget.ride.from);
@@ -314,10 +318,14 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
                   BoxShadow(color: Color(0x29000000), blurRadius: 20),
                 ],
               ),
-              child: ListView(
-                controller: controller,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                children: _sheet(),
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  controller: controller,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: _sheet(),
+                ),
               ),
             ),
           ),
@@ -450,7 +458,35 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(ride.driver.fullName, style: AppText.labelLg),
-                    RatingChip(driver: ride.driver),
+                    InkWell(
+                      onTap: ride.driver.ratingCount == 0
+                          ? null
+                          : () => ReviewsScreen(
+                              userId: ride.driver.id,
+                              title: ride.driver.fullName,
+                              asDriver: true,
+                              rating: ride.driver.rating,
+                              count: ride.driver.ratingCount,
+                            ).open(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            RatingChip(driver: ride.driver),
+                            if (ride.driver.ratingCount > 0) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                'See reviews',
+                                style: AppText.labelSm.copyWith(
+                                  color: AppColors.secondary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 Text(ride.vehicle.summary, style: AppText.bodySm),

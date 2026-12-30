@@ -15,6 +15,7 @@ class DocumentPhotoCard extends StatelessWidget {
     this.icon = Icons.badge_outlined,
     this.aspectRatio = 1.586, // ID-card shape (85.6 × 54 mm)
     this.enabled = true,
+    this.fit = BoxFit.cover,
   });
 
   final String label;
@@ -23,6 +24,7 @@ class DocumentPhotoCard extends StatelessWidget {
   final IconData icon;
   final double aspectRatio;
   final bool enabled;
+  final BoxFit fit;
   final ValueChanged<PhotoSource> onPick;
 
   bool get hasPhoto => localPhoto != null || remoteUrl != null;
@@ -76,6 +78,7 @@ class DocumentPhotoCard extends StatelessWidget {
                       key: ValueKey(localPhoto ?? remoteUrl),
                       localPhoto: localPhoto,
                       remoteUrl: remoteUrl,
+                      fit: fit,
                     )
                   : CustomPaint(
                       key: const ValueKey('empty'),
@@ -114,7 +117,14 @@ class DocumentPhotoCard extends StatelessWidget {
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview({super.key, this.localPhoto, this.remoteUrl});
+  const _Preview({
+    super.key,
+    this.localPhoto,
+    this.remoteUrl,
+    required this.fit,
+  });
+
+  final BoxFit fit;
 
   final PickedPhoto? localPhoto;
   final String? remoteUrl;
@@ -122,10 +132,10 @@ class _Preview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = localPhoto != null
-        ? Image.memory(localPhoto!.bytes, fit: BoxFit.cover)
+        ? Image.memory(localPhoto!.bytes, fit: fit)
         : Image.network(
             remoteUrl!,
-            fit: BoxFit.cover,
+            fit: fit,
             loadingBuilder: (context, child, progress) => progress == null
                 ? child
                 : const Center(

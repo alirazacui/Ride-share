@@ -57,6 +57,8 @@ INSTALLED_APPS = [
     'rides',
     'bookings',
     'notifications',
+    'safety',
+    'assistant',
     'dashboard',
 ]
 
@@ -94,12 +96,32 @@ WSGI_APPLICATION = 'rideshare.wsgi.application'
 # ---------------------------------------------------------------------------
 # Database (SQLite for now; switch to PostgreSQL/Supabase later)
 # ---------------------------------------------------------------------------
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# PostgreSQL when DB_NAME is set in .env, otherwise a SQLite file (nothing to install).
+if os.getenv('DB_NAME'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ['DB_NAME'],
+            # Empty user, password and host: sign in as the computer's own user.
+            'USER': os.getenv('DB_USER', ''),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', ''),
+            'PORT': os.getenv('DB_PORT', ''),
+            'CONN_MAX_AGE': 60,
+            'CONN_HEALTH_CHECKS': True,
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.getenv('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
+            # Take the write lock when a transaction starts and wait for it, so two
+            # people booking at the same moment queue up instead of getting
+            # "database is locked".
+            'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
+        }
+    }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'accounts.User'
@@ -109,6 +131,13 @@ AUTH_PASSWORD_VALIDATORS = [
      'OPTIONS': {'min_length': 8}},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'common.validators.StrongPasswordValidator'},
+]
+
+# scrypt is as strong as Django's default here but several times faster to check,
+# so logging in does not take seconds. Old passwords still work and are upgraded.
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.ScryptPasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
 ]
 
 if 'test' in sys.argv:
@@ -139,6 +168,19 @@ MAILERS = {
         'BACKEND': os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend'),
     },
 }
+# Real emails (OTP, SOS): set EMAIL_HOST and the values below in .env.
+if os.getenv('EMAIL_HOST'):
+    MAILERS['default'] = {
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': os.getenv('EMAIL_HOST'),
+            'port': int(os.getenv('EMAIL_PORT', 587)),
+            'username': os.getenv('EMAIL_HOST_USER', ''),
+            'password': os.getenv('EMAIL_HOST_PASSWORD', ''),
+            'use_tls': env_bool('EMAIL_USE_TLS', True),
+            'timeout': 6,  # an SOS sends two emails and the app waits for both
+        },
+    }
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'RideShare <no-reply@rideshare.local>')
 
 # ---------------------------------------------------------------------------
@@ -161,7 +203,7 @@ REST_FRAMEWORK = {
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.getenv('JWT_ACCESS_MINUTES', 60))),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=int(os.getenv('JWT_REFRESH_DAYS', 7))),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=int(os.getenv('JWT_REFRESH_DAYS', 30))),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'UPDATE_LAST_LOGIN': True,
@@ -192,6 +234,11 @@ CORS_ALLOW_ALL_ORIGINS = DEBUG
 CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS')
 
 # ---------------------------------------------------------------------------
+# Public address of this server, for links in emails (SOS tracking)
+# ---------------------------------------------------------------------------
+SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
+
+# ---------------------------------------------------------------------------
 # RideShare business rules (all configurable)
 # ---------------------------------------------------------------------------
 RIDESHARE = {
@@ -216,4 +263,30 @@ RIDESHARE = {
     'BOOKING_REQUEST_TIMEOUT_MINUTES': 30,  # each side must reply within this time
     'BOOKING_MAX_OFF_ROUTE_KM': 0.5,        # pickup/drop-off must be this close to the route
     'VERIFICATION_SLA_HOURS': 24,
+
+    # Pickup code & ride start
+    'START_WINDOW_MINUTES': 30,         # a ride can start this long before departure
+    'PICKUP_CODE_LENGTH': 6,
+    'PICKUP_CODE_EXPIRY_MINUTES': 10,
+    'PICKUP_CODE_MAX_ATTEMPTS': 3,
+    'LIVE_MAX_DELAY_HOURS': 3,          # live map stays open for rides that leave late
+    'ARRIVED_RADIUS_KM': 0.15,          # "your driver is here" notification
+    # Payment after the ride (cash or straight to the driver's bank)
+    'PAYMENT_REMINDER_HOURS': 3,        # remind whoever has not answered, again and again
+    'CHAT_HOURS_AFTER_RIDE': 24,        # e.g. for something left in the car
+    'CHAT_MESSAGES_PER_MINUTE': 60,
+    'PAYMENT_REVIEW_HOURS': 24,         # then an admin looks at it
+    # Safety watch (document: FR-16.8, FR-16.9). Hours count from the expected arrival.
+    'LATE_ASK_HOURS': 0.5,              # ask the person first
+    'LATE_PASSENGER_CONTACT_HOURS': 2,  # then email the emergency contact
+    'LATE_DRIVER_CONTACT_HOURS': 3,
+    'LATE_ADMIN_HOURS': 12,             # then the admin takes over
+    'OFF_ROUTE_KM': 2,
+    'MAX_PLAUSIBLE_KMH': 130,
+
+    # Disputes
+    'DISPUTE_DAYS': 14,                 # how long after a ride a problem can be reported
+    'DISPUTE_APPEAL_DAYS': 7,
+    'DISPUTE_ANSWER_HOURS': 48,         # no answer: the admin decides without it
+    'REMINDER_MINUTES': 10,             # "your ride leaves soon" notification
 }

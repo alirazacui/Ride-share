@@ -92,7 +92,7 @@ class UserAdmin(BaseUserAdmin):
                                      *_docs)}),
         ('Driver', {'fields': ('driving_license_no', 'driver_status', 'driver_rejection_reason',
                                'driver_submitted_at', 'driver_verified_at', *_license_docs)}),
-        ('Payment', {'fields': ('bank_name', 'account_number', 'account_qr_preview')}),
+        ('Payment', {'fields': ('bank_name', 'account_title', 'account_number', 'account_qr_preview')}),
         ('Ratings', {'fields': ('passenger_rating', 'passenger_rating_count',
                                 'driver_rating', 'driver_rating_count')}),
         ('Permissions', {'classes': ('collapse',),

@@ -10,21 +10,31 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.db.models.functions import TruncDate
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from rest_framework.exceptions import ValidationError
+
 from accounts import services as account_services
 from accounts.models import BlockedCNIC, User, VerificationLog
-from bookings.models import Booking
+from bookings import services as booking_services
+from bookings.models import Booking, Payment, Review
 from rides.models import FareSettings, Trip
+from rides import tracking
+from assistant import services as support_services
+from assistant.models import Question, Ticket
+from safety import disputes as dispute_services
+from safety import services as safety_services
+from safety.models import Dispute, SafetyAlert, SOSIncident
 from vehicles import services as vehicle_services
 from vehicles.models import Vehicle
 
-from .forms import BlacklistForm, FareSettingsForm
+from .forms import AccountForm, BlacklistForm, FareSettingsForm
 
 PAGE_SIZE = 15
 
@@ -187,6 +197,18 @@ def users(request):
 
 
 @staff_required
+def user_create(request):
+    """For people who cannot sign up themselves. They choose their own password."""
+    form = AccountForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        user = account_services.create_account(form.save(commit=False), request.user)
+        messages.success(request, f'Account created. We emailed {user.email} how to choose a '
+                                  'password.')
+        return redirect('dashboard:user', pk=user.pk)
+    return render(request, 'dashboard/user_create.html', {'form': form})
+
+
+@staff_required
 def user_detail(request, pk):
     user = get_object_or_404(User, pk=pk, is_staff=False)
     documents = [
@@ -205,6 +227,10 @@ def user_detail(request, pk):
         'logs': user.verification_logs.select_related('admin')[:20],
         'trips_count': user.trips.count(),
         'bookings_count': user.bookings.count(),
+        'disputes': user.disputes_received.select_related('reporter')[:10],
+        'alerts': user.safety_alerts.filter(for_admin=True)[:10],
+        'blocked_by': user.blocks_received.count(),
+        'reviews': user.reviews_received.select_related('reviewer', 'booking')[:10],
         'cnic_blocked': bool(user.cnic) and BlockedCNIC.objects.filter(cnic=user.cnic).exists(),
     })
 
@@ -315,6 +341,16 @@ def rides(request):
 
 
 @staff_required
+def chat(request, pk):
+    """What the driver and one passenger wrote, kept for disputes (FR-16.1)."""
+    booking = get_object_or_404(
+        Booking.objects.select_related('passenger', 'trip__driver', 'trip__route'), pk=pk)
+    return render(request, 'dashboard/chat.html', {
+        'b': booking, 'page': _page(request, booking.messages.select_related('sender')),
+    })
+
+
+@staff_required
 def ride_detail(request, pk):
     trip = get_object_or_404(Trip.objects.select_related('driver', 'vehicle', 'route'), pk=pk)
     stops = list(trip.route.stops.all())
@@ -322,7 +358,8 @@ def ride_detail(request, pk):
     return render(request, 'dashboard/ride_detail.html', {
         'trip': trip,
         'stops': stops,
-        'bookings': trip.bookings.select_related('passenger').prefetch_related('offers'),
+        'bookings': (trip.bookings.select_related('passenger').prefetch_related('offers')
+                     .annotate(message_count=Count('messages'))),
         'map_data': {
             'path': path,
             'stops': [{'name': s.name, 'lat': float(s.latitude), 'lng': float(s.longitude)}
@@ -336,19 +373,316 @@ def ride_detail(request, pk):
     })
 
 
+def _live_queryset():
+    return tracking.live_trips().select_related('driver', 'vehicle', 'route')
+
+
+@staff_required
+def live(request):
+    """Map of every ride running now (?ride=12 opens one of them)."""
+    focus = request.GET.get('ride', '')
+    return render(request, 'dashboard/live.html', {'focus': focus if focus.isdigit() else ''})
+
+
+@staff_required
+def live_data(request):
+    """Asked every few seconds by the live map."""
+    trips = (_live_queryset()
+             .annotate(sos=Exists(SOSIncident.objects.filter(
+                 trip=OuterRef('pk'), status__in=SOSIncident.ACTIVE)))
+             .prefetch_related('live_locations__user', 'bookings', 'route__stops')
+             .order_by('-sos', 'status', 'departure_time'))
+    rides = []
+    for trip in trips:
+        waiting = {b.passenger_id for b in trip.bookings.all() if b.status == 'ACCEPTED'}
+        on_board = sum(b.number_of_seats for b in trip.bookings.all()
+                       if b.status == 'IN_PROGRESS')
+        spots = {loc.user_id: {
+            'lat': float(loc.latitude), 'lng': float(loc.longitude), 'live': True,
+            'seconds_ago': int((timezone.now() - loc.updated_at).total_seconds()),
+        } for loc in trip.live_locations.all()}
+        if trip.status == Trip.Status.SCHEDULED and not spots and not waiting:
+            continue  # nobody is travelling yet
+        start = trip.route.stops.all()[0]
+        # Without a shared position the ride is drawn at its first stop, as "missing".
+        unknown = {'lat': float(start.latitude), 'lng': float(start.longitude),
+                   'live': False, 'seconds_ago': None}
+        rides.append({
+            'id': trip.id, 'status': trip.status, 'sos': trip.sos, 'route': trip.route.name,
+            'plate': trip.vehicle.plate_number, 'on_board': on_board, 'waiting': len(waiting),
+            'driver': {'name': trip.driver.full_name, 'phone': trip.driver.phone,
+                       **spots.get(trip.driver_id, unknown)},
+            'passengers': [{'id': loc.user_id, 'name': loc.user.full_name, **spots[loc.user_id]}
+                           for loc in trip.live_locations.all() if loc.user_id in waiting],
+        })
+    return JsonResponse({'rides': rides})
+
+
+@staff_required
+def live_route(request, pk):
+    trip = get_object_or_404(_live_queryset(), pk=pk)
+    stops = [{'name': s.name, 'lat': float(s.latitude), 'lng': float(s.longitude)}
+             for s in trip.route.stops.all()]
+    return JsonResponse({'path': trip.route.geometry or [[s['lat'], s['lng']] for s in stops],
+                         'stops': stops, 'url': reverse('dashboard:ride', args=[pk])})
+
+
 @staff_required
 def bookings(request):
     tab = request.GET.get('tab', 'REQUESTED')
-    statuses = ['REQUESTED', 'ACCEPTED', 'COMPLETED', 'CANCELLED', 'REJECTED', 'EXPIRED']
+    statuses = ['REQUESTED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'REJECTED', 'EXPIRED']
     qs = Booking.objects.select_related('trip__route', 'trip__driver', 'passenger')
     if tab in statuses:
         qs = qs.filter(status=tab)
     counts = dict(Booking.objects.values_list('status').annotate(n=Count('id')))
-    tabs = [(s, s.title(), counts.get(s, 0)) for s in statuses] + \
+    tabs = [(s, s.replace('_', ' ').capitalize(), counts.get(s, 0)) for s in statuses] + \
         [('ALL', 'All', Booking.objects.count())]
     return render(request, 'dashboard/bookings.html', {
         'page': _page(request, qs.order_by('-created_at')), 'tab': tab, 'tabs': tabs,
     })
+
+
+# ---------------------------------------------------------------------------
+# Payments
+# ---------------------------------------------------------------------------
+@staff_required
+def payments(request):
+    S = Booking.PaymentStatus
+    tab = request.GET.get('tab', S.IN_REVIEW)
+    options = {
+        S.IN_REVIEW: ('Needs a decision', Q(booking__payment_status=S.IN_REVIEW)),
+        'OPEN': ('Waiting for an answer', Q(booking__payment_status__in=(
+            S.PENDING, S.PASSENGER_CONFIRMED, S.NOT_RECEIVED))),
+        S.COMPLETED: ('Paid', Q(booking__payment_status=S.COMPLETED)),
+        S.UNPAID: ('Not paid', Q(booking__payment_status=S.UNPAID)),
+        'ALL': ('All', Q()),
+    }
+    tab = tab if tab in options else 'ALL'
+    qs = (Payment.objects.filter(options[tab][1])
+          .select_related('booking__passenger', 'booking__trip__driver', 'booking__trip__route')
+          .prefetch_related('events__actor'))
+    return render(request, 'dashboard/payments.html', {
+        'page': _page(request, qs), 'tab': tab,
+        'tabs': [(key, label, Payment.objects.filter(q).count())
+                 for key, (label, q) in options.items()],
+    })
+
+
+@staff_required
+@require_POST
+def payment_action(request, pk, action):
+    payment = get_object_or_404(Payment.objects.select_related('booking'), pk=pk)
+    note = request.POST.get('reason', '').strip()[:500]
+    if action not in ('paid', 'unpaid') or not note:
+        messages.error(request, 'Write how you decided before closing a payment.')
+        return _back(request, reverse('dashboard:payments'))
+    try:
+        booking_services.decide_payment(payment.booking, request.user, action == 'paid', note)
+        messages.success(request, f'Payment #{pk} is closed. Both people were notified.')
+    except ValidationError as error:
+        messages.error(request, error.detail['detail'])
+    return _back(request, reverse('dashboard:payments'))
+
+
+# ---------------------------------------------------------------------------
+# Ratings
+# ---------------------------------------------------------------------------
+@staff_required
+def ratings(request):
+    tab = request.GET.get('tab', 'all')
+    options = {
+        'all': ('All', Q()),
+        'low': ('1 and 2 stars', Q(score__lte=2)),
+        'drivers': ('About drivers', Q(reviewee_role=Booking.Party.DRIVER)),
+        'passengers': ('About passengers', Q(reviewee_role=Booking.Party.PASSENGER)),
+    }
+    tab = tab if tab in options else 'all'
+    qs = Review.objects.select_related('reviewer', 'reviewee', 'booking')
+    return render(request, 'dashboard/ratings.html', {
+        'page': _page(request, qs.filter(options[tab][1])), 'tab': tab,
+        'tabs': [(key, label, Review.objects.filter(q).count())
+                 for key, (label, q) in options.items()],
+    })
+
+
+@staff_required
+@require_POST
+def rating_remove(request, pk):
+    review = get_object_or_404(Review.objects.select_related('reviewee'), pk=pk)
+    booking_services.remove_review(review)
+    messages.success(request, f'Rating removed. The average of {review.reviewee.full_name} is updated.')
+    return _back(request, reverse('dashboard:ratings'))
+
+
+# ---------------------------------------------------------------------------
+# Disputes (UC-21)
+# ---------------------------------------------------------------------------
+@staff_required
+def disputes(request):
+    S = Dispute.Status
+    options = {
+        S.OPEN: ('Needs a decision', Q(status=S.OPEN)),
+        S.WAITING: ('Waiting for an answer', Q(status=S.WAITING)),
+        S.RESOLVED: ('Decided', Q(status=S.RESOLVED)),
+        'ALL': ('All', Q()),
+    }
+    tab = request.GET.get('tab', S.OPEN)
+    tab = tab if tab in options else 'ALL'
+    qs = (Dispute.objects.filter(options[tab][1])
+          .select_related('booking__trip__route', 'booking__trip__vehicle', 'reporter',
+                          'respondent', 'booking__payment')
+          .prefetch_related('events__actor', 'booking__pickup_codes', 'booking__reviews')
+          .annotate(message_count=Count('booking__messages', distinct=True),
+                    sos_count=Count('booking__trip__sos_incidents', distinct=True),
+                    alert_count=Count('booking__trip__safety_alerts', distinct=True))
+          # The longest waiting report first.
+          .order_by('created_at' if tab == S.OPEN else '-created_at'))
+    return render(request, 'dashboard/disputes.html', {
+        'page': _page(request, qs), 'tab': tab,
+        'tabs': [(key, label, Dispute.objects.filter(q).count())
+                 for key, (label, q) in options.items()],
+    })
+
+
+@staff_required
+@require_POST
+def dispute_action(request, pk, action):
+    dispute = get_object_or_404(Dispute, pk=pk)
+    text = request.POST.get('reason', '').strip()[:500]
+    P = Dispute.Party
+    try:
+        if not text:
+            messages.error(request, 'Please write something first.')
+        elif action in ('ask-reporter', 'ask-respondent'):
+            party = P.REPORTER if action == 'ask-reporter' else P.RESPONDENT
+            dispute_services.ask(dispute, request.user, party, text)
+            messages.success(request, f'Question sent. Dispute #{pk} waits for the answer.')
+        elif action in ('accept', 'dismiss'):
+            dispute_services.decide(dispute, request.user, action == 'accept', text)
+            messages.success(request, f'Dispute #{pk} is decided and the people were told.')
+        else:
+            messages.error(request, 'That action is not possible.')
+    except ValidationError as error:
+        messages.error(request, error.detail['detail'])
+    return _back(request, reverse('dashboard:disputes'))
+
+
+# ---------------------------------------------------------------------------
+# Support: what the assistant could not answer
+# ---------------------------------------------------------------------------
+@staff_required
+def support(request):
+    S = Ticket.Status
+    options = {S.OPEN: 'Needs a reply', S.ANSWERED: 'Answered', S.CLOSED: 'Closed'}
+    tab = request.GET.get('tab', S.OPEN)
+    tab = tab if tab in options else S.OPEN
+    tickets = Ticket.objects.filter(status=tab).select_related('user').prefetch_related(
+        'messages__admin').order_by('updated_at' if tab == S.OPEN else '-updated_at')
+    return render(request, 'dashboard/support.html', {
+        'page': _page(request, tickets), 'tab': tab,
+        'tabs': [(key, label, Ticket.objects.filter(status=key).count())
+                 for key, label in options.items()],
+        # Good examples to add to assistant/data/questions.txt.
+        'unknown': Question.objects.filter(Q(topic='') | Q(helped=False))[:15],
+    })
+
+
+@staff_required
+@require_POST
+def support_reply(request, pk):
+    ticket = get_object_or_404(Ticket.objects.exclude(status=Ticket.Status.CLOSED), pk=pk)
+    text = request.POST.get('text', '').strip()[:2000]
+    if text:
+        support_services.reply(ticket, request.user, text, close='close' in request.POST)
+        messages.success(request, f'Answer sent to {ticket.user.full_name}.')
+    else:
+        messages.error(request, 'Write an answer first.')
+    return _back(request, reverse('dashboard:support'))
+
+
+# ---------------------------------------------------------------------------
+# Safety checks (FR-16.8, FR-16.9)
+# ---------------------------------------------------------------------------
+@staff_required
+def safety(request):
+    options = {
+        'open': ('To check', Q(closed_at=None)),
+        'late': ('Late arrivals', Q(kind__in=SafetyAlert.LATE)),
+        'all': ('All', Q()),
+    }
+    tab = request.GET.get('tab', 'open')
+    tab = tab if tab in options else 'all'
+    base = SafetyAlert.objects.filter(for_admin=True)
+    return render(request, 'dashboard/safety.html', {
+        'page': _page(request, base.filter(options[tab][1]).select_related(
+            'user', 'trip__route', 'handled_by')), 'tab': tab,
+        'tabs': [(key, label, base.filter(q).count()) for key, (label, q) in options.items()],
+    })
+
+
+@staff_required
+@require_POST
+def safety_close(request, pk):
+    note = request.POST.get('reason', '').strip()[:500]
+    if note and SafetyAlert.objects.filter(pk=pk, closed_at=None).update(
+            closed_at=timezone.now(), handled_by=request.user, note=note):
+        messages.success(request, 'Marked as checked.')
+    else:
+        messages.error(request, 'Write what you found first.')
+    return _back(request, reverse('dashboard:safety'))
+
+
+# ---------------------------------------------------------------------------
+# SOS emergencies
+# ---------------------------------------------------------------------------
+@staff_required
+def sos(request):
+    tab = request.GET.get('tab', 'ACTIVE')
+    S = SOSIncident.Status
+    filters = {
+        'ACTIVE': Q(status__in=SOSIncident.ACTIVE), S.RESOLVED: Q(status=S.RESOLVED),
+        S.CANCELLED: Q(status=S.CANCELLED), 'ALL': Q(),
+    }
+    labels = {'ACTIVE': 'Active', S.RESOLVED: 'Resolved', S.CANCELLED: 'Marked safe', 'ALL': 'All'}
+    qs = SOSIncident.objects.select_related(
+        'user', 'handled_by', 'trip__route', 'trip__driver', 'trip__vehicle')
+    tabs = [(key, labels[key], SOSIncident.objects.filter(f).count())
+            for key, f in filters.items()]
+    page = _page(request, qs.filter(filters.get(tab, Q())))
+    # Several people of one ride can press: show each the others, to compare answers.
+    same_ride = {}
+    for other in qs.filter(trip__in={i.trip_id for i in page if i.trip_id}):
+        same_ride.setdefault(other.trip_id, []).append(other)
+    for incident in page:
+        incident.others = [o for o in same_ride.get(incident.trip_id, []) if o.pk != incident.pk]
+    return render(request, 'dashboard/sos.html', {'page': page, 'tab': tab, 'tabs': tabs})
+
+
+@staff_required
+def sos_open(request):
+    """Asked every few seconds by every panel page, to raise the alarm."""
+    waiting = SOSIncident.objects.filter(status=SOSIncident.Status.OPEN)
+    return JsonResponse({'open': waiting.count(),
+                         'latest': waiting.values_list('pk', flat=True).first() or 0})
+
+
+@staff_required
+@require_POST
+def sos_action(request, pk, action):
+    incident = get_object_or_404(SOSIncident, pk=pk)
+    note = request.POST.get('reason', '').strip()
+    try:
+        if action == 'acknowledge':
+            safety_services.acknowledge(incident, request.user)
+            messages.success(request, f'You are handling SOS #{pk}. Call {incident.user.full_name} now.')
+        elif action == 'resolve' and note:
+            safety_services.resolve(incident, request.user, note)
+            messages.success(request, f'SOS #{pk} is closed.')
+        else:
+            messages.error(request, 'Write what happened before closing an emergency.')
+    except ValidationError as error:
+        messages.error(request, error.detail['detail'])
+    return _back(request, reverse('dashboard:sos'))
 
 
 # ---------------------------------------------------------------------------

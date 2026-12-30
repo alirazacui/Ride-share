@@ -1,0 +1,38 @@
+{% extends 'dashboard/base.html' %}
+{% load panel %}
+{% block title %}Support{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Questions for people</span>
+  <h1 class="title">Support</h1>
+  <div class="page-meta">Messages the assistant could not answer. Your reply appears in the user's app.</div>
+</div></div>
+<section class="card">
+  {% include 'dashboard/partials/chips.html' %}
+  <div class="stack">
+  {% for t in page %}
+    <div class="card" style="box-shadow:none;background:var(--surface-low)">
+      <div style="display:flex;justify-content:space-between;gap:8px">
+        <h3><a href="{% url 'dashboard:user' t.user_id %}">{{ t.user.full_name }}</a> <a class="mono small" href="tel:{{ t.user.phone }}">{{ t.user.phone }}</a></h3>
+        <span class="small muted">{{ t.updated_at|ago }}</span></div>
+      <ul class="timeline" style="margin-top:12px">
+      {% for m in t.messages.all %}<li><b>{% if m.from_team %}{{ m.admin.full_name|default:"Our team" }}{% else %}{{ t.user.first_name }}{% endif %}</b> <span class="small muted">{{ m.created_at|date:"D d M, g:i A" }}</span>
+        <div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ m.text }}</div></li>{% endfor %}
+      </ul>
+      {% if t.status != 'CLOSED' %}
+      <form method="post" action="{% url 'dashboard:support-reply' t.pk %}" style="margin-top:12px">{% csrf_token %}
+        <div class="field"><label for="reply-{{ t.pk }}">Your answer</label><textarea id="reply-{{ t.pk }}" name="text" rows="3" maxlength="2000" required></textarea></div>
+        <div class="btn-row"><button class="btn">Send answer</button><button class="btn ghost" name="close" value="1">Send and close</button></div>
+      </form>{% endif %}
+    </div>
+  {% empty %}<div class="empty"><span class="material-symbols-outlined">mark_chat_read</span>No messages here.</div>{% endfor %}
+  </div>
+  {% include 'dashboard/partials/pagination.html' %}
+</section>
+{% if unknown %}
+<section class="card">
+  <h2>What the assistant did not understand</h2>
+  <p class="small muted">Add these to assistant/data/questions.txt and train it again.</p>
+  <ul>{% for q in unknown %}<li>{{ q.text }}</li>{% endfor %}</ul>
+</section>{% endif %}
+{% endblock %}

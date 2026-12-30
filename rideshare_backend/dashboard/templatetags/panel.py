@@ -1,4 +1,5 @@
 from django import template
+from django.utils.html import format_html
 from django.utils import timezone
 from django.utils.timesince import timesince
 
@@ -55,6 +56,9 @@ STATUS_PILLS = {
     'VERIFIED': 'mint', 'PENDING': 'amber', 'REJECTED': 'red', 'BANNED': 'dark',
     'INCOMPLETE': 'grey', 'NONE': 'grey',
     'SCHEDULED': 'teal', 'IN_PROGRESS': 'amber', 'COMPLETED': 'mint', 'CANCELLED': 'red',
+    'PASSENGER_CONFIRMED': 'amber', 'NOT_RECEIVED': 'red', 'IN_REVIEW': 'red', 'UNPAID': 'dark',
+    'OPEN': 'red', 'ACKNOWLEDGED': 'amber', 'RESOLVED': 'mint',
+    'WAITING': 'amber', 'UPHELD': 'mint', 'DISMISSED': 'grey',
     'REQUESTED': 'amber', 'ACCEPTED': 'mint', 'EXPIRED': 'grey',
 }
 
@@ -63,3 +67,10 @@ STATUS_PILLS = {
 def status(value, label=None):
     return {'cls': STATUS_PILLS.get(value, 'grey'),
             'label': label or (value or '—').replace('_', ' ').title()}
+
+
+@register.simple_tag
+def stars(score):
+    return format_html(
+        '<span role="img" aria-label="{} of 5 stars" style="color:#b45309;letter-spacing:1px">{}</span>',
+        score, '★' * score + '☆' * (5 - score))

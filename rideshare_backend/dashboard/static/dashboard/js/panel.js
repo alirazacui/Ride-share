@@ -54,3 +54,30 @@
     f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
   });
 })();
+
+// SOS alarm: every page asks for open emergencies, so an admin never has to refresh.
+(() => {
+  const alarm = document.getElementById('sos-alarm');
+  if (!alarm) return;
+  const count = document.getElementById('sos-count');
+  const title = document.title;
+  let latest = null;
+  async function check() {
+    try {
+      const res = await fetch(alarm.dataset.poll, { headers: { Accept: 'application/json' } });
+      if (!res.ok || res.redirected) return;
+      const data = await res.json();
+      alarm.style.display = data.open ? '' : 'none';
+      count.hidden = !data.open;
+      count.textContent = data.open;
+      document.title = data.open ? `(${data.open}) SOS! ${title}` : title;
+      // Show the new emergency itself when the admin is already on that page.
+      const typing = document.querySelector('dialog[open]');
+      if (latest !== null && data.latest > latest && !typing
+          && location.pathname === alarm.pathname) location.reload();
+      latest = Math.max(latest || 0, data.latest);
+    } catch (_) { /* offline: try again next time */ }
+  }
+  check();
+  setInterval(check, 10000);
+})();

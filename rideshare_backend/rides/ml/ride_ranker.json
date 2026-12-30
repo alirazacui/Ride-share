@@ -1,0 +1,36 @@
+{
+  "trained_on": "simulated",
+  "train_choices": 1600,
+  "test_choices": 400,
+  "test_results": {
+    "trained model": {
+      "hit@3": 0.657,
+      "mrr": 0.53
+    },
+    "hand-written rules": {
+      "hit@3": 0.555,
+      "mrr": 0.447
+    },
+    "best driver first": {
+      "hit@3": 0.278,
+      "mrr": 0.284
+    },
+    "soonest first": {
+      "hit@3": 0.522,
+      "mrr": 0.424
+    }
+  },
+  "weights": {
+    "near_pickup": 0.4945,
+    "near_dropoff": 0.1235,
+    "near_both": 3.8098,
+    "usual_hour": 2.463,
+    "same_days": 0.7017,
+    "driver_rating": 0.6324,
+    "known_driver": 0.5241,
+    "cheap": -0.04,
+    "comfort": 0.801,
+    "filling_up": -0.0872,
+    "soon": 2.9708
+  }
+}

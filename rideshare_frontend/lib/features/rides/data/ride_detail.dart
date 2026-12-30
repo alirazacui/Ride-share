@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:latlong2/latlong.dart';
 
 import 'ride.dart';
@@ -37,7 +39,8 @@ class RideDetail {
     final segment = toKm - fromKm;
     if (total <= 0 || segment >= total) return full;
     final rounded = ((full * segment / total) / rounding).round() * rounding;
-    return rounded.clamp(minFare, full);
+    // Not clamp(): it throws if the ride's own fare is below the minimum.
+    return min(full, max(minFare, rounded));
   }
 
   factory RideDetail.fromJson(Map<String, dynamic> json) {
@@ -50,8 +53,8 @@ class RideDetail {
         for (final p in route['geometry'] as List? ?? const [])
           LatLng(((p as List)[0] as num).toDouble(), (p[1] as num).toDouble()),
       ],
-      minFare: (rules['min_fare'] as num?)?.toInt() ?? 50,
-      rounding: (rules['rounding'] as num?)?.toInt() ?? 10,
+      minFare: (rules['min_fare'] as num?)?.toInt() ?? 30,
+      rounding: (rules['rounding'] as num?)?.toInt() ?? 5,
       maxOffRouteKm: (rules['max_off_route_km'] as num?)?.toDouble() ?? 0.5,
       myBookingId: mine?['id'] as int?,
       myBookingStatus: mine?['status'] as String?,

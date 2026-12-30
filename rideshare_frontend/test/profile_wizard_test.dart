@@ -68,6 +68,7 @@ class FakeAuthRepository extends AuthRepository {
   Future<AppUser> login({
     required String email,
     required String password,
+    bool keepSignedIn = true,
   }) async => user;
 }
 

@@ -8,6 +8,7 @@
     <h1 class="title">User Verifications</h1>
     <div class="page-meta">Check each user's CNIC (and license for drivers), then verify or reject.</div>
   </div>
+  <a class="btn secondary" href="{% url 'dashboard:user-create' %}"><span class="material-symbols-outlined">person_add</span>New account</a>
   <form method="get" class="search" style="max-width:360px">
     <input type="hidden" name="tab" value="{{ tab }}">
     <span class="material-symbols-outlined muted">search</span>

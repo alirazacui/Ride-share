@@ -10,8 +10,8 @@ class FareSettings(models.Model):
     Numbers used for the automatic fare (one row, edited in the admin panel —
     e.g. update the fuel price when the government changes it).
 
-    per-seat fare = distance / km_per_litre * fuel_price * fuel_factor
-                    * (1 + wear_and_tear%) / seats in the vehicle
+    per-seat fare = base_fare + distance / km_per_litre * fuel_price * fuel_factor
+                                * (1 + wear_and_tear%) / seats in the vehicle
     """
 
     CACHE_KEY = 'fare-settings'
@@ -20,8 +20,10 @@ class FareSettings(models.Model):
         default=300, help_text='Petrol price in PKR per litre')
     wear_and_tear_percent = models.PositiveSmallIntegerField(
         default=20, help_text='Added on top of fuel cost for maintenance')
-    min_fare = models.PositiveIntegerField(default=50, help_text='Lowest fare per seat (PKR)')
-    rounding = models.PositiveSmallIntegerField(default=10, help_text='Round fares to this (PKR)')
+    base_fare = models.PositiveIntegerField(
+        default=30, help_text='Starting charge per seat (PKR); the distance cost is added to it')
+    min_fare = models.PositiveIntegerField(default=30, help_text='Lowest fare per seat (PKR)')
+    rounding = models.PositiveSmallIntegerField(default=5, help_text='Round fares to this (PKR)')
     max_override_multiplier = models.PositiveSmallIntegerField(
         default=5, help_text='Driver may set at most this many times the suggested fare')
 
@@ -143,6 +145,7 @@ class Trip(models.Model):
     notes = models.TextField(blank=True)
 
     cancellation_reason = models.TextField(blank=True)
+    reminder_sent_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -161,3 +164,49 @@ class Trip(models.Model):
     @property
     def booked_seats(self):
         return self.total_seats - self.available_seats
+
+
+class LiveLocation(models.Model):
+    """
+    The newest position of one person on a live ride. Never a history, and
+    deleted when the ride ends (rides.services).
+    """
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name='live_locations')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='live_locations')
+    latitude = models.DecimalField(max_digits=9, decimal_places=6)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6)
+    accuracy_m = models.PositiveIntegerField(null=True, blank=True)
+    heading = models.PositiveSmallIntegerField(null=True, blank=True, help_text='Degrees, 0 = north')
+    speed_kmh = models.PositiveSmallIntegerField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('trip', 'user'), name='one_live_location_per_person'),
+        ]
+
+    def __str__(self):
+        return f'{self.user} on trip #{self.trip_id}'
+
+
+class RideSearch(models.Model):
+    """
+    Where a user looked for rides, for "Rides for you". Only the newest 20 per user,
+    rounded to about 100 m, and deleted when the user switches recommendations off.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='ride_searches')
+    from_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True)
+    from_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True)
+    to_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True)
+    to_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at', '-id')
+
+    def __str__(self):
+        return f'Search of {self.user}'

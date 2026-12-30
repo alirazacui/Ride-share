@@ -38,7 +38,13 @@ class NotificationViewSet(mixins.ListModelMixin,
         return Response({'updated': updated})
 
     @extend_schema(responses=inline_serializer(
-        'UnreadCount', {'unread': serializers.IntegerField()}))
+        'UnreadCount', {'unread': serializers.IntegerField(),
+                        'newest': serializers.IntegerField()}))
     @action(detail=False, methods=['get'], url_path='unread-count')
     def unread_count(self, request):
-        return Response({'unread': self.get_queryset().filter(is_read=False).count()})
+        # The apps ask this regularly, which makes it a good moment for timed work.
+        from bookings.services import run_due_jobs  # local: bookings depends on this app
+        run_due_jobs()
+        newest = self.get_queryset().order_by('-id').values_list('id', flat=True).first()
+        return Response({'unread': self.get_queryset().filter(is_read=False).count(),
+                         'newest': newest or 0})

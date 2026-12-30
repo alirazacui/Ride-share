@@ -69,6 +69,21 @@ cd rideshare_frontend && flutter test
 
 ---
 
+## PostgreSQL (Linux)
+```bash
+sudo -u postgres createuser --createdb "$USER"   # once
+createdb rideshare
+```
+Set `DB_NAME=rideshare` in `rideshare_backend/.env`, then run `python manage.py migrate`
+(empty database) or `scripts/move_to_postgres.sh` (copies your `db.sqlite3`).
+
+## Test APK
+Every push builds an APK on GitHub. Download it on the phone from
+**Releases → Test APK**. The phone must be on the same Wi-Fi as the computer that runs
+the server. If the computer's address changed, tap **Server** on the login page.
+
+---
+
 ## About the database
 The database file (`db.sqlite3`) and uploaded pictures (`media/`) are **not** in
 this repository — they contain users' personal data (CNICs, phone numbers).

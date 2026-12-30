@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../../core/network/api_client.dart';
 import 'ride.dart';
 import 'ride_detail.dart';
@@ -13,6 +15,15 @@ class RidePage {
   final List<Ride> rides;
   final int total;
   final bool hasMore;
+}
+
+/// "Rides for you" with the reasons, best first.
+class RidesForUser {
+  const RidesForUser({required this.personal, required this.rides});
+
+  /// False for a new user, or when personal recommendations are off.
+  final bool personal;
+  final List<({Ride ride, List<String> reasons})> rides;
 }
 
 class RidesRepository {
@@ -33,6 +44,20 @@ class RidesRepository {
       ],
       total: data['count'] as int? ?? 0,
       hasMore: data['next'] != null,
+    );
+  }
+
+  Future<RidesForUser> recommended() async {
+    final data = await api.get('/rides/browse/recommended/');
+    return RidesForUser(
+      personal: data['personal'] as bool? ?? false,
+      rides: [
+        for (final r in data['results'] as List)
+          (
+            ride: Ride.fromJson(r as Map<String, dynamic>),
+            reasons: List<String>.from(r['reasons'] as List? ?? []),
+          ),
+      ],
     );
   }
 
@@ -61,6 +86,41 @@ class RidesRepository {
     final data = await api.post('/rides/mine/', data: ride.toJson());
     return data['id'] as int;
   }
+
+  // ---------------- rides offered by me ----------------
+
+  /// GET /rides/mine/ — upcoming (soonest first) or past rides.
+  Future<RidePage> myRides({required bool past, int page = 1}) async {
+    final data = await api.get(
+      '/rides/mine/',
+      query: {'section': past ? 'past' : 'upcoming', 'page': '$page'},
+    );
+    return RidePage(
+      rides: [
+        for (final item in data['results'] as List)
+          Ride.fromJson(item as Map<String, dynamic>),
+      ],
+      total: data['count'] as int? ?? 0,
+      hasMore: data['next'] != null,
+    );
+  }
+
+  Future<Ride> myRide(int id) async =>
+      Ride.fromJson(await api.get('/rides/mine/$id/'));
+
+  Future<Ride> startRide(int id) async =>
+      Ride.fromJson(await api.post('/rides/mine/$id/start/'));
+
+  Future<Ride> completeRide(int id) async =>
+      Ride.fromJson(await api.post('/rides/mine/$id/complete/'));
+
+  Future<Ride> cancelRide(int id, String reason) async => Ride.fromJson(
+    await api.post('/rides/mine/$id/cancel/', data: {'reason': reason}),
+  );
+
+  /// PATCH /rides/mine/{id}/ — only while nobody has booked.
+  Future<Ride> updateRide(int id, Map<String, dynamic> changes) async =>
+      Ride.fromJson(await api.patch('/rides/mine/$id/', data: changes));
 }
 
 /// A stop picked on the map.
@@ -103,7 +163,8 @@ class FareEstimate {
   final List<double> stopDistancesKm;
   final Map<String, dynamic> breakdown;
 
-  int get minFare => (breakdown['min_fare'] as num?)?.toInt() ?? 50;
+  int get minFare => (breakdown['min_fare'] as num?)?.toInt() ?? 30;
+  int get rounding => (breakdown['rounding'] as num?)?.toInt() ?? 5;
   int get maxFare =>
       (breakdown['max_fare'] as num?)?.toInt() ?? suggestedFare * 5;
 
@@ -115,8 +176,9 @@ class FareEstimate {
     final segment = stopDistancesKm[index];
     if (total <= 0 || segment >= total) return fullFare;
     final raw = fullFare * segment / total;
-    final rounded = ((raw / 10).round() * 10).clamp(minFare, fullFare);
-    return rounded;
+    final rounded = (raw / rounding).round() * rounding;
+    // Not clamp(): it throws while the typed fare is below the minimum.
+    return min(fullFare, max(minFare, rounded));
   }
 
   factory FareEstimate.fromJson(Map<String, dynamic> json) => FareEstimate(

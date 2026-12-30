@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/config/api_config.dart';
+import '../../payments/data/payment.dart';
 
 double? _num(Object? v) => v == null ? null : double.tryParse('$v');
 
@@ -28,6 +29,8 @@ class BookingPerson {
     required this.fullName,
     this.phone,
     this.photoUrl,
+    this.rating = 0,
+    this.ratingCount = 0,
   });
 
   final int id;
@@ -37,7 +40,15 @@ class BookingPerson {
   final String? phone;
   final String? photoUrl;
 
-  factory BookingPerson.fromJson(Map<String, dynamic> json) {
+  /// Average stars in their role on this booking.
+  final double rating;
+  final int ratingCount;
+
+  factory BookingPerson.fromJson(
+    Map<String, dynamic> json, {
+    required bool isDriver,
+  }) {
+    final role = isDriver ? 'driver' : 'passenger';
     final photo = json['profile_photo'] as String?;
     return BookingPerson(
       id: json['id'] as int,
@@ -46,6 +57,8 @@ class BookingPerson {
       photoUrl: photo == null || photo.isEmpty
           ? null
           : (photo.startsWith('http') ? photo : '${ApiConfig.serverUrl}$photo'),
+      rating: _num(json['${role}_rating']) ?? 0,
+      ratingCount: json['${role}_rating_count'] as int? ?? 0,
     );
   }
 }
@@ -61,6 +74,19 @@ class FareOfferEntry {
   final String madeBy;
   final int farePerSeat;
   final DateTime at;
+}
+
+/// One-time code the passenger reads out to the driver at pickup.
+class PickupCode {
+  const PickupCode({required this.code, required this.expiresAt});
+
+  final String code;
+  final DateTime expiresAt;
+
+  factory PickupCode.fromJson(Map<String, dynamic> json) => PickupCode(
+    code: json['code'] as String,
+    expiresAt: DateTime.parse(json['expires_at'] as String).toLocal(),
+  );
 }
 
 class Booking {
@@ -83,8 +109,18 @@ class Booking {
     required this.offers,
     required this.offersLeft,
     required this.specialRequest,
+    this.minFare = 30,
+    this.tripStatus = 'SCHEDULED',
     this.waitingFor,
     this.rejectionReason,
+    this.canRate = false,
+    this.myScore,
+    this.myComment = '',
+    this.payment,
+    this.paymentStatus = 'PENDING',
+    this.canChat = false,
+    this.unreadMessages = 0,
+    this.canReport = false,
   });
 
   final int id;
@@ -111,8 +147,54 @@ class Booking {
   final String? waitingFor;
   final List<FareOfferEntry> offers;
   final int offersLeft;
+
+  /// Lowest fare per seat that can be offered.
+  final int minFare;
   final String specialRequest;
   final String? rejectionReason;
+
+  /// The ride is finished and this user has not rated the other person yet.
+  final bool canRate;
+
+  /// Stars and comment this user gave; null until then.
+  final int? myScore;
+  final String myComment;
+
+  /// Null until the ride is completed.
+  final Payment? payment;
+
+  /// PENDING, PASSENGER_CONFIRMED, NOT_RECEIVED, IN_REVIEW, COMPLETED, UNPAID.
+  final String paymentStatus;
+
+  /// The chat with [other] is open for writing.
+  final bool canChat;
+  final int unreadMessages;
+
+  /// A problem with this ride can still be reported.
+  final bool canReport;
+
+  /// The passenger still has to pay, or to check a payment that did not arrive.
+  bool get mustPay =>
+      payment != null &&
+      (paymentStatus == 'PENDING' || paymentStatus == 'NOT_RECEIVED');
+
+  /// The passenger says paid; the driver has to answer.
+  bool get driverMustConfirm =>
+      payment != null && paymentStatus == 'PASSENGER_CONFIRMED';
+
+  /// SCHEDULED, IN_PROGRESS, COMPLETED or CANCELLED.
+  final String tripStatus;
+
+  /// Pickup codes work from 30 minutes before departure (same rule as the
+  /// backend) until the ride is over.
+  DateTime get pickupOpensAt =>
+      departureTime.subtract(const Duration(minutes: 30));
+  bool get pickupOpen =>
+      status == 'ACCEPTED' &&
+      (tripStatus == 'IN_PROGRESS' || !DateTime.now().isBefore(pickupOpensAt));
+
+  /// The live map is open (same rule as the backend).
+  bool get isLive => status == 'IN_PROGRESS' || pickupOpen;
 
   bool get isPending => status == 'REQUESTED';
   bool get hasOffer => farePerSeat != listedFarePerSeat || offers.isNotEmpty;
@@ -125,13 +207,14 @@ class Booking {
     final other =
         (asDriver ? json['passenger'] : json['driver']) as Map<String, dynamic>;
     final reason = json['rejection_reason'] as String?;
+    final rated = json['my_rating'] as Map<String, dynamic>?;
     return Booking(
       id: json['id'] as int,
       tripId: trip['id'] as int,
       routeName: trip['route_name'] as String? ?? '',
       departureTime: DateTime.parse(trip['departure_time'] as String).toLocal(),
       isNegotiable: trip['is_negotiable'] as bool? ?? false,
-      other: BookingPerson.fromJson(other),
+      other: BookingPerson.fromJson(other, isDriver: !asDriver),
       pickup: BookingPoint.fromJson(json['pickup'] as Map<String, dynamic>),
       dropoff: BookingPoint.fromJson(json['dropoff'] as Map<String, dynamic>),
       seats: json['number_of_seats'] as int,
@@ -151,8 +234,20 @@ class Booking {
           ),
       ],
       offersLeft: json['offers_left'] as int? ?? 0,
+      tripStatus: trip['status'] as String? ?? 'SCHEDULED',
+      minFare: json['min_fare'] as int? ?? 30,
       specialRequest: json['special_request'] as String? ?? '',
       rejectionReason: reason == null || reason.isEmpty ? null : reason,
+      canRate: json['can_rate'] as bool? ?? false,
+      myScore: rated?['score'] as int?,
+      myComment: rated?['comment'] as String? ?? '',
+      payment: json['payment'] == null
+          ? null
+          : Payment.fromJson(json['payment'] as Map<String, dynamic>),
+      paymentStatus: json['payment_status'] as String? ?? 'PENDING',
+      canChat: json['can_chat'] as bool? ?? false,
+      unreadMessages: json['unread_messages'] as int? ?? 0,
+      canReport: json['can_report'] as bool? ?? false,
     );
   }
 }

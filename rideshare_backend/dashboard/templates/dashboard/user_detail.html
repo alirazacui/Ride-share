@@ -54,7 +54,7 @@
           <div><div class="t">Profile review</div><p>Submitted {{ u.submitted_at|ago }}. Verifying lets {{ u.first_name }} book rides.</p></div>
           <div class="btn-row" style="margin-left:auto">
             <button class="btn danger-outline" data-danger data-reason-action="{% url 'dashboard:user-action' u.pk 'reject' %}"
-                    data-reason-title="Reject {{ u.first_name }}'s profile" data-reason-hint="They will be asked to upload their documents again."
+                    data-reason-title="Reject {{ u.first_name }}'s profile" data-reason-hint="They will be asked to upload their documents again and will see this reason."
                     data-reason-confirm="Reject profile">Reject</button>
             <form method="post" action="{% url 'dashboard:user-action' u.pk 'verify' %}">{% csrf_token %}
               <button class="btn"><span class="material-symbols-outlined">verified</span>Verify profile</button></form>
@@ -67,7 +67,7 @@
           <div><div class="t">Driver review</div><p>License submitted {{ u.driver_submitted_at|ago }}.{% if u.status != 'VERIFIED' %} Verify the profile too, so they can offer rides.{% endif %}</p></div>
           <div class="btn-row" style="margin-left:auto">
             <button class="btn danger-outline" data-danger data-reason-action="{% url 'dashboard:user-action' u.pk 'reject-driver' %}"
-                    data-reason-title="Reject driver details" data-reason-hint="They will be asked to upload their license again."
+                    data-reason-title="Reject driver details" data-reason-hint="They will be asked to upload their license again and will see this reason."
                     data-reason-confirm="Reject license">Reject</button>
             <form method="post" action="{% url 'dashboard:user-action' u.pk 'verify-driver' %}">{% csrf_token %}
               <button class="btn"><span class="material-symbols-outlined">verified</span>Verify driver</button></form>
@@ -107,10 +107,35 @@
         <dt>Joined</dt><dd>{{ u.date_joined|date:"d M Y, g:i A" }}</dd>
         <dt>Rides offered</dt><dd>{{ trips_count }}</dd>
         <dt>Bookings</dt><dd>{{ bookings_count }}</dd>
+        <dt>As driver</dt><dd>{% if u.driver_rating_count %}{{ u.driver_rating }} of 5 ({{ u.driver_rating_count }}){% else %}No ratings{% endif %}</dd>
+        <dt>As passenger</dt><dd>{% if u.passenger_rating_count %}{{ u.passenger_rating }} of 5 ({{ u.passenger_rating_count }}){% else %}No ratings{% endif %}</dd>
         {% if u.rejection_reason %}<dt>Last reason</dt><dd style="color:var(--error)">{{ u.rejection_reason }}</dd>{% endif %}
         {% if u.driver_rejection_reason %}<dt>Driver reason</dt><dd style="color:var(--error)">{{ u.driver_rejection_reason }}</dd>{% endif %}
       </dl>
     </section>
+    {% if disputes or alerts or blocked_by %}
+    <section class="card">
+      <h2 style="margin-bottom:14px">Concerns</h2>
+      <ul class="timeline">
+        {% if blocked_by %}<li>Blocked by {{ blocked_by }} user{{ blocked_by|pluralize }}</li>{% endif %}
+        {% for d in disputes %}<li><b>{{ d.get_category_display }}</b> {% if d.decision %}{% status d.decision d.get_decision_display %}{% else %}{% status d.status d.get_status_display %}{% endif %}
+          <div class="small muted">Dispute #{{ d.pk }} by {{ d.reporter.full_name }} · {{ d.created_at|date:"d M Y" }}</div></li>{% endfor %}
+        {% for a in alerts %}<li><b>{{ a.get_kind_display }}</b><div class="small muted">{{ a.details }} · {{ a.created_at|date:"d M Y" }}</div></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% if reviews %}
+    <section class="card">
+      <h2 style="margin-bottom:14px">Latest ratings</h2>
+      <ul class="timeline">
+        {% for r in reviews %}
+          <li><b>{% stars r.score %}</b> <span class="small muted">as {{ r.get_reviewee_role_display|lower }}</span>
+            <div class="small muted">{{ r.created_at|date:"d M Y" }} · by <a href="{% url 'dashboard:user' r.reviewer_id %}">{{ r.reviewer.full_name }}</a> · <a href="{% url 'dashboard:ride' r.booking.trip_id %}">ride #{{ r.booking.trip_id }}</a></div>
+            {% if r.comment %}<div class="small">“{{ r.comment }}”</div>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
     <section class="card">
       <h2 style="margin-bottom:14px">Decision history</h2>
       <ul class="timeline">

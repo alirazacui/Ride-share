@@ -11,10 +11,12 @@ import '../../profile/presentation/document_photo_card.dart';
 import '../data/vehicle.dart';
 import '../data/vehicles_repository.dart';
 
-/// Add a vehicle: type, details, seats, photos and registration papers.
+/// Add a vehicle, or change [vehicle]: type, details, seats, photos and registration papers.
 /// Pops with the created [Vehicle]. The admin verifies it before first use.
 class AddVehicleScreen extends StatefulWidget {
-  const AddVehicleScreen({super.key});
+  const AddVehicleScreen({super.key, this.vehicle});
+
+  final Vehicle? vehicle;
 
   static const routeName = '/add-vehicle';
 
@@ -41,6 +43,24 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   bool _saving = false;
   String? _error;
   Map<String, String> _fieldErrors = const {};
+
+  Vehicle? get _old => widget.vehicle;
+
+  @override
+  void initState() {
+    super.initState();
+    final v = _old;
+    if (v == null) return;
+    _company.text = v.company;
+    _model.text = v.modelName;
+    _year.text = v.modelYear?.toString() ?? '';
+    _plate.text = v.plateNumber;
+    _color.text = v.color ?? '';
+    _type = v.type;
+    _seats = v.seats;
+    _fuel = v.fuelType;
+    _ac = v.hasAc;
+  }
 
   @override
   void dispose() {
@@ -86,7 +106,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       _fieldErrors = const {};
     });
     if (!_form.currentState!.validate()) return;
-    if (_front == null || _papers == null) {
+    if (_old == null && (_front == null || _papers == null)) {
       setState(
         () => _error =
             'Please add a photo of the vehicle and of its registration papers.',
@@ -95,22 +115,24 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     }
     setState(() => _saving = true);
     try {
-      final vehicle = await context.read<VehiclesRepository>().create(
-        NewVehicle(
-          type: _type,
-          company: _company.text.trim(),
-          modelName: _model.text.trim(),
-          modelYear: int.tryParse(_year.text.trim()),
-          plateNumber: _plate.text.trim(),
-          color: _color.text.trim(),
-          seats: _seats,
-          fuelType: _fuel,
-          hasAc: _ac,
-          frontImage: _front!,
-          papersImage: _papers!,
-          backImage: _back,
-        ),
+      final repo = context.read<VehiclesRepository>();
+      final data = NewVehicle(
+        type: _type,
+        company: _company.text.trim(),
+        modelName: _model.text.trim(),
+        modelYear: int.tryParse(_year.text.trim()),
+        plateNumber: _plate.text.trim(),
+        color: _color.text.trim(),
+        seats: _seats,
+        fuelType: _fuel,
+        hasAc: _ac,
+        frontImage: _front,
+        papersImage: _papers,
+        backImage: _back,
       );
+      final vehicle = _old == null
+          ? await repo.create(data)
+          : await repo.update(_old!, data);
       if (!mounted) return;
       Navigator.of(context).pop(vehicle);
     } on ApiException catch (e) {
@@ -132,7 +154,10 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text('Add your vehicle', style: AppText.headlineSm),
+        title: Text(
+          _old == null ? 'Add your vehicle' : 'Edit vehicle',
+          style: AppText.headlineSm,
+        ),
         backgroundColor: AppColors.surface,
       ),
       body: SafeArea(
@@ -141,6 +166,15 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
+              if (_old?.isVerified ?? false) ...[
+                const Text(
+                  'If you change the type, company, model, number plate or '
+                  'photos, our team checks the vehicle again before your next '
+                  'new ride.',
+                  style: AppText.bodySm,
+                ),
+                const SizedBox(height: 16),
+              ],
               const Text('Vehicle type', style: AppText.labelLg),
               const SizedBox(height: 8),
               Row(
@@ -299,6 +333,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 aspectRatio: 4 / 3,
                 enabled: !_saving,
                 localPhoto: _front,
+                remoteUrl: _old?.frontImage,
                 onPick: (s) => _pick((p) => _front = p, s),
               ),
               const SizedBox(height: 12),
@@ -307,6 +342,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 icon: Icons.description_outlined,
                 enabled: !_saving,
                 localPhoto: _papers,
+                remoteUrl: _old?.papersImage,
                 onPick: (s) => _pick((p) => _papers = p, s),
               ),
               const SizedBox(height: 12),
@@ -316,6 +352,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 aspectRatio: 4 / 3,
                 enabled: !_saving,
                 localPhoto: _back,
+                remoteUrl: _old?.backImage,
                 onPick: (s) => _pick((p) => _back = p, s),
               ),
               const SizedBox(height: 20),
