@@ -104,6 +104,7 @@ class RouteStop(models.Model):
     distance_from_start_km = models.DecimalField(max_digits=8, decimal_places=2, default=0)
 
     class Meta:
+        indexes = [models.Index(fields=('latitude', 'longitude'))]  # rides near a place
         ordering = ('route', 'order')
         constraints = [
             models.UniqueConstraint(fields=('route', 'order'), name='unique_stop_order_per_route'),
@@ -160,6 +161,7 @@ class Trip(models.Model):
         indexes = [
             models.Index(fields=('status', 'departure_time')),
             models.Index(fields=('driver', 'status')),
+            models.Index(fields=('departure_time',)),
         ]
 
     def __str__(self):
