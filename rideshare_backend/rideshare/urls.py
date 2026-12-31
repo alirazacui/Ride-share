@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from rides.views import family, family_data
 from safety.views import track, track_data
 
 admin.site.site_header = 'RideShare Admin'
@@ -26,6 +27,9 @@ urlpatterns = [
     path('api/v1/', include(api_v1)),
     path('track/<str:token>/', track, name='track'),
     path('track/<str:token>/data/', track_data, name='track-data'),
+
+    path('ride/<str:token>/', family, name='family'),
+    path('ride/<str:token>/data/', family_data, name='family-data'),
 
     # Interactive API docs (useful while building the Flutter app)
     path('api/schema/', SpectacularAPIView.as_view(permission_classes=[]), name='schema'),

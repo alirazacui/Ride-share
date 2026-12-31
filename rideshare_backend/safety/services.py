@@ -6,13 +6,14 @@ import logging
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from accounts.models import User
 from bookings.models import Booking
+from notifications import emails
+from notifications.mail import worker_alive
 from notifications.models import Notification
 from notifications.services import notify
 from rides.models import Trip
@@ -80,47 +81,45 @@ def trigger_sos(user, location, device=''):
 
     if contact:
         incident.contact_emailed = _send(
-            f'EMERGENCY: {user.full_name} needs help', _contact_message(incident),
-            [contact.email])
+            'sos_contact', contact.email, _contact_values(incident))
         incident.save(update_fields=['contact_emailed'])
     staff = list(User.objects.filter(is_staff=True, is_active=True).values_list('email', flat=True))
-    _send(f'SOS #{incident.pk}: {user.full_name}',
-          f'{user.full_name} pressed SOS. Phone: {user.phone or "not given"}.\n'
-          'Open SOS Emergencies in the admin panel now.', staff)
+    if staff:
+        try:
+            emails.send('sos_team', staff, {
+                'number': incident.pk, 'name': user.full_name, 'phone': user.phone or 'not given',
+                'link': f'{settings.SITE_URL}/panel/sos/'})
+        except Exception:  # noqa: BLE001 - the SOS itself must succeed
+            logger.exception('SOS email to the team could not be sent')
     return incident, True
 
 
-def _send(subject, message, recipients):
-    if not recipients:
+def _send(template, address, values):
+    """Sent directly, not queued: the app tells the user whether it really went out."""
+    if not address:
         return False
     try:
-        return send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, recipients) > 0
+        return emails.send(template, [address], values, direct=True)
     except Exception:  # noqa: BLE001 - whatever goes wrong, the SOS itself must succeed
         logger.exception('SOS email could not be sent')
+        if worker_alive():  # keeps trying
+            emails.send(template, [address], values)
         return False
 
 
-def _contact_message(incident):
+def ride_lines(trip):
+    car = trip.vehicle
+    return [f'Ride: {trip.route.name}', f'Driver: {trip.driver.full_name}',
+            f'Vehicle: {car.color} {car.company} {car.model_name}, {car.plate_number}']
+
+
+def _contact_values(incident):
     user, trip = incident.user, incident.trip
-    at = f'{timezone.localtime(incident.created_at):%d %b %Y, %I:%M %p}'
-    lines = [
-        f'Dear {incident.contact_name},', '',
-        f'{user.full_name} pressed the emergency (SOS) button in RideShare on {at}.',
-        'You are saved as their emergency contact. Please call them now.', '',
-        f'Phone: {user.phone or "not given"}',
-        f'Follow them live: {incident.share_url}',
-        f'Location: {incident.map_url or "the phone could not share its location"}',
-    ]
-    if trip:
-        lines += [
-            f'Ride: {trip.route.name}',
-            f'Driver: {trip.driver.full_name}',
-            f'Vehicle: {trip.vehicle.color} {trip.vehicle.company} {trip.vehicle.model_name}, '
-            f'{trip.vehicle.plate_number}',
-        ]
-    lines += ['', 'If they may be in danger, call the police on 15 or rescue on 1122.',
-              'The RideShare team has been alerted too.']
-    return '\n'.join(lines)
+    lines = [f'Phone: {user.phone or "not given"}',
+             f'Location: {incident.map_url or "the phone could not share its location"}']
+    return {'contact': incident.contact_name, 'name': user.full_name, 'link': incident.share_url,
+            'when': f'{timezone.localtime(incident.created_at):%d %b %Y, %I:%M %p}',
+            'details': '\n'.join(lines + (ride_lines(trip) if trip else []))}
 
 
 def update_location(incident, location):
@@ -142,9 +141,7 @@ def mark_safe(incident):
     incident.closed_at = timezone.now()
     incident.save(update_fields=['status', 'closed_at'])
     if incident.contact_emailed:
-        _send(f'{incident.user.full_name} is safe',
-              f'{incident.user.full_name} has marked themselves safe in RideShare. '
-              'You may still want to call them.', [incident.contact_email])
+        _send('sos_safe', incident.contact_email, {'name': incident.user.full_name})
     return incident
 
 

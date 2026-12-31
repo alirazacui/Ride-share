@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/osm_tiles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/directions.dart';
@@ -16,6 +17,7 @@ import '../../safety/presentation/sos_button.dart';
 import '../data/live_ride.dart';
 import '../live_tracker.dart';
 import '../../chat/presentation/chat_screen.dart';
+import 'family_link_sheet.dart';
 import 'live_map.dart';
 
 /// Full-screen live map for the driver and for passengers with a seat.
@@ -221,11 +223,7 @@ class _LiveRideScreenState extends State<LiveRideScreen> {
           },
         ),
         children: [
-          if (LiveRideScreen.showTiles)
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.rideshare.rideshare_frontend',
-            ),
+          if (LiveRideScreen.showTiles) const OsmTiles(),
           PolylineLayer(
             polylines: [
               Polyline(
@@ -466,6 +464,20 @@ class _LiveRideScreenState extends State<LiveRideScreen> {
               ),
               const SizedBox(height: 4),
               const _SharingSwitch(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Share with family', style: AppText.labelLg),
+                subtitle: const Text(
+                  'A link to follow this ride in the browser',
+                  style: AppText.bodySm,
+                ),
+                trailing: const Icon(
+                  Icons.ios_share,
+                  color: AppColors.primaryDeep,
+                ),
+                onTap: () =>
+                    showFamilyLink(context, _tracker.repository, widget.tripId),
+              ),
             ],
           ),
         ),

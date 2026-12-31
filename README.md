@@ -77,6 +77,15 @@ createdb rideshare
 Set `DB_NAME=rideshare` in `rideshare_backend/.env`, then run `python manage.py migrate`
 (empty database) or `scripts/move_to_postgres.sh` (copies your `db.sqlite3`).
 
+## Redis and Celery (Linux, optional)
+With Redis, emails are sent by a background worker, so nobody waits for the mail
+server. Without it everything works too, emails are just sent directly.
+```bash
+sudo apt install redis-server                    # once
+echo "REDIS_URL=redis://127.0.0.1:6379" >> rideshare_backend/.env   # once
+rideshare_backend/scripts/start.sh               # server and worker together
+```
+
 ## Test APK
 Every push builds an APK on GitHub. Download it on the phone from
 **Releases → Test APK**. The phone must be on the same Wi-Fi as the computer that runs

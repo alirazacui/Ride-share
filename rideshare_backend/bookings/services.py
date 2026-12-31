@@ -12,7 +12,9 @@ Booking rules.
 * Seat counts change with conditional UPDATE queries so two passengers can
   never take the same last seat, whatever the database.
 """
+import logging
 import secrets
+import smtplib
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -26,13 +28,16 @@ from rest_framework.exceptions import ValidationError
 
 from accounts.models import User
 from common.geo import haversine_km, project_on_path
+from notifications import emails
 from notifications.models import Notification
 from notifications.services import notify
 from rides.models import FareSettings, Trip
 from rides.services import START_WINDOW, ensure_can_start, proportional_fare, start_trip
 
+from . import pauses
 from .models import Block, Booking, ChatMessage, FareOffer, Payment, PaymentEvent, PickupCode, Review
 
+logger = logging.getLogger(__name__)
 CONF = settings.RIDESHARE
 Party = Booking.Party
 
@@ -56,6 +61,24 @@ def _notify(user, title, message, booking, role):
     """role tells the app which screen to open: 'driver' or 'passenger'."""
     notify(user, title, message, Notification.Type.BOOKING,
            {'booking_id': booking.id, 'trip_id': booking.trip_id, 'role': role})
+
+
+def _email_passenger(template, of, /, **values):
+    """After saving. The app shows the same news, so a mail problem is only logged."""
+    trip, user = of.trip, of.passenger
+    car = trip.vehicle
+
+    def send():
+        try:
+            emails.send(template, [user.email], {
+                'first_name': user.first_name, 'name': user.full_name, 'email': user.email,
+                'driver': trip.driver.full_name, 'route': trip.route.name,
+                'when': f'{timezone.localtime(trip.departure_time):%d %b, %I:%M %p}',
+                'vehicle': f'{car.color} {car.company} {car.model_name}, {car.plate_number}',
+                'pickup': of.pickup_name or 'on the route', **values})
+        except (smtplib.SMTPException, OSError):
+            logger.exception('Booking email could not be sent')
+    transaction.on_commit(send)
 
 
 def _rs(amount):
@@ -138,6 +161,7 @@ def create_booking(passenger, trip, pickup, dropoff, male_seats, female_seats,
 
     if trip.driver_id == passenger.id:
         raise _error('You cannot book your own ride.', 'own_ride')
+    pauses.ensure_not_paused(passenger, 'booking_paused_until')
     # Someone who was blocked is not told so.
     if (trip.status != Trip.Status.SCHEDULED or trip.departure_time <= timezone.now()
             or is_blocked(passenger.pk, trip.driver_id)):
@@ -196,6 +220,7 @@ def create_booking(passenger, trip, pickup, dropoff, male_seats, female_seats,
 def cancel_by_passenger(booking, reason=''):
     if booking.status not in Booking.ACTIVE_STATUSES:
         raise _error('This booking cannot be cancelled.', 'invalid_status')
+    pause_hours = pauses.passenger_hours(booking)
     booking.status = Booking.Status.CANCELLED
     booking.cancelled_by = Booking.CancelledBy.PASSENGER
     booking.cancellation_reason = reason
@@ -205,6 +230,7 @@ def cancel_by_passenger(booking, reason=''):
     _release_seats(booking)
     _notify(booking.trip.driver, 'Booking cancelled',
             f'{booking.passenger.full_name} cancelled their booking.', booking, 'driver')
+    pauses.pause(booking.passenger, 'booking_paused_until', pause_hours)
 
 
 def waiting_for(booking):
@@ -258,6 +284,8 @@ def accept_booking(booking):
             f'{booking.trip.driver.full_name} accepted your booking for '
             f'{departure:%d %b, %I:%M %p} at {_rs(booking.fare_per_seat)} per seat.',
             booking, 'passenger')
+    _email_passenger('booking_confirmed', booking, seats=booking.number_of_seats,
+                     fare=_rs(booking.total_fare))
 
 
 @transaction.atomic
@@ -318,6 +346,7 @@ def cancel_all_for_trip(trip, reason='', by_system=False):
         text = reason if by_system else (
             'The driver cancelled the ride.' + (f' Reason: {reason}' if reason else ''))
         _notify(booking.passenger, 'Ride cancelled', text, booking, 'passenger')
+        _email_passenger('ride_cancelled', booking, reason=text)
 
 
 def on_trip_started(trip):
@@ -608,6 +637,8 @@ def answer_payment(booking, received, device=''):
         _notify(booking.passenger, 'Payment confirmed',
                 f'{driver.first_name} received your {_rs(payment.amount)}. Thank you!',
                 booking, 'passenger')
+        _email_passenger('payment_receipt', booking, amount=_rs(payment.amount),
+                         booking=booking.id, method=payment.get_method_display().lower())
         return
     if status != PaymentStatus.PASSENGER_CONFIRMED:
         raise _error('You already answered. Wait for the passenger or the admin.',

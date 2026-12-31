@@ -121,6 +121,7 @@ class Booking {
     this.canChat = false,
     this.unreadMessages = 0,
     this.canReport = false,
+    this.cancelPauseHours = 0,
   });
 
   final int id;
@@ -172,6 +173,9 @@ class Booking {
 
   /// A problem with this ride can still be reported.
   final bool canReport;
+
+  /// Cancelling now would stop the passenger from booking this long.
+  final int cancelPauseHours;
 
   /// The passenger still has to pay, or to check a payment that did not arrive.
   bool get mustPay =>
@@ -248,6 +252,7 @@ class Booking {
       canChat: json['can_chat'] as bool? ?? false,
       unreadMessages: json['unread_messages'] as int? ?? 0,
       canReport: json['can_report'] as bool? ?? false,
+      cancelPauseHours: json['cancel_pause_hours'] as int? ?? 0,
     );
   }
 }

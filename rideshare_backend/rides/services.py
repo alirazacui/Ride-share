@@ -20,6 +20,8 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Exists, ExpressionWrapper, FloatField, OuterRef, Value
+from django.db.models.functions import Cast
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -192,6 +194,31 @@ def match_trip(trip, from_point=None, to_point=None, radius_km=None,
     return (best[1], best[2]) if best else None
 
 
+def with_stop_near(trips, latitude, longitude, km, boarding=True):
+    """
+    Rides with a stop within `km`, decided by the database so the rest is never loaded.
+    `boarding`: the last stop does not count, nobody can get on there.
+    """
+    per_degree = 111.2
+    across = max(per_degree * math.cos(math.radians(latitude)), 1)
+    north = (Cast('latitude', FloatField()) - Value(latitude)) * Value(per_degree)
+    east = (Cast('longitude', FloatField()) - Value(longitude)) * Value(across)
+    stops = (RouteStop.objects.filter(
+        route=OuterRef('route'),
+        latitude__range=_range(latitude, km / per_degree),
+        longitude__range=_range(longitude, km / across))
+        .annotate(square=ExpressionWrapper(north * north + east * east,
+                                           output_field=FloatField()))
+        .filter(square__lte=km * km))
+    if boarding:
+        stops = stops.filter(distance_from_start_km__lt=OuterRef('route__total_distance_km'))
+    return trips.filter(Exists(stops))
+
+
+def _range(middle, half):
+    return tuple(Decimal(str(round(v, 6))) for v in (middle - half, middle + half))
+
+
 def active_booking_statuses():
     from bookings.models import Booking  # local import: bookings depends on rides
     return (Booking.Status.REQUESTED, Booking.Status.ACCEPTED)
@@ -209,6 +236,20 @@ def cancel_trip(trip, reason='', by_system=False):
     trip.save(update_fields=['status', 'cancellation_reason', 'updated_at'])
     trip.live_locations.all().delete()
     booking_services.cancel_all_for_trip(trip, reason, by_system)
+
+
+def cancel_by_driver(trip, reason, later_too=False):
+    """Cancel a ride and, if asked, the later days of the same repeated ride."""
+    from bookings import pauses
+    trips = [trip]
+    if later_too and trip.series:
+        trips += Trip.objects.filter(series=trip.series, status=Trip.Status.SCHEDULED,
+                                     departure_time__gt=trip.departure_time)
+    hours = max(pauses.driver_hours(t) for t in trips)
+    with transaction.atomic():
+        for each in trips:
+            cancel_trip(each, reason)
+        pauses.pause(trip.driver, 'offering_paused_until', hours)
 
 
 def ensure_can_start(trip):
@@ -247,7 +288,10 @@ def close_missed_trips():
     """A ride nobody started would stay "upcoming" for ever and keep people waiting."""
     late = timezone.now() - timedelta(hours=CONF['LIVE_MAX_DELAY_HOURS'])
     for trip in Trip.objects.filter(status=Trip.Status.SCHEDULED, departure_time__lt=late):
+        from bookings import pauses
+        hours = pauses.driver_hours(trip)  # people were waiting for this driver
         cancel_trip(trip, 'The driver never started this ride, so it was closed.', by_system=True)
+        pauses.pause(trip.driver, 'offering_paused_until', hours)
         notify(trip.driver, 'Your ride was closed',
                f'{trip.route.name} was never started, so it is closed. Please cancel rides you '
                'cannot drive.', Notification.Type.RIDE, {'trip_id': trip.id, 'role': 'driver'})

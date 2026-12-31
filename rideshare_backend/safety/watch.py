@@ -19,7 +19,7 @@ from rides.models import Trip
 from rides.services import close_missed_trips, estimated_duration
 
 from .models import EmergencyContact, SafetyAlert
-from .services import _send
+from .services import _send, ride_lines
 
 CONF = settings.RIDESHARE
 Kind = SafetyAlert.Kind
@@ -95,14 +95,9 @@ def _email_contact(user, trip):
     contact = EmergencyContact.objects.filter(user=user).first()
     if contact is None:
         return
-    car = trip.vehicle
-    _send(f'Please check on {user.full_name}',
-          f'Dear {contact.name},\n\n{user.full_name} is on a RideShare trip that should have '
-          'ended some time ago, and has not confirmed arriving. They may simply have forgotten. '
-          f'Please call them: {user.phone or "no number saved"}.\n\n'
-          f'Ride: {trip.route.name}\nDriver: {trip.driver.full_name}\n'
-          f'Vehicle: {car.color} {car.company} {car.model_name}, {car.plate_number}\n\n'
-          'If you cannot reach them and are worried, call the police on 15.', [contact.email])
+    _send('check_on', contact.email, {
+        'contact': contact.name, 'name': user.full_name,
+        'details': '\n'.join([f'Phone: {user.phone or "no number saved"}', *ride_lines(trip)])})
 
 
 # ---------------------------------------------------------------------------

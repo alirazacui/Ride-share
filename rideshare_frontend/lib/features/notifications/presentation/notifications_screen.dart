@@ -6,7 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/appear_in.dart';
-import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/load_problem.dart';
 import '../../../core/widgets/route_drive.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../data/notifications_repository.dart';
@@ -92,11 +92,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: _error != null
+        child: _error != null && items == null
             ? ListView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(8),
                 children: [
-                  ErrorBanner(_error!, actionLabel: 'Retry', onAction: _load),
+                  LoadProblem(_error!, onRetry: _load, cardHeight: 84),
                 ],
               )
             : items == null

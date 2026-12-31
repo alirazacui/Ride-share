@@ -92,7 +92,7 @@ class SOSTests(APITestCase):
 
     def test_a_broken_mail_server_does_not_lose_the_sos(self):
         self.add_contact()
-        with mock.patch('safety.services.send_mail', side_effect=OSError('down')), \
+        with mock.patch('notifications.emails.send_now', side_effect=OSError('down')), \
                 self.assertLogs('safety.services', 'ERROR'):
             res = self.press()
         self.assertEqual(res.status_code, 201)
@@ -381,7 +381,8 @@ class WatchTests(RideCase):
         self.trip.refresh_from_db()
         self.booking.refresh_from_db()
         self.assertEqual((self.trip.status, self.booking.cancelled_by), ('CANCELLED', 'SYSTEM'))
-        self.assertEqual(self.titles(self.driver), ['Your ride was closed'])
+        self.assertEqual(self.titles(self.driver),
+                         ['Your ride was closed', 'Late cancellation'])
 
 
 class AccountByAdminTests(RideCase):

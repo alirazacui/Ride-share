@@ -1,0 +1,37 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ default.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <a class="eyebrow" href="{% url 'dashboard:emails' %}">← Email Templates</a>
+  <h1 class="title">{{ default.name }}</h1>
+  <div class="page-meta">Sent when: {{ default.when }}</div>
+</div>
+<div class="btn-row">
+  <form method="post" action="{% url 'dashboard:email-test' key %}">{% csrf_token %}
+    <button class="btn ghost"><span class="material-symbols-outlined">send</span>Send a test to me</button></form>
+  {% if changed %}<form method="post" action="{% url 'dashboard:email-reset' key %}" onsubmit="return confirm('Go back to the default text? Your own text is deleted.')">{% csrf_token %}
+    <button class="btn ghost"><span class="material-symbols-outlined">restart_alt</span>Use the default</button></form>{% endif %}
+</div></div>
+
+<div class="mail-layout">
+  <form class="card" method="post" data-mail-preview="{% url 'dashboard:email-preview' key %}">{% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="msg error" style="margin-bottom:12px"><span class="material-symbols-outlined">error</span>{{ e }}</div>{% endfor %}
+    {% for f in form %}{% if f.name != 'enabled' %}
+      <div class="field">{{ f.label_tag }}{{ f }}{% for e in f.errors %}<span class="error">{{ e }}</span>{% endfor %}</div>
+    {% endif %}{% endfor %}
+    <div class="small muted" style="margin-bottom:6px">Click to add a value or a block to the text:</div>
+    <div class="mail-chips">
+      {% for name, value in default.sample.items %}<button type="button" data-insert="{% templatetag openvariable %} {{ name }} {% templatetag closevariable %}" title="Example: {{ value }}">{{ name }}</button>{% endfor %}
+      <button type="button" class="block" data-insert="[code]…[/code]">Big code</button>
+      <button type="button" class="block" data-insert="[box]…[/box]">Box</button>
+      <button type="button" class="block" data-insert="[button https://…]Open[/button]">Button</button>
+      <button type="button" class="block" data-insert="[note]…[/note]">Small note</button>
+    </div>
+    {% if form.enabled %}<label style="display:flex;gap:8px;align-items:center;margin:14px 0">{{ form.enabled }} Send this email</label>
+    {% else %}<p class="small muted">People depend on this email, so it cannot be switched off.</p>{% endif %}
+    <p class="small muted">You can use HTML. To use a whole page of your own, paste it with its &lt;html&gt; tag: then our header and footer are left out. Use <code>cid:logo</code> as the address of a picture to show the logo.</p>
+    <button class="btn"><span class="material-symbols-outlined">save</span>Save</button>
+  </form>
+  <section class="mail-preview" aria-label="Preview"><iframe title="Email preview" sandbox></iframe></section>
+</div>
+{% endblock %}

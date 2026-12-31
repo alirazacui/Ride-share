@@ -45,6 +45,12 @@ urlpatterns = [
     path('blacklist/', views.blacklist, name='blacklist'),
     path('blacklist/<int:pk>/remove/', views.blacklist_remove, name='blacklist-remove'),
 
+    path('emails/', views.emails, name='emails'),
+    path('emails/preview/<slug:key>/', views.email_preview, name='email-preview'),
+    path('emails/<slug:key>/', views.email_edit, name='email'),
+    path('emails/<slug:key>/reset/', views.email_reset, name='email-reset'),
+    path('emails/<slug:key>/test/', views.email_test, name='email-test'),
+
     path('settings/', views.fare_settings, name='settings'),
     path('reports/', views.reports, name='reports'),
 ]

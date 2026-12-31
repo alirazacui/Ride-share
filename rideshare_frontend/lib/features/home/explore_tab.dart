@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -9,6 +11,9 @@ import '../../core/widgets/section_card.dart';
 import '../assistant/presentation/assistant_screen.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/utils/location_service.dart';
+import '../../core/widgets/load_problem.dart';
 import '../auth/auth_controller.dart';
 import '../profile/presentation/profile_status_banner.dart';
 import '../rides/data/ride.dart';
@@ -40,6 +45,13 @@ class _ExploreTabState extends State<ExploreTab> {
   final List<Ride> _rides = [];
   int _total = 0;
   RidesForUser? _forYou;
+
+  /// About where the phone is; null until it is known.
+  LatLng? _here;
+  bool _everywhere = false; // the user asked for rides in all of Pakistan
+
+  /// A route search decides by itself where the rides are.
+  LatLng? get _near => _everywhere || _query.hasRoute ? null : _here;
 
   /// The floating bar makes room while the user scrolls down.
   bool _barHidden = false;
@@ -73,28 +85,57 @@ class _ExploreTabState extends State<ExploreTab> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // The position usually arrives at once; do not hold the list for it.
+      final found = _locate();
+      await found.timeout(const Duration(seconds: 2), onTimeout: () => false);
+      if (!mounted) return;
+      final waiting = _here == null;
+      _load().ignore();
+      if (waiting && await found && mounted) _load().ignore();
+    });
+  }
+
+  Future<bool> _locate() async {
+    final here = await context.read<LocationService?>()?.area();
+    if (here == null || !mounted) return false;
+    _here = here;
+    return true;
+  }
+
+  void _showEverywhere(bool on) {
+    setState(() => _everywhere = on);
+    _load();
   }
 
   /// Extra, so a failure simply shows nothing.
   Future<void> _loadForYou() async {
     try {
-      final forYou = await _repo.recommended();
+      final forYou = await _repo.recommended(near: _near);
       if (mounted) setState(() => _forYou = forYou);
     } on ApiException catch (_) {}
   }
 
+  int _request = 0; // answers to an older question are ignored
+
   Future<void> _load() async {
+    final request = ++_request;
+    final auth = context.read<AuthController>();
+    if (auth.user == null) auth.refreshUser().ignore(); // started offline
     if (!_filtered) _loadForYou().ignore();
     setState(() {
-      _loading = true;
-      _error = null;
-      _page = 1;
+      // Without internet the skeleton stays until something arrives.
+      if (_error != ApiException.offline) {
+        _loading = true;
+        _error = null;
+      }
     });
     try {
-      final page = await _repo.browse(_query);
-      if (!mounted) return;
+      final page = await _repo.browse(_query, near: _near);
+      if (!mounted || request != _request) return;
       setState(() {
+        _error = null;
+        _page = 1;
         _rides
           ..clear()
           ..addAll(page.rides);
@@ -105,18 +146,19 @@ class _ExploreTabState extends State<ExploreTab> {
         _showAll = _query.hasRoute;
       });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted && request == _request) setState(() => _error = e.message);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && request == _request) setState(() => _loading = false);
     }
   }
 
   Future<void> _loadMore() async {
-    if (_loadingMore || !_hasMore) return;
+    if (_loading || _loadingMore || !_hasMore) return;
+    final request = _request;
     setState(() => _loadingMore = true);
     try {
-      final page = await _repo.browse(_query, page: _page + 1);
-      if (!mounted) return;
+      final page = await _repo.browse(_query, page: _page + 1, near: _near);
+      if (!mounted || request != _request) return;
       setState(() {
         _page++;
         _rides.addAll(page.rides);
@@ -135,6 +177,8 @@ class _ExploreTabState extends State<ExploreTab> {
   }
 
   Future<void> _refresh() async {
+    await _locate().timeout(const Duration(seconds: 2), onTimeout: () => false);
+    if (!mounted) return;
     await Future.wait([
       context.read<AuthController>().refreshUser().catchError((_) {}),
       context.read<NotificationsController>().refresh(),
@@ -208,7 +252,12 @@ class _ExploreTabState extends State<ExploreTab> {
               _query.dropoffText,
             ].where((s) => s.isNotEmpty).join(' → '),
           )
-        : ('Upcoming Shared Rides', 'Soonest departures first');
+        : (
+            _near == null ? 'Upcoming Shared Rides' : 'Rides near you',
+            _near == null
+                ? 'Soonest departures first'
+                : 'Within 100 km, soonest first',
+          );
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -281,6 +330,17 @@ class _ExploreTabState extends State<ExploreTab> {
                       ),
                       top: 16,
                     ),
+                    if (_here != null && !_query.hasRoute)
+                      _padded(
+                        Row(
+                          children: [
+                            _areaChip('Near me', !_everywhere),
+                            const SizedBox(width: 8),
+                            _areaChip('All Pakistan', _everywhere),
+                          ],
+                        ),
+                        top: 8,
+                      ),
                     ..._rideSlivers(visible),
                     if (!_loading && _rides.isNotEmpty) ...[
                       _padded(MapPreviewCard(rides: _rides), top: 16),
@@ -332,6 +392,17 @@ class _ExploreTabState extends State<ExploreTab> {
         _padded(const RideCardSkeleton(), top: 12),
       ];
     }
+    if (_error == ApiException.offline) {
+      return [
+        SliverToBoxAdapter(child: RetryWhileOffline(onRetry: _load)),
+        if (_rides.isEmpty) ...[
+          _padded(const RideCardSkeleton(), top: 12),
+          _padded(const RideCardSkeleton(), top: 12),
+          _padded(const RideCardSkeleton(), top: 12),
+        ] else
+          ..._loaded(visible),
+      ];
+    }
     if (_error != null) {
       return [
         _padded(LoadErrorCard(message: _error!, onRetry: _load), top: 12),
@@ -343,11 +414,32 @@ class _ExploreTabState extends State<ExploreTab> {
           NoRidesCard(
             searching: _filtered,
             onOffer: () => openOfferRide(context),
+            onEverywhere: _near == null ? null : () => _showEverywhere(true),
           ),
           top: 12,
         ),
       ];
     }
+    return _loaded(visible);
+  }
+
+  Widget _areaChip(String label, bool selected) => ChoiceChip(
+    label: Text(label),
+    selected: selected,
+    onSelected: (on) {
+      if (on) _showEverywhere(label != 'Near me');
+    },
+    showCheckmark: false,
+    labelStyle: AppText.labelMd.copyWith(
+      color: selected ? Colors.white : AppColors.primaryDeep,
+    ),
+    selectedColor: AppColors.primaryDeep,
+    backgroundColor: Colors.white,
+    side: const BorderSide(color: AppColors.surfaceHigh),
+    shape: const StadiumBorder(),
+  );
+
+  List<Widget> _loaded(List<Ride> visible) {
     return [
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),

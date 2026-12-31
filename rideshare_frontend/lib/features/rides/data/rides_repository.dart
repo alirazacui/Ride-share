@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
+
 import '../../../core/network/api_client.dart';
 import 'ride.dart';
 import 'ride_detail.dart';
@@ -31,11 +34,16 @@ class RidesRepository {
 
   final ApiClient api;
 
+  static Map<String, String> _around(LatLng? near) => near == null
+      ? const {}
+      : {'near_lat': '${near.latitude}', 'near_lng': '${near.longitude}'};
+
   /// GET /rides/browse/ — upcoming rides, soonest first, 20 per page.
-  Future<RidePage> browse(RideQuery query, {int page = 1}) async {
+  /// [near]: only rides that stop within 100 km of it.
+  Future<RidePage> browse(RideQuery query, {int page = 1, LatLng? near}) async {
     final data = await api.get(
       '/rides/browse/',
-      query: {...query.toParams(), 'page': '$page'},
+      query: {...query.toParams(), ..._around(near), 'page': '$page'},
     );
     return RidePage(
       rides: [
@@ -47,8 +55,11 @@ class RidesRepository {
     );
   }
 
-  Future<RidesForUser> recommended() async {
-    final data = await api.get('/rides/browse/recommended/');
+  Future<RidesForUser> recommended({LatLng? near}) async {
+    final data = await api.get(
+      '/rides/browse/recommended/',
+      query: _around(near),
+    );
     return RidesForUser(
       personal: data['personal'] as bool? ?? false,
       rides: [
@@ -114,8 +125,16 @@ class RidesRepository {
   Future<Ride> completeRide(int id) async =>
       Ride.fromJson(await api.post('/rides/mine/$id/complete/'));
 
-  Future<Ride> cancelRide(int id, String reason) async => Ride.fromJson(
-    await api.post('/rides/mine/$id/cancel/', data: {'reason': reason}),
+  /// [laterToo]: also the later days of a repeated ride.
+  Future<Ride> cancelRide(
+    int id,
+    String reason, {
+    bool laterToo = false,
+  }) async => Ride.fromJson(
+    await api.post(
+      '/rides/mine/$id/cancel/',
+      data: {'reason': reason, 'later_too': laterToo},
+    ),
   );
 
   /// PATCH /rides/mine/{id}/ — only while nobody has booked.
@@ -206,6 +225,7 @@ class NewRide {
     required this.notes,
     this.geometry = const [],
     this.durationMinutes,
+    this.repeatDates = const [],
   });
 
   final int vehicleId;
@@ -219,6 +239,9 @@ class NewRide {
   final bool isNegotiable;
   final String notes;
 
+  /// Other days to post the same ride on, at the same time.
+  final List<DateTime> repeatDates;
+
   Map<String, dynamic> toJson() => {
     'vehicle': vehicleId,
     'stops': [for (final s in stops) s.toJson()],
@@ -230,5 +253,9 @@ class NewRide {
     'fare_per_seat': farePerSeat,
     'is_negotiable': isNegotiable,
     'notes': notes,
+    if (repeatDates.isNotEmpty)
+      'repeat_dates': [
+        for (final d in repeatDates) DateFormat('yyyy-MM-dd').format(d),
+      ],
   };
 }

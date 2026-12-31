@@ -29,6 +29,16 @@
   </div>
 </div>
 
+{% if pauses %}
+<section class="card" style="margin-bottom:20px">
+  <div class="card-head" style="margin:0">
+    <div><h2>Paused after a last-minute cancellation</h2>
+      <div class="card-sub">{% for label, until in pauses %}{{ label }} until {{ until|date:"d M, g:i A" }}{% if not forloop.last %} · {% endif %}{% endfor %}. Lift it if there was a real emergency.</div></div>
+    <form method="post" action="{% url 'dashboard:user-action' u.pk 'lift-pause' %}">{% csrf_token %}
+      <button class="btn secondary">Lift pause</button></form>
+  </div>
+</section>
+{% endif %}
 <div class="grid two">
   <div class="stack">
     <section class="card">

@@ -8,6 +8,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/load_problem.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/text_input_dialog.dart';
 import '../../notifications/notifications_controller.dart';
 import '../../safety/presentation/sos_button.dart';
@@ -312,8 +314,15 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   Future<void> _cancel() async {
+    await _load(); // the warning depends on the time left
+    if (!mounted) return;
+    final hours = _booking?.cancelPauseHours ?? 0;
     final reason = await _askReason(
       title: 'Cancel this booking?',
+      message: hours == 0
+          ? null
+          : 'The ride leaves soon and your seat is confirmed. If you cancel '
+                'now, you cannot book rides for $hours hours.',
       hint: 'Reason (optional)',
       confirm: 'Cancel booking',
     );
@@ -328,9 +337,11 @@ class _BookingScreenState extends State<BookingScreen> {
     required String title,
     required String hint,
     required String confirm,
+    String? message,
   }) => showTextInputDialog(
     context,
     title: title,
+    message: message,
     hint: hint,
     confirmLabel: confirm,
     maxLength: 200,
@@ -375,18 +386,12 @@ class _BookingScreenState extends State<BookingScreen> {
         ],
       ),
       body: b == null
-          ? Center(
-              child: _loadError == null
-                  ? const CircularProgressIndicator()
-                  : Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: ErrorBanner(
-                        _loadError!,
-                        actionLabel: 'Retry',
-                        onAction: _load,
-                      ),
-                    ),
-            )
+          ? _loadError == null
+                ? const SkeletonList()
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(8),
+                    child: LoadProblem(_loadError!, onRetry: _load),
+                  )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(

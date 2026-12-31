@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -114,6 +115,29 @@ void main() {
     repo.calls.clear();
     await tester.pump(const Duration(seconds: 6));
     expect(repo.calls, ['look']); // still sees the driver, sends nothing
+  });
+
+  testWidgets('family link is made, copied and stopped', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (_) async {
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final (repo, _, _) = await pump(tester);
+    await tester.tap(find.text('Share with family'));
+    await settle(tester);
+    await tester.tap(find.text('Create link'));
+    await settle(tester);
+    expect(find.text('Send on WhatsApp'), findsOneWidget);
+    await tester.tap(find.text('Copy link'));
+    await settle(tester);
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.tap(find.text('Stop this link'));
+    await settle(tester);
+    expect(repo.link, isNull);
+    expect(find.text('Create link'), findsOneWidget);
   });
 
   testWidgets('driver is told whom to pick up next', (tester) async {

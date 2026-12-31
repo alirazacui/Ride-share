@@ -1,5 +1,8 @@
 from django.db.models import Count, Q
+from django.http import Http404, JsonResponse
+from django.shortcuts import render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -11,9 +14,9 @@ from accounts.permissions import IsVerifiedDriver
 from accounts.models import User
 from bookings import services as booking_services
 
-from . import recommendations, services, tracking
+from . import recommendations, services, sharing, tracking
 from .filters import MyRideFilter
-from .models import Trip
+from .models import Trip, TripShare
 from .permissions import IsTravelling, IsTripDriver
 from .serializers import (
     RecommendedTripSerializer,
@@ -107,7 +110,8 @@ class MyRideViewSet(mixins.ListModelMixin,
                                    'code': 'invalid_status'})
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        services.cancel_trip(trip, serializer.validated_data['reason'])
+        services.cancel_by_driver(trip, **serializer.validated_data)
+        trip.refresh_from_db()
         return Response(TripDetailSerializer(trip, context={'request': request}).data)
 
     @extend_schema(request=None, responses={200: TripDetailSerializer})
@@ -186,6 +190,8 @@ class BrowseRideViewSet(mixins.ListModelMixin,
             qs = qs.filter(departure_time__date=p['date'])
         if 'gender_preference' in p:
             qs = qs.filter(gender_preference=p['gender_preference'])
+        if 'near_lat' in p:
+            qs = services.with_stop_near(qs, p['near_lat'], p['near_lng'], p['near_km'])
         if 'q' in p:
             qs = qs.filter(Q(route__name__icontains=p['q'])
                            | Q(route__stops__name__icontains=p['q'])).distinct()
@@ -197,16 +203,28 @@ class BrowseRideViewSet(mixins.ListModelMixin,
         from_point = (p['from_lat'], p['from_lng']) if 'from_lat' in p else None
         to_point = (p['to_lat'], p['to_lng']) if 'to_lat' in p else None
 
-        trips, matches = [], {}
-        for trip in qs.order_by('departure_time'):
+        by_route = from_point or to_point or 'from_q' in p or 'to_q' in p
+        qs = qs.order_by('departure_time', 'id')
+        if by_route:
+            radius = p.get('radius_km') or services.CONF['SEARCH_RADIUS_KM']
+            if from_point:
+                qs = services.with_stop_near(qs, *from_point, radius)
+            if to_point:
+                qs = services.with_stop_near(qs, *to_point, radius, boarding=False)
+            trips = qs  # the order of the stops still has to be checked below
+        else:
+            trips = self.paginate_queryset(qs)  # only this page is loaded
+
+        found, matches = [], {}
+        for trip in trips:
             match = services.match_trip(trip, from_point, to_point, p.get('radius_km'),
                                         from_text=p.get('from_q'), to_text=p.get('to_q'))
             if match:
-                trips.append(trip)
+                found.append(trip)
                 matches[trip.id] = match
 
         recommendations.remember_search(request.user, from_point, to_point)
-        page = self.paginate_queryset(trips)
+        page = self.paginate_queryset(found) if by_route else found
         context = {**self.get_serializer_context(), 'matches': matches}
         serializer = TripSerializer(page, many=True, context=context)
         return self.get_paginated_response(serializer.data)
@@ -215,7 +233,12 @@ class BrowseRideViewSet(mixins.ListModelMixin,
     @action(detail=False, methods=['get'])
     def recommended(self, request):
         """Up to 5 rides our trained model expects this user to like, with reasons."""
-        personal, picked = recommendations.recommend(request.user, self.get_queryset())
+        params = RideSearchSerializer(data=request.query_params)
+        params.is_valid(raise_exception=True)
+        p = params.validated_data
+        here = (p['near_lat'], p['near_lng']) if 'near_lat' in p else None
+        personal, picked = recommendations.recommend(
+            request.user, self.get_queryset(), here=here, near_km=p['near_km'])
         context = {**self.get_serializer_context(),
                    'matches': {trip.id: match for trip, match, _ in picked},
                    'reasons': {trip.id: why for trip, _, why in picked}}
@@ -254,9 +277,47 @@ class LiveRideViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         tracking.save_location(trip, request.user, serializer.validated_data)
         return Response(tracking.snapshot(trip, request.user))
 
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=['get', 'post', 'delete'], url_path='family-link')
+    def family_link(self, request, pk=None):
+        """A link to follow this ride in any browser. DELETE makes it stop working."""
+        shares = TripShare.objects.filter(trip=self.get_object(), user=request.user)
+        if request.method == 'DELETE':
+            shares.delete()
+        elif request.method == 'POST':
+            TripShare.objects.get_or_create(trip_id=int(pk), user=request.user)
+        share = shares.first()
+        return Response({'url': share.url if share else None})
+
     @extend_schema(request=None, responses={204: None})
     @action(detail=True, methods=['post'], url_path='stop-sharing')
     def stop_sharing(self, request, pk=None):
         """Forget this person's position (they can share again at any time)."""
         self.get_object().live_locations.filter(user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------------------
+# Family link: no login, so it shows as little as possible
+# ---------------------------------------------------------------------------
+def _shared(token):
+    data = sharing.shared_ride(token)
+    if data is None:
+        raise Http404
+    return data
+
+
+def _private(response):
+    response['Referrer-Policy'] = 'no-referrer'  # the address is the key
+    response['X-Robots-Tag'] = 'noindex'
+    return response
+
+
+@never_cache
+def family(request, token):
+    return _private(render(request, 'rides/family.html', {'data': _shared(token)}))
+
+
+@never_cache
+def family_data(request, token):
+    return _private(JsonResponse(_shared(token)))

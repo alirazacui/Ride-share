@@ -8,12 +8,12 @@ import smtplib
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
+from notifications import emails
 from notifications.models import Notification
 from notifications.services import notify
 
@@ -29,15 +29,19 @@ class EmailNotSent(APIException):
                       'code': 'email_not_sent'}
 
 
-OTP_EMAIL_SUBJECTS = {
-    EmailOTP.Purpose.VERIFY_EMAIL: 'Verify your RideShare email',
-    EmailOTP.Purpose.RESET_PASSWORD: 'Reset your RideShare password',
+OTP_EMAILS = {
+    EmailOTP.Purpose.VERIFY_EMAIL: 'verify_email',
+    EmailOTP.Purpose.RESET_PASSWORD: 'reset_password',
 }
 
 
 # ---------------------------------------------------------------------------
 # OTP
 # ---------------------------------------------------------------------------
+def _person(user):
+    return {'first_name': user.first_name, 'name': user.full_name, 'email': user.email}
+
+
 def _generate_code():
     return ''.join(secrets.choice('0123456789') for _ in range(CONF['OTP_LENGTH']))
 
@@ -62,17 +66,9 @@ def send_otp(user, purpose, enforce_cooldown=True):
     )
 
     try:
-        send_mail(
-            subject=OTP_EMAIL_SUBJECTS[purpose],
-            message=(
-                f'Hi {user.first_name},\n\n'
-                f'Your RideShare code is: {code}\n'
-                f'It expires in {CONF["OTP_EXPIRY_MINUTES"]} minutes.\n\n'
-                'If you did not request this, you can ignore this email.'
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
-        )
+        emails.send(OTP_EMAILS[purpose], [user.email], {
+            **_person(user), 'code': code, 'minutes': CONF['OTP_EXPIRY_MINUTES'],
+        }, expires=CONF['OTP_EXPIRY_MINUTES'] * 60)
     except (smtplib.SMTPException, OSError) as error:
         logger.exception('OTP email could not be sent')
         otp.delete()  # nobody received it, so the user may ask again at once
@@ -155,15 +151,19 @@ def _log(user, admin, action, reason=''):
     VerificationLog.objects.create(user=user, admin=admin, action=action, reason=reason)
 
 
-def _email_after_saving(user, subject, message):
+def _email_after_saving(user, template, **values):
     """Sent once the decision is saved, so a slow mail server never locks the database."""
-    transaction.on_commit(lambda: send_mail(
-        subject, message, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=True))
+    def send():
+        try:
+            emails.send(template, [user.email], {**_person(user), **values})
+        except (smtplib.SMTPException, OSError):
+            logger.exception('Account email could not be sent')
+    transaction.on_commit(send)
 
 
-def _account_notice(user, title, message):
+def _account_notice(user, title, message, template, **values):
     notify(user, title, message, Notification.Type.ACCOUNT)
-    _email_after_saving(user, title, message)
+    _email_after_saving(user, template, **values)
 
 
 @transaction.atomic
@@ -174,7 +174,7 @@ def verify_profile(user, admin):
     user.save()
     _log(user, admin, VerificationLog.Action.VERIFY)
     _account_notice(user, 'Profile verified',
-                    'Your profile has been verified. You can now book rides.')
+                    'Your profile has been verified. You can now book rides.', 'profile_verified')
 
 
 @transaction.atomic
@@ -184,7 +184,8 @@ def reject_profile(user, admin, reason):
     user.save()
     _log(user, admin, VerificationLog.Action.REJECT, reason)
     _account_notice(user, 'Profile rejected',
-                    f'Your profile was rejected: {reason}. Please update it and submit again.')
+                    f'Your profile was rejected: {reason}. Please update it and submit again.',
+                    'profile_rejected', reason=reason)
 
 
 @transaction.atomic
@@ -195,7 +196,8 @@ def verify_driver(user, admin):
     user.save()
     _log(user, admin, VerificationLog.Action.DRIVER_VERIFY)
     _account_notice(user, 'Driver verified',
-                    'Your driver details have been verified. Add a vehicle to start offering rides.')
+                    'Your driver details have been verified. Add a vehicle to start offering rides.',
+                    'driver_verified')
 
 
 @transaction.atomic
@@ -205,7 +207,8 @@ def reject_driver(user, admin, reason):
     user.save()
     _log(user, admin, VerificationLog.Action.DRIVER_REJECT, reason)
     _account_notice(user, 'Driver details rejected',
-                    f'Your driver details were rejected: {reason}. Please update and submit again.')
+                    f'Your driver details were rejected: {reason}. Please update and submit again.',
+                    'driver_rejected', reason=reason)
 
 
 @transaction.atomic
@@ -230,8 +233,7 @@ def ban_user(user, admin, reason):
     for booking in user.bookings.filter(status__in=Booking.ACTIVE_STATUSES):
         booking_services.cancel_by_passenger(booking, 'The passenger is no longer available.')
     _log(user, admin, VerificationLog.Action.BAN, reason)
-    _email_after_saving(
-        user, 'Account banned', f'Your RideShare account has been banned: {reason}')
+    _email_after_saving(user, 'account_banned', reason=reason)
 
 
 @transaction.atomic
@@ -258,9 +260,5 @@ def create_account(user, admin):
         user.status, user.submitted_at = User.Status.PENDING, timezone.now()
     user.save()
     _log(user, admin, VerificationLog.Action.CREATE)
-    _email_after_saving(
-        user, 'Your RideShare account is ready',
-        f'Hi {user.first_name},\n\nOur team created a RideShare account for {user.email}.\n'
-        'Open the app, tap "Forgot password?" on the login page and enter this email to choose '
-        'your password.\n\nIf you did not ask for this, please ignore this email.')
+    _email_after_saving(user, 'account_created')
     return user

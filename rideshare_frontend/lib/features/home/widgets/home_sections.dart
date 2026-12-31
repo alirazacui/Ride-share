@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/osm_tiles.dart';
 import '../../safety/presentation/sos_button.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -286,13 +287,7 @@ class MapPreviewCard extends StatelessWidget {
                     ),
                   ),
                   children: [
-                    if (showTiles)
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName:
-                            'com.rideshare.rideshare_frontend',
-                      ),
+                    if (showTiles) const OsmTiles(),
                     MarkerLayer(
                       markers: [
                         for (final r in nearby)
@@ -580,10 +575,14 @@ class NoRidesCard extends StatelessWidget {
     super.key,
     required this.searching,
     required this.onOffer,
+    this.onEverywhere,
   });
 
   final bool searching;
   final VoidCallback onOffer;
+
+  /// Set when only rides near the user were looked at.
+  final VoidCallback? onEverywhere;
 
   @override
   Widget build(BuildContext context) {
@@ -603,7 +602,11 @@ class NoRidesCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            searching ? 'No rides match this search' : 'No upcoming rides yet',
+            searching
+                ? 'No rides match this search'
+                : onEverywhere != null
+                ? 'No rides near you yet'
+                : 'No upcoming rides yet',
             style: AppText.labelLg,
           ),
           const SizedBox(height: 6),
@@ -615,6 +618,11 @@ class NoRidesCard extends StatelessWidget {
             style: AppText.bodySm,
           ),
           const SizedBox(height: 16),
+          if (onEverywhere != null)
+            TextButton(
+              onPressed: onEverywhere,
+              child: const Text('Show rides in all of Pakistan'),
+            ),
           OutlinedButton.icon(
             onPressed: onOffer,
             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),

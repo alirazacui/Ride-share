@@ -1,4 +1,5 @@
-from datetime import timedelta
+import uuid
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.db import transaction
@@ -99,7 +100,7 @@ class MyTripSerializer(TripSerializer):
     pending_requests = serializers.IntegerField(source='pending_count', read_only=True)
 
     class Meta(TripSerializer.Meta):
-        fields = TripSerializer.Meta.fields + ('pending_requests',)
+        fields = TripSerializer.Meta.fields + ('pending_requests', 'series')
         read_only_fields = fields
 
 
@@ -110,9 +111,13 @@ class TripDetailSerializer(TripSerializer):
     pending_requests = serializers.SerializerMethodField()
     fare_rules = serializers.SerializerMethodField()
     my_booking = serializers.SerializerMethodField()
+    later_in_series = serializers.SerializerMethodField()
+    cancel_pause_hours = serializers.SerializerMethodField()
 
     class Meta(TripSerializer.Meta):
-        fields = TripSerializer.Meta.fields + ('pending_requests', 'fare_rules', 'my_booking')
+        fields = TripSerializer.Meta.fields + (
+            'pending_requests', 'fare_rules', 'my_booking', 'series', 'later_in_series',
+            'cancel_pause_hours')
         read_only_fields = fields
 
     def get_fare_rules(self, obj) -> dict:
@@ -129,6 +134,22 @@ class TripDetailSerializer(TripSerializer):
         booking = obj.bookings.filter(
             passenger=request.user, status__in=('REQUESTED', 'ACCEPTED')).first()
         return {'id': booking.id, 'status': booking.status} if booking else None
+
+    def _is_driver(self, obj):
+        request = self.context.get('request')
+        return bool(request and obj.driver_id == request.user.id)
+
+    def get_later_in_series(self, obj) -> int:
+        """For the driver: how many later days of this repeated ride are still planned."""
+        if not obj.series or not self._is_driver(obj):
+            return 0
+        return Trip.objects.filter(series=obj.series, status=Trip.Status.SCHEDULED,
+                                   departure_time__gt=obj.departure_time).count()
+
+    def get_cancel_pause_hours(self, obj) -> int:
+        """For the driver: the pause if they cancel now, so the app can warn first."""
+        from bookings import pauses  # local: bookings depends on rides
+        return pauses.driver_hours(obj) if self._is_driver(obj) else 0
 
     def get_pending_requests(self, obj) -> int | None:
         """Only the driver sees how many booking requests are waiting."""
@@ -221,12 +242,17 @@ class TripWriteSerializer(_RouteInputMixin, serializers.ModelSerializer):
     estimated_duration_minutes = serializers.IntegerField(
         required=False, min_value=1, write_only=True)
     fare_per_seat = serializers.IntegerField(required=False, min_value=0)
+    repeat_dates = serializers.ListField(
+        child=serializers.DateField(), required=False, write_only=True,
+        max_length=settings.RIDESHARE['MAX_REPEATS'],
+        help_text='Post the same ride on these days too, at the same time')
 
     class Meta:
         model = Trip
         fields = ('id', 'vehicle', 'departure_time', 'total_seats', 'gender_preference',
                   'fare_per_seat', 'is_negotiable', 'notes',
-                  'route_name', 'estimated_duration_minutes', 'stops', 'geometry')
+                  'route_name', 'estimated_duration_minutes', 'stops', 'geometry',
+                  'repeat_dates')
 
     def validate_departure_time(self, value):
         conf = settings.RIDESHARE
@@ -257,6 +283,14 @@ class TripWriteSerializer(_RouteInputMixin, serializers.ModelSerializer):
         if self.instance is None and 'stops' not in attrs:
             raise serializers.ValidationError({'stops': 'This field is required.'})
 
+        if self.instance is None:
+            from bookings import pauses  # local: bookings depends on rides
+            pauses.ensure_not_paused(user, 'offering_paused_until')
+            attrs['repeat_dates'] = self._departures(
+                attrs['departure_time'], attrs.get('repeat_dates', ()))
+        else:
+            attrs.pop('repeat_dates', None)
+
         # Women-only rides are offered by women, men-only rides by men.
         preference = attrs.get('gender_preference')
         if preference == Trip.GenderPreference.FEMALE_ONLY and user.gender != 'FEMALE':
@@ -266,6 +300,19 @@ class TripWriteSerializer(_RouteInputMixin, serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {'gender_preference': 'Only male drivers can offer men-only rides.'})
         return attrs
+
+    def _departures(self, first, dates):
+        """The same time of day on each of the other dates."""
+        local = timezone.localtime(first)
+        days = sorted(set(dates) - {local.date()})
+        if days and days[0] < local.date():
+            raise serializers.ValidationError(
+                {'repeat_dates': 'The other days must come after the first ride.'})
+        try:
+            return [self.validate_departure_time(
+                timezone.make_aware(datetime.combine(day, local.time()))) for day in days]
+        except serializers.ValidationError as error:
+            raise serializers.ValidationError({'repeat_dates': error.detail}) from error
 
     def _apply_route_and_fare(self, validated_data, trip=None):
         user = self.context['request'].user
@@ -298,8 +345,22 @@ class TripWriteSerializer(_RouteInputMixin, serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        others = validated_data.pop('repeat_dates')
+        # Every ride has its own route, because each can be edited or deleted alone.
+        route = {key: validated_data[key] for key in (
+            'stops', 'geometry', 'route_name', 'estimated_duration_minutes')
+            if key in validated_data}
         validated_data = self._apply_route_and_fare(validated_data)
-        return Trip.objects.create(driver=self.context['request'].user, **validated_data)
+        driver = self.context['request'].user
+        series = uuid.uuid4() if others else None
+        trip = Trip.objects.create(driver=driver, series=series, **validated_data)
+        for departure in others:
+            Trip.objects.create(driver=driver, series=series, **{
+                **validated_data, 'departure_time': departure,
+                'route': services.save_route(
+                    driver, route['stops'], route.get('geometry'), route.get('route_name', ''),
+                    route.get('estimated_duration_minutes'))})
+        return trip
 
     @transaction.atomic
     def update(self, instance, validated_data):
@@ -312,6 +373,8 @@ class TripWriteSerializer(_RouteInputMixin, serializers.ModelSerializer):
 
 class CancelTripSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
+    later_too = serializers.BooleanField(
+        default=False, help_text='Also cancel the later days of this repeated ride')
 
 
 class RideSearchSerializer(serializers.Serializer):
@@ -326,6 +389,11 @@ class RideSearchSerializer(serializers.Serializer):
     gender_preference = serializers.ChoiceField(
         choices=Trip.GenderPreference.choices, required=False)
     radius_km = serializers.FloatField(required=False, min_value=0.1, max_value=50)
+    near_lat = serializers.FloatField(required=False, min_value=-90, max_value=90,
+                                      help_text='Where the user is: only rides around it')
+    near_lng = serializers.FloatField(required=False, min_value=-180, max_value=180)
+    near_km = serializers.FloatField(required=False, min_value=1, max_value=500,
+                                     default=settings.RIDESHARE['NEARBY_KM'])
     q = serializers.CharField(required=False, help_text='Text search on stop/route names')
     from_q = serializers.CharField(required=False, help_text='Pickup area text, e.g. "Johar Town"')
     to_q = serializers.CharField(required=False, help_text='Drop-off area text, e.g. "Gulberg"')
@@ -333,7 +401,7 @@ class RideSearchSerializer(serializers.Serializer):
     negotiable = serializers.BooleanField(required=False, help_text='Only negotiable fares')
 
     def validate(self, attrs):
-        for prefix in ('from', 'to'):
+        for prefix in ('from', 'to', 'near'):
             if (f'{prefix}_lat' in attrs) != (f'{prefix}_lng' in attrs):
                 raise serializers.ValidationError(
                     f'Send both {prefix}_lat and {prefix}_lng together.')

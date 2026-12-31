@@ -14,6 +14,7 @@ import '../../assistant/presentation/assistant_screen.dart';
 import '../../assistant/presentation/support_screen.dart';
 import '../data/profile_repository.dart';
 import '../../auth/auth_controller.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../auth/data/app_user.dart';
 import '../../auth/presentation/change_password_screen.dart';
 import '../../auth/presentation/login_screen.dart';
@@ -88,7 +89,7 @@ class ProfileTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
     final user = auth.user;
-    if (user == null) return const SizedBox.shrink();
+    if (user == null) return const SafeArea(child: SkeletonList());
 
     Widget rating(String title, double value, int count, bool asDriver) =>
         LinkRow(

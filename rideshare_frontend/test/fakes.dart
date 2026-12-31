@@ -40,10 +40,16 @@ class FakeRidesRepository extends RidesRepository {
 
   final List<Ride> rides;
   final queries = <RideQuery>[];
+  final nears = <LatLng?>[];
+  bool offline = false;
 
   @override
-  Future<RidePage> browse(RideQuery query, {int page = 1}) async {
+  Future<RidePage> browse(RideQuery query, {int page = 1, LatLng? near}) async {
+    if (offline) {
+      throw ApiException(ApiException.offline, code: 'network_error');
+    }
     queries.add(query);
+    nears.add(near);
     var result = rides;
     if (query.womenOnly) result = result.where((r) => r.isWomenOnly).toList();
     return RidePage(rides: result, total: result.length, hasMore: false);
@@ -52,7 +58,7 @@ class FakeRidesRepository extends RidesRepository {
   RidesForUser forYou = const RidesForUser(personal: false, rides: []);
 
   @override
-  Future<RidesForUser> recommended() async => forYou;
+  Future<RidesForUser> recommended({LatLng? near}) async => forYou;
 
   @override
   Future<RideDetail> rideDetail(int id) async {
@@ -371,6 +377,16 @@ class FakeLiveRepository extends LiveRepository {
   @override
   Future<LiveRide> send(int tripId, Position p) async => _answer('send');
 
+  String? link;
+
+  @override
+  Future<String?> familyLink(int tripId) async => link;
+  @override
+  Future<String?> createFamilyLink(int tripId) async =>
+      link = 'http://test/ride/abc/';
+  @override
+  Future<void> stopFamilyLink(int tripId) async => link = null;
+
   @override
   Future<void> stopSharing(int tripId) async => calls.add('stop');
 }
@@ -392,6 +408,12 @@ class FixedLocation extends LocationService {
       speedAccuracy: 0,
     ),
   );
+}
+
+/// A phone in Multan.
+class InMultan extends LocationService {
+  @override
+  Future<LatLng?> area() async => const LatLng(30.2, 71.47);
 }
 
 /// A phone that cannot find its position.

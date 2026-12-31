@@ -6,7 +6,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/open_screen.dart';
 import '../../../core/widgets/appear_in.dart';
-import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/load_problem.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/route_drive.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../data/vehicle.dart';
@@ -118,13 +119,10 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
-            if (_error != null)
-              ErrorBanner(_error!, actionLabel: 'Retry', onAction: _load)
+            if (_error != null && vehicles == null)
+              LoadProblem(_error!, onRetry: _load)
             else if (vehicles == null)
-              const Padding(
-                padding: EdgeInsets.only(top: 120),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const SkeletonList(shrinkWrap: true)
             else if (vehicles.isEmpty)
               EmptyState(
                 title: 'No vehicle yet',

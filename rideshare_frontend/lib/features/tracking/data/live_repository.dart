@@ -37,6 +37,16 @@ class LiveRepository {
     ),
   );
 
+  /// The link for this user's family; null when there is none.
+  Future<String?> familyLink(int tripId) async =>
+      (await _api.get('/rides/live/$tripId/family-link/'))['url'] as String?;
+
+  Future<String?> createFamilyLink(int tripId) async =>
+      (await _api.post('/rides/live/$tripId/family-link/'))['url'] as String?;
+
+  Future<void> stopFamilyLink(int tripId) =>
+      _api.delete('/rides/live/$tripId/family-link/');
+
   Future<void> stopSharing(int tripId) =>
       _api.post('/rides/live/$tripId/stop-sharing/');
 }

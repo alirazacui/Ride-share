@@ -51,7 +51,7 @@ class RegistrationTests(APITestCase):
         self.assertIn('refresh', res.data)
 
     def test_mail_server_down_then_signing_up_again(self):
-        with patch.object(services, 'send_mail', side_effect=OSError('down')), \
+        with patch('notifications.mail.send_now', side_effect=OSError('down')), \
                 self.assertLogs('accounts.services', 'ERROR'):
             res = self.client.post('/api/v1/auth/register/', REGISTER)
         self.assertEqual((res.status_code, res.data['code']), (503, 'email_not_sent'))

@@ -1,0 +1,75 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>{{ data.name }}'s ride · RideShare</title>
+  <link rel="icon" href="{% static 'dashboard/logo_icon.png' %}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #10241f; background: #f3fbf8;
+           display: flex; flex-direction: column; min-height: 100vh }
+    header { background: #00513f; color: #fff; padding: 18px 20px }
+    h1 { font-size: 21px; line-height: 1.3; margin: 0 }
+    p { margin: 4px 0 0 }
+    #map { flex: 1; min-height: 320px }
+    [hidden] { display: none !important }
+    main { padding: 18px 20px 24px }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 0 }
+    dt { color: #4a5f58 } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere }
+  </style>
+</head>
+<body>
+  <header role="status"><h1 id="title"></h1><p id="line"></p></header>
+  <div id="map" aria-label="Map with the car's position" hidden></div>
+  <main id="facts" hidden>
+    <dl><dt>From</dt><dd id="from"></dd><dt>To</dt><dd id="to"></dd><dt>Leaves</dt><dd id="departure"></dd>
+      <dt>Driver</dt><dd id="driver"></dd><dt>Car</dt><dd id="car"></dd><dt>Number plate</dt><dd id="plate"></dd></dl>
+  </main>
+  {{ data|json_script:"first" }}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let map, marker, timer;
+    const ago = (s) => s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago';
+    const TITLES = { ARRIVED: ' has arrived', CANCELLED: "'s ride was cancelled", WAITING: ' is about to leave', TRAVELLING: ' is on the way' };
+    function show(d) {
+      $('title').textContent = d.name + TITLES[d.state];
+      $('facts').hidden = !d.active;
+      if (!d.active) {
+        clearInterval(timer);
+        $('map').hidden = true;
+        $('line').textContent = 'This link has ended.';
+        return;
+      }
+      for (const key of ['from', 'to', 'departure', 'driver', 'car', 'plate']) $(key).textContent = d[key];
+      const p = d.position, eta = d.eta_minutes;
+      $('line').textContent = !p ? 'The driver is not sharing a position yet. This page updates by itself.'
+        : (eta == null ? '' : 'About ' + Math.max(eta, 1) + ' min to ' + (d.state === 'WAITING' ? d.from : d.to) + '. ')
+          + 'Car seen ' + ago(p.seconds_ago) + '.';
+      if (!p || !window.L) return;
+      const at = [p.latitude, p.longitude];
+      $('map').hidden = false;
+      if (!map) {
+        map = L.map('map').setView(at, 15);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          { maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'origin' }).addTo(map);
+        marker = L.circleMarker(at, { radius: 11, color: '#fff', weight: 3, fillColor: '#00513f', fillOpacity: 1 }).addTo(map);
+      }
+      marker.setLatLng(at); map.panTo(at);
+    }
+    async function refresh() {
+      try {
+        const r = await fetch('data/');
+        if (r.ok) show(await r.json());
+        else if (r.status === 404) location.reload();
+      } catch (_) { /* no internet: try again soon */ }
+    }
+    timer = setInterval(refresh, 10000);
+    show(JSON.parse($('first').textContent));
+  </script>
+</body>
+</html>

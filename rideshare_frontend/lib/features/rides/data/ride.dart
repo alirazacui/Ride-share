@@ -135,6 +135,9 @@ class Ride {
     this.status = 'SCHEDULED',
     this.pendingRequests = 0,
     this.cancellationReason = '',
+    this.repeats = false,
+    this.laterInSeries = 0,
+    this.cancelPauseHours = 0,
   });
 
   final int id;
@@ -165,6 +168,13 @@ class Ride {
   /// Booking requests waiting for the driver (only on the driver's own rides).
   final int pendingRequests;
   final String cancellationReason;
+
+  /// One day of a repeated ride, and how many later days are still planned.
+  final bool repeats;
+  final int laterInSeries;
+
+  /// Cancelling now would stop the driver from offering rides this long.
+  final int cancelPauseHours;
 
   int get bookedSeats => totalSeats - availableSeats;
 
@@ -209,6 +219,9 @@ class Ride {
       status: json['status'] as String? ?? 'SCHEDULED',
       pendingRequests: json['pending_requests'] as int? ?? 0,
       cancellationReason: json['cancellation_reason'] as String? ?? '',
+      repeats: json['series'] != null,
+      laterInSeries: json['later_in_series'] as int? ?? 0,
+      cancelPauseHours: json['cancel_pause_hours'] as int? ?? 0,
     );
   }
 }

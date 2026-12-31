@@ -53,6 +53,17 @@ class _Rides extends FakeRidesRepository {
   }
 
   @override
+  Future<Ride> cancelRide(
+    int id,
+    String reason, {
+    bool laterToo = false,
+  }) async {
+    calls.add('cancel:$reason:$laterToo');
+    json = {...json, 'status': 'CANCELLED'};
+    return Ride.fromJson(json);
+  }
+
+  @override
   Future<Ride> updateRide(int id, Map<String, dynamic> changes) async {
     this.changes = changes;
     json = {...json, ...changes};
@@ -210,6 +221,32 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, 300));
     await settle(tester);
     expect(find.text('Open live map'), findsOneWidget);
+  });
+
+  testWidgets('cancelling warns about the pause and asks about later days', (
+    tester,
+  ) async {
+    final (rides, _) = await pump(tester, const ManageRideScreen(rideId: 1));
+    rides.json = {
+      ...rides.json,
+      'series': 'x',
+      'later_in_series': 2,
+      'cancel_pause_hours': 72,
+    };
+    await tester.scrollUntilVisible(
+      find.text('Cancel ride'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Cancel ride'));
+    await settle(tester);
+    await tester.tap(find.text('Cancel this and 2 later rides'));
+    await settle(tester);
+    expect(find.textContaining('72 hours'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Ill');
+    await tester.tap(find.widgetWithText(FilledButton, 'Cancel ride'));
+    await settle(tester);
+    expect(rides.calls, contains('cancel:Ill:true'));
   });
 
   testWidgets('a ride without bookings can be edited', (tester) async {

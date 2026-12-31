@@ -171,14 +171,14 @@ class UserSerializer(serializers.ModelSerializer):
             'passenger_rating', 'passenger_rating_count', 'driver_rating', 'driver_rating_count',
             # computed
             'missing_profile_fields', 'missing_driver_fields', 'can_book', 'can_offer_rides',
-            'date_joined',
+            'booking_paused_until', 'offering_paused_until', 'date_joined',
         )
         read_only_fields = (
             'id', 'email', 'cnic', 'is_email_verified',
             'status', 'rejection_reason', 'submitted_at', 'verified_at',
             'driver_status', 'driver_rejection_reason', 'driver_submitted_at', 'driver_verified_at',
             'passenger_rating', 'passenger_rating_count', 'driver_rating', 'driver_rating_count',
-            'date_joined',
+            'booking_paused_until', 'offering_paused_until', 'date_joined',
         )
 
     def get_missing_profile_fields(self, obj) -> list[str]:

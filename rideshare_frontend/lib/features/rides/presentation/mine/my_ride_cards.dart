@@ -169,6 +169,23 @@ class OfferedRideCard extends StatelessWidget {
                 : StatusPill.ride(ride.status),
           ),
           const SizedBox(height: 12),
+          if (ride.repeats) ...[
+            Row(
+              children: [
+                const Icon(
+                  Icons.event_repeat,
+                  size: 16,
+                  color: AppColors.secondary,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Repeated ride',
+                  style: AppText.labelMd.copyWith(color: AppColors.secondary),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           FromTo(from: ride.stops.first.name, to: ride.stops.last.name),
           const Divider(height: 28, color: AppColors.surfaceContainer),
           Row(

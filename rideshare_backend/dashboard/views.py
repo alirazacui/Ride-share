@@ -2,6 +2,8 @@
 RideShare admin panel (/panel/). Staff-only, server-rendered pages that use
 the same business rules (services) as the API and the Django admin.
 """
+import base64
+import smtplib
 from datetime import timedelta
 from functools import wraps
 
@@ -12,7 +14,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.paginator import Paginator
 from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.db.models.functions import TruncDate
-from django.http import JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -22,8 +24,11 @@ from rest_framework.exceptions import ValidationError
 
 from accounts import services as account_services
 from accounts.models import BlockedCNIC, User, VerificationLog
-from bookings import services as booking_services
+from bookings import pauses, services as booking_services
 from bookings.models import Booking, Payment, Review
+from notifications import emails as email_templates
+from notifications.mail import LOGO, send_now
+from notifications.models import EmailBrand, EmailTemplate
 from rides.models import FareSettings, Trip
 from rides import tracking
 from assistant import services as support_services
@@ -34,7 +39,9 @@ from safety.models import Dispute, SafetyAlert, SOSIncident
 from vehicles import services as vehicle_services
 from vehicles.models import Vehicle
 
-from .forms import AccountForm, BlacklistForm, FareSettingsForm
+from .forms import (
+    AccountForm, BlacklistForm, EmailBrandForm, EmailTemplateForm, FareSettingsForm,
+)
 
 PAGE_SIZE = 15
 
@@ -222,6 +229,9 @@ def user_detail(request, pk):
     ]
     return render(request, 'dashboard/user_detail.html', {
         'u': user,
+        'pauses': [(label, until) for label, until in (
+            ('Booking', user.booking_paused_until), ('Offering', user.offering_paused_until))
+            if until and until > timezone.now()],
         'documents': [d for d in documents if d[1] or d[2]],
         'vehicles': user.vehicles.all(),
         'logs': user.verification_logs.select_related('admin')[:20],
@@ -273,6 +283,9 @@ def user_action(request, pk, action):
     elif action == 'unban' and user.status == S.BANNED:
         account_services.unban_user(user, admin, reason)
         messages.success(request, f'{user.full_name} is unbanned.')
+    elif action == 'lift-pause':
+        pauses.lift(user)
+        messages.success(request, f'{user.full_name} can book and offer rides again.')
     else:
         messages.error(request, 'That action is not possible for this user right now.')
     return _back(request, reverse('dashboard:user', args=[pk]))
@@ -737,6 +750,81 @@ def fare_settings(request):
         messages.success(request, 'Fare settings saved. New fare estimates use them right away.')
         return redirect('dashboard:settings')
     return render(request, 'dashboard/settings.html', {'form': form, 'fare': instance})
+
+
+@staff_required
+def emails(request):
+    """The look of all emails, and a list of the templates."""
+    form = EmailBrandForm(request.POST or None, instance=EmailBrand.load())
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Email design saved. Every new email uses it.')
+        return redirect('dashboard:emails')
+    saved = {t.key: t for t in EmailTemplate.objects.all()}
+    return render(request, 'dashboard/emails.html', {'form': form, 'rows': [
+        {'key': key, 'default': default, 'saved': saved.get(key),
+         'subject': saved[key].subject if key in saved else default.subject}
+        for key, default in email_templates.DEFAULTS.items()]})
+
+
+def _email_default(key):
+    if key not in email_templates.DEFAULTS:
+        raise Http404
+    return email_templates.DEFAULTS[key]
+
+
+@staff_required
+def email_edit(request, key):
+    default = _email_default(key)
+    form = EmailTemplateForm(request.POST or None, instance=email_templates.current(key))
+    if request.method == 'POST' and form.is_valid():
+        form.instance.updated_by = request.user
+        form.save()
+        messages.success(request, f'"{default.name}" saved.')
+        return redirect('dashboard:email', key)
+    return render(request, 'dashboard/email_edit.html', {
+        'form': form, 'key': key, 'default': default, 'changed': form.instance.pk is not None})
+
+
+@staff_required
+@require_POST
+def email_preview(request, key):
+    """The email with example values, as it is being typed. Nothing is saved."""
+    default = _email_default(key)
+    template = email_templates.current(key)
+    for name in ('subject', 'heading', 'body'):
+        if name in request.POST:
+            setattr(template, name, request.POST[name])
+    brand = EmailBrand.load()
+    form = EmailBrandForm(request.POST, instance=EmailBrand.load())
+    if 'design' in request.POST and form.is_valid():
+        brand = form.save(commit=False)
+    html = email_templates.render(key, default.sample, template, brand)[2]
+    logo = base64.b64encode(LOGO.read_bytes()).decode()  # the preview frame loads no files
+    return HttpResponse(html.replace('cid:logo', f'data:image/png;base64,{logo}'))
+
+
+@staff_required
+@require_POST
+def email_reset(request, key):
+    default = _email_default(key)
+    EmailTemplate.objects.filter(key=key).delete()
+    messages.success(request, f'"{default.name}" is back to our default text.')
+    return redirect('dashboard:email', key)
+
+
+@staff_required
+@require_POST
+def email_test(request, key):
+    """Sends the saved email with example values to the admin who asks."""
+    default = _email_default(key)
+    subject, text, html = email_templates.render(key, default.sample)
+    try:
+        send_now(f'[Test] {subject}', text, [request.user.email], html)
+        messages.success(request, f'Test email sent to {request.user.email}.')
+    except (smtplib.SMTPException, OSError):
+        messages.error(request, 'The mail server did not accept the email. Please try again.')
+    return redirect('dashboard:email', key)
 
 
 @staff_required

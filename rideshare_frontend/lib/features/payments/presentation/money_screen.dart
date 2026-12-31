@@ -8,6 +8,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/appear_in.dart';
 import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/load_problem.dart';
 import '../../../core/widgets/route_drive.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../bookings/presentation/booking_screen.dart';
@@ -117,15 +118,9 @@ class _MoneyScreenState extends State<MoneyScreen> {
       body: s == null && _error == null
           ? const SkeletonList()
           : s == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: ErrorBanner(
-                  _error!,
-                  actionLabel: 'Retry',
-                  onAction: _load,
-                ),
-              ),
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.all(8),
+              child: LoadProblem(_error!, onRetry: _load),
             )
           : RefreshIndicator(
               onRefresh: _load,

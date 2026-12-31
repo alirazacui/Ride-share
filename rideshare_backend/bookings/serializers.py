@@ -5,7 +5,7 @@ from accounts.serializers import ContactUserSerializer, PublicUserSerializer
 from rides.models import RouteStop, Trip
 from vehicles.serializers import VehicleSummarySerializer
 
-from . import services
+from . import pauses, services
 from .models import Block, Booking, ChatMessage, FareOffer, Payment, PickupCode, Review
 
 # Contact details (phone) are shared only once the booking is accepted.
@@ -109,6 +109,7 @@ class BookingSerializer(serializers.ModelSerializer):
     can_chat = serializers.SerializerMethodField()
     can_report = serializers.SerializerMethodField()
     unread_messages = serializers.SerializerMethodField()
+    cancel_pause_hours = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -120,9 +121,13 @@ class BookingSerializer(serializers.ModelSerializer):
                   'status', 'payment_status', 'rejection_reason',
                   'cancellation_reason', 'cancelled_by',
                   'payment', 'can_rate', 'my_rating',
-                  'can_chat', 'unread_messages', 'can_report',
+                  'can_chat', 'unread_messages', 'can_report', 'cancel_pause_hours',
                   'picked_up_at', 'responded_at', 'created_at', 'updated_at')
         read_only_fields = fields
+
+    def get_cancel_pause_hours(self, obj) -> int:
+        """The passenger's pause if they cancel now, so the app can warn first."""
+        return pauses.passenger_hours(obj)
 
     @staticmethod
     def _place(name, lat, lng, km, stop):

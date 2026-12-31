@@ -184,6 +184,25 @@ if os.getenv('EMAIL_HOST'):
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'RideShare <no-reply@rideshare.local>')
 
 # ---------------------------------------------------------------------------
+# Redis: shared cache and the Celery queue. Leave REDIS_URL empty to run without.
+# ---------------------------------------------------------------------------
+REDIS_URL = '' if 'test' in sys.argv else os.getenv('REDIS_URL', '').rstrip('/')
+if REDIS_URL:
+    # Own database numbers, away from other projects on the same Redis.
+    CACHES = {'default': {'BACKEND': 'common.cache.ForgivingRedisCache',
+                          'LOCATION': f'{REDIS_URL}/9', 'KEY_PREFIX': 'rideshare'}}
+    CELERY_BROKER_URL = f'{REDIS_URL}/8'
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {'socket_connect_timeout': 2, 'max_retries': 1}
+CELERY_TASK_DEFAULT_QUEUE = 'rideshare'
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE_FILENAME = str(BASE_DIR / 'celerybeat-schedule')
+CELERY_BEAT_SCHEDULE = {
+    'due-jobs': {'task': 'notifications.tasks.due_jobs', 'schedule': 60},
+}
+
+# ---------------------------------------------------------------------------
 # Django REST Framework
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
@@ -257,12 +276,20 @@ RIDESHARE = {
     # Posting a ride
     'MIN_DEPARTURE_LEAD_MINUTES': 15,   # so passengers have time to find and book it
     'MAX_DEPARTURE_DAYS': 30,
+    'MAX_REPEATS': 14,                  # extra days for a repeated ride
 
     # Search & booking
     'SEARCH_RADIUS_KM': 3,        # how close a stop must be to the searched point
+    'NEARBY_KM': 100,             # rides shown around the user's position
     'BOOKING_REQUEST_TIMEOUT_MINUTES': 30,  # each side must reply within this time
     'BOOKING_MAX_OFF_ROUTE_KM': 0.5,        # pickup/drop-off must be this close to the route
     'VERIFICATION_SLA_HOURS': 24,
+
+    # Late cancellations of a confirmed booking: a pause, never money
+    'LATE_CANCEL_HOURS': 2,             # this close to departure counts as late
+    'CANCEL_GRACE_MINUTES': 10,         # free right after the booking was confirmed
+    'PASSENGER_PAUSE_HOURS': 24,        # no new bookings
+    'DRIVER_PAUSE_HOURS': 72,           # no new rides; people relied on the driver
 
     # Pickup code & ride start
     'START_WINDOW_MINUTES': 30,         # a ride can start this long before departure

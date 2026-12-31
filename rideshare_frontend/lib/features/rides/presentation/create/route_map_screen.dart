@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/osm_tiles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/utils/formatters.dart';
@@ -310,11 +311,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
               },
             ),
             children: [
-              if (RouteMapScreen.showTiles)
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.rideshare.rideshare_frontend',
-                ),
+              if (RouteMapScreen.showTiles) const OsmTiles(),
               if (line.length >= 2)
                 PolylineLayer(
                   polylines: [

@@ -1,0 +1,43 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Email templates{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <span class="eyebrow">Branding</span>
+  <h1 class="title">Email Templates</h1>
+  <div class="page-meta">Choose the look all emails share, then open an email to change its words.</div>
+</div></div>
+
+<div class="mail-layout">
+  <form class="card" method="post" data-mail-preview="{% url 'dashboard:email-preview' 'booking_confirmed' %}">{% csrf_token %}
+    <h2 style="margin-bottom:14px">Design</h2>
+    <div class="design-picks" role="radiogroup" aria-label="Design">
+      {% for radio in form.design %}
+        <label class="design-pick {{ radio.data.value|lower }}">{{ radio.tag }}<span class="swatch"><i></i><b></b><b></b></span>{{ radio.choice_label }}</label>
+      {% endfor %}
+    </div>
+    <div class="form-grid">
+      {% for f in form %}{% if f.name != 'design' %}
+        <div class="field"{% if f.name == 'footer' %} style="grid-column:1/-1"{% endif %}>
+          {{ f.label_tag }}{{ f }}
+          {% for e in f.errors %}<span class="error">{{ e }}</span>{% endfor %}
+        </div>
+      {% endif %}{% endfor %}
+    </div>
+    <button class="btn"><span class="material-symbols-outlined">save</span>Save design</button>
+  </form>
+  <section class="mail-preview" aria-label="Preview"><iframe title="Email preview" sandbox></iframe></section>
+</div>
+
+<h2 style="margin:28px 0 12px">Emails</h2>
+<div class="mail-list">
+  {% for row in rows %}
+    <a class="mail-row" href="{% url 'dashboard:email' row.key %}">
+      <span class="mail-icon {% if row.default.tone == 'danger' %}danger{% endif %}"><span class="material-symbols-outlined">{% if row.default.tone == 'danger' %}emergency{% else %}mail{% endif %}</span></span>
+      <span class="mail-text"><b>{{ row.default.name }}</b><span class="small muted">{{ row.default.when }}</span></span>
+      {% if row.saved and not row.saved.enabled %}<span class="pill grey">Off</span>
+      {% elif row.saved %}<span class="pill green">Changed</span>
+      {% else %}<span class="pill">Default</span>{% endif %}
+    </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../config/api_config.dart';
 import '../storage/token_storage.dart';
@@ -59,6 +60,16 @@ class ApiClient {
   }
 
   final Dio dio;
+
+  /// The last request got no answer (no internet, or the server is down).
+  final offline = ValueNotifier(false);
+
+  ApiException _failed(DioException error) {
+    final e = ApiException.fromDio(error);
+    offline.value = e.isNetworkError;
+    return e;
+  }
+
   final TokenStorage _tokens;
 
   /// Called when the session cannot be refreshed (user must log in again).
@@ -124,8 +135,9 @@ class ApiClient {
   Future<void> delete(String path) async {
     try {
       await dio.delete<dynamic>(path);
+      offline.value = false;
     } on DioException catch (e) {
-      throw ApiException.fromDio(e);
+      throw _failed(e);
     }
   }
 
@@ -134,9 +146,10 @@ class ApiClient {
   ) async {
     try {
       final response = await request();
+      offline.value = false;
       return response.data ?? const {};
     } on DioException catch (e) {
-      throw ApiException.fromDio(e);
+      throw _failed(e);
     }
   }
 }

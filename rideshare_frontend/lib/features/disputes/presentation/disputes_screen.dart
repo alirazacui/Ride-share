@@ -7,7 +7,8 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/open_screen.dart';
 import '../../../core/widgets/appear_in.dart';
-import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/load_problem.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/route_drive.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_pill.dart';
@@ -68,13 +69,10 @@ class _ListPageState<T> extends State<_ListPage<T>> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (_error != null)
-              ErrorBanner(_error!, actionLabel: 'Retry', onAction: _load)
+            if (_error != null && items == null)
+              LoadProblem(_error!, onRetry: _load, cardHeight: 96)
             else if (items == null)
-              const Padding(
-                padding: EdgeInsets.only(top: 120),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const SkeletonList(cardHeight: 96, shrinkWrap: true)
             else if (items.isEmpty)
               widget.empty
             else

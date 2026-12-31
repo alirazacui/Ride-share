@@ -13,6 +13,7 @@ import '../../../vehicles/data/vehicle.dart';
 import '../../../vehicles/data/vehicles_repository.dart';
 import '../../../vehicles/presentation/add_vehicle_screen.dart';
 import '../../data/rides_repository.dart';
+import 'repeat_field.dart';
 import 'route_map_screen.dart';
 
 /// Step 2 of "Create ride": vehicle, who can join, seats, departure,
@@ -41,6 +42,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
   int _seats = 1;
   DateTime? _date;
   TimeOfDay? _time;
+  Set<DateTime> _repeat = {};
   bool _negotiable = false;
   final _fare = TextEditingController();
   final _notes = TextEditingController();
@@ -210,7 +212,11 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
       lastDate: now.add(const Duration(days: RideDetailsScreen.maxDaysAhead)),
       helpText: 'Departure date',
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked == null) return;
+    setState(() {
+      _date = picked;
+      _repeat = _repeat.intersection(RepeatField.choices(picked).toSet());
+    });
   }
 
   Future<void> _pickTime() async {
@@ -257,6 +263,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
           farePerSeat: _fareValue!,
           isNegotiable: _negotiable,
           notes: _notes.text.trim(),
+          repeatDates: _repeat.toList()..sort(),
         ),
       );
       if (!mounted) return;
@@ -280,7 +287,11 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
           color: AppColors.secondary,
           size: 48,
         ),
-        title: const Text('Your ride is live!'),
+        title: Text(
+          _repeat.isEmpty
+              ? 'Your ride is live!'
+              : 'Your ${_repeat.length + 1} rides are live!',
+        ),
         content: Text(
           '${_stops.first.name} → ${_stops.last.name}\n'
           '${Formatters.dayTime(_departure!)} • ${Formatters.rupees(_fareValue!)} per seat\n\n'
@@ -588,6 +599,14 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
             tile(Icons.schedule, 'Time', _time?.format(context), _pickTime),
           ],
         ),
+        if (_date != null) ...[
+          const SizedBox(height: 8),
+          RepeatField(
+            first: _date!,
+            days: _repeat,
+            onChanged: _posting ? (_) {} : (d) => setState(() => _repeat = d),
+          ),
+        ],
         if (problem != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),

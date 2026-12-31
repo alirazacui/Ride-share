@@ -6,6 +6,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/error_banner.dart';
+import '../../../../core/widgets/load_problem.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/text_input_dialog.dart';
 import '../../../bookings/data/booking.dart';
@@ -233,10 +235,44 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
   }
 
   Future<void> _cancel() async {
+    await _load(); // the warning depends on the time left
+    final ride = _ride;
+    if (!mounted || ride == null) return;
+    var laterToo = false;
+    if (ride.laterInSeries > 0) {
+      final later = ride.laterInSeries;
+      final choice = await showDialog<bool>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('This ride repeats'),
+          children: [
+            SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel only this day', style: AppText.labelLg),
+            ),
+            SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                'Cancel this and $later later ride${later == 1 ? '' : 's'}',
+                style: AppText.labelLg,
+              ),
+            ),
+          ],
+        ),
+      );
+      if (choice == null || !mounted) return;
+      laterToo = choice;
+    }
+    final hours = ride.cancelPauseHours;
     final reason = await showTextInputDialog(
       context,
       title: 'Cancel this ride?',
-      message: _active.isEmpty
+      message: hours > 0
+          ? 'The ride leaves soon and passengers are counting on you. If you '
+                'cancel now, you cannot offer new rides for $hours hours.'
+          : _active.isEmpty && !laterToo
           ? null
           : 'Your passengers will be notified and their seats released.',
       hint: 'Reason, e.g. car trouble',
@@ -247,8 +283,8 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
     );
     if (reason == null || reason.isEmpty) return;
     await _run(
-      () => _rides.cancelRide(widget.rideId, reason),
-      'Ride cancelled.',
+      () => _rides.cancelRide(widget.rideId, reason, laterToo: laterToo),
+      laterToo ? 'Rides cancelled.' : 'Ride cancelled.',
     );
   }
 
@@ -304,18 +340,12 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
         ],
       ),
       body: ride == null
-          ? Center(
-              child: _loadError == null
-                  ? const CircularProgressIndicator()
-                  : Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: ErrorBanner(
-                        _loadError!,
-                        actionLabel: 'Retry',
-                        onAction: _load,
-                      ),
-                    ),
-            )
+          ? _loadError == null
+                ? const SkeletonList()
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(8),
+                    child: LoadProblem(_loadError!, onRetry: _load),
+                  )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(

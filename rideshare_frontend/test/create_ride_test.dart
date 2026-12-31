@@ -202,7 +202,17 @@ void main() {
     await tester.tap(find.text('OK'));
     await settle(tester);
 
+    // The same ride on more days.
+    await tester.tap(find.text('Repeat this ride'));
+    await settle(tester);
+    expect(find.text('4 rides, all at the same time'), findsOneWidget);
+
     // Driver changes the fare and allows negotiation.
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextField, 'Your fare per seat (you can change it)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.enterText(
       find.widgetWithText(TextField, 'Your fare per seat (you can change it)'),
       '80',
@@ -221,7 +231,7 @@ void main() {
 
     await tester.tap(find.text('Post ride'));
     await settle(tester);
-    expect(find.text('Your ride is live!'), findsOneWidget);
+    expect(find.text('Your 4 rides are live!'), findsOneWidget);
 
     final ride = rides.posted!;
     expect(ride.vehicleId, 7);
@@ -229,6 +239,8 @@ void main() {
     expect(ride.farePerSeat, 80);
     expect(ride.isNegotiable, isTrue);
     expect(ride.notes, 'No smoking');
+    expect(ride.repeatDates, hasLength(3));
+    expect(ride.toJson()['repeat_dates'], hasLength(3));
     expect(
       ride.departureTime.isAfter(
         DateTime.now().add(const Duration(minutes: 15)),

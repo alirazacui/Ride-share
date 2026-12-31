@@ -1,3 +1,4 @@
+import secrets
 from decimal import Decimal
 
 from django.conf import settings
@@ -144,6 +145,9 @@ class Trip(models.Model):
     is_negotiable = models.BooleanField(default=False)
     notes = models.TextField(blank=True)
 
+    # The same for all days of a repeated ride.
+    series = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
+
     cancellation_reason = models.TextField(blank=True)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
@@ -189,6 +193,32 @@ class LiveLocation(models.Model):
 
     def __str__(self):
         return f'{self.user} on trip #{self.trip_id}'
+
+
+def new_share_token():
+    return secrets.token_urlsafe(24)
+
+
+class TripShare(models.Model):
+    """A link for the family of one person on a ride (rides.sharing)."""
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name='shares')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='trip_shares')
+    token = models.CharField(max_length=43, unique=True, default=new_share_token, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('trip', 'user'), name='one_share_per_person'),
+        ]
+
+    def __str__(self):
+        return f'{self.user} on trip #{self.trip_id}'
+
+    @property
+    def url(self):
+        return f'{settings.SITE_URL}/ride/{self.token}/'
 
 
 class RideSearch(models.Model):

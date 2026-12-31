@@ -7,3 +7,6 @@ staticfiles/
 .env
 *.sqlite3
 *.log
+
+# Celery
+celerybeat-schedule*

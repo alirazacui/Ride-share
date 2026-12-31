@@ -1,0 +1,49 @@
+"""
+One way to send email for all apps. With a Celery worker running, the user does
+not wait for the mail server and a failed email is tried again. Without one the
+email is sent right away, so nothing stays in a queue that nobody reads.
+"""
+import logging
+from email.message import MIMEPart
+from pathlib import Path
+
+from django.conf import settings
+from django.core.cache import cache
+from django.core.mail import EmailMultiAlternatives
+from kombu.exceptions import OperationalError
+
+logger = logging.getLogger(__name__)
+
+LOGO = Path(__file__).parent / 'assets' / 'email_logo.png'
+
+
+def worker_alive():
+    return bool(settings.REDIS_URL and cache.get('worker-alive'))
+
+
+def send_now(subject, message, recipients, html=''):
+    email = EmailMultiAlternatives(subject, message, settings.DEFAULT_FROM_EMAIL,
+                                   list(recipients))
+    if html:
+        email.attach_alternative(html, 'text/html')
+        if 'cid:logo' in html:  # travels with the email, so it needs no public server
+            logo = MIMEPart()
+            logo.set_content(LOGO.read_bytes(), maintype='image', subtype='png',
+                             disposition='inline', filename='logo.png', cid='<logo>')
+            email.attach(logo)
+    return email.send()
+
+
+def deliver(subject, message, recipients, expires=None, html=''):
+    """
+    Queue the email or, without a worker, send it now (then mail errors are raised).
+    `expires`: seconds after which it is no longer worth sending.
+    """
+    if worker_alive():
+        from .tasks import send_email
+        try:
+            send_email.apply_async((subject, message, list(recipients), html), expires=expires)
+            return
+        except OperationalError:
+            logger.exception('Email queue is not reachable, sending directly')
+    send_now(subject, message, recipients, html)

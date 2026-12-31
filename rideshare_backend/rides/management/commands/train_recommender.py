@@ -27,6 +27,11 @@ def simulated_choices(people=500, seed=7):
     def near(point, km):
         return tuple(c + rng.gauss(0, km / 111) for c in point)
 
+    # Drivers have a style that some riders like, and some of them cancel often.
+    cancels = [rng.betavariate(1, 8) for _ in range(60)]
+    driven = [rng.randint(0, 30) for _ in range(60)]
+    reliable = [(sum(rng.random() > c for _ in range(n)) + 3) / (n + 3)
+                for n, c in zip(driven, cancels)]
     groups = []
     for person in range(people):
         home, work = rng.sample(places, 2)
@@ -47,9 +52,17 @@ def simulated_choices(people=500, seed=7):
                 'weekend': rng.random() < .12, 'per_km': 30 / commute + rng.uniform(3.5, 9),
                 'ac': rng.random() < .3 + ac_love / 80})
         liked = {rng.randrange(60)} if journeys else set()
-        taste = Taste(journeys, liked)
+        style = rng.randrange(4)
+        similar = {}
+        if journeys:  # seen only through other riders, so far from exact
+            similar = {d: rng.choice((0, 1 / 3, 2 / 3, 1) if d % 4 == style else (0, 0, 0, 1 / 3))
+                       for d in range(60) if d not in liked}
 
         for _ in range(4):
+            # Mostly at home when looking for a ride; the phone's position may be off or away.
+            start = home if rng.random() < .8 else rng.choice(places)
+            here = near(start, .5) if rng.random() < .7 else None
+            taste = Taste(journeys, liked, here, similar)
             now = datetime(2026, 1, 5) + timedelta(days=rng.randrange(28), hours=hour - 2)
             rows, wants = [], []
             for option in range(12):
@@ -69,16 +82,17 @@ def simulated_choices(people=500, seed=7):
                 ride = ride_facts(
                     path=[ends[0], bend, ends[1]], km=km, departure=leaves, rating=rating,
                     driver=driver, fare=fare, has_ac=has_ac, booked=booked, seats=seats,
-                    hours_left=(leaves - now).total_seconds() / 3600)
+                    hours_left=(leaves - now).total_seconds() / 3600, reliable=reliable[driver])
                 rows.append(features(taste, ride))
-                minutes_walk = 13 * (haversine_km(*home, *ends[0]) + haversine_km(*work, *ends[1]))
+                minutes_walk = 13 * (haversine_km(*start, *ends[0]) + haversine_km(*work, *ends[1]))
                 gap = abs(ride['hour'] - hour) % 24
                 wants.append(
                     -min(minutes_walk * walk, 260) * minute_price / 3
                     - min(min(gap, 24 - gap) * 60, 240) * minute_price * .35
                     - (leaves - now).days * 25 - fare * min(1, commute / km)  # pays for their part
                     + ac_love * has_ac + star_care * ((rating or 3.8) - 4)
-                    + 45 * (driver in liked)
+                    + 45 * (driver in liked) + 25 * (driver % 4 == style)
+                    - 120 * cancels[driver]
                     - 40 * math.log(-math.log(rng.random())))  # mood
             groups.append((person, rows, wants.index(max(wants))))
     return groups

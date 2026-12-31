@@ -2,6 +2,8 @@ from django import forms
 
 from accounts.models import BlockedCNIC, User
 from common.validators import cnic_validator
+from notifications import emails
+from notifications.models import EmailBrand, EmailTemplate
 from rides.models import FareSettings
 
 
@@ -55,3 +57,41 @@ class AccountForm(forms.ModelForm):
         if BlockedCNIC.objects.filter(cnic=cnic).exists():
             raise forms.ValidationError('This CNIC is blacklisted.')
         return cnic
+
+
+class EmailBrandForm(forms.ModelForm):
+    class Meta:
+        model = EmailBrand
+        fields = ('design', 'primary', 'accent', 'name', 'tagline', 'footer')
+        widgets = {'design': forms.RadioSelect,
+                   'primary': forms.TextInput(attrs={'type': 'color'}),
+                   'accent': forms.TextInput(attrs={'type': 'color'}),
+                   'footer': forms.Textarea(attrs={'rows': 3})}
+
+
+class EmailTemplateForm(forms.ModelForm):
+    class Meta:
+        model = EmailTemplate
+        fields = ('subject', 'heading', 'body', 'enabled')
+        widgets = {'body': forms.Textarea(attrs={'rows': 18, 'spellcheck': 'false'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.default = emails.DEFAULTS[self.instance.key]
+        if not self.default.can_disable:
+            del self.fields['enabled']
+
+    def clean(self):
+        data = super().clean()
+        texts = [data.get(name, '') for name in ('subject', 'heading', 'body')]
+        unknown = emails.unknown_values(self.instance.key, *texts)
+        if unknown:
+            raise forms.ValidationError(
+                'This email has no value called ' + ', '.join(f'{{{{ {n} }}}}' for n in unknown)
+                + '. Pick one from the list.')
+        missing = [n for n in self.default.needs if n not in emails.values_in(*texts)]
+        if missing:
+            raise forms.ValidationError(
+                'Please keep ' + ', '.join(f'{{{{ {n} }}}}' for n in missing)
+                + ' in the text: without it this email is of no use.')
+        return data

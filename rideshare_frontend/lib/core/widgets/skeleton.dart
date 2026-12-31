@@ -4,10 +4,16 @@ import '../theme/app_colors.dart';
 
 /// Card shapes with a soft light moving over them, while a list loads.
 class SkeletonList extends StatefulWidget {
-  const SkeletonList({super.key, this.cardHeight = 132, this.count = 5});
+  const SkeletonList({
+    super.key,
+    this.cardHeight = 132,
+    this.count = 5,
+    this.shrinkWrap = false,
+  });
 
   final double cardHeight;
   final int count;
+  final bool shrinkWrap;
 
   @override
   State<SkeletonList> createState() => _SkeletonListState();
@@ -60,6 +66,7 @@ class _SkeletonListState extends State<SkeletonList>
           child: child,
         ),
         child: ListView.separated(
+          shrinkWrap: widget.shrinkWrap,
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           itemCount: widget.count,

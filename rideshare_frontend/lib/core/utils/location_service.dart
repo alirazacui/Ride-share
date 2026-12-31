@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 
 /// Where the phone is. Every method returns null instead of failing, because
 /// an SOS must go out even when the position is unknown.
@@ -21,6 +22,30 @@ class LocationService {
       return await _allowed() ? await Geolocator.getLastKnownPosition() : null;
     } catch (_) {
       return null; // not available in a browser
+    }
+  }
+
+  /// Roughly where the phone is, to list the rides around it: a kilometre is
+  /// close enough, and the server need not know more.
+  Future<LatLng?> area() async {
+    try {
+      if (!await _allowed()) return null;
+      Position? p;
+      try {
+        p = await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        // not available in a browser
+      }
+      p ??= await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      double round(double v) => (v * 100).round() / 100;
+      return LatLng(round(p.latitude), round(p.longitude));
+    } catch (_) {
+      return null;
     }
   }
 

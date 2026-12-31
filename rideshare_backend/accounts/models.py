@@ -133,6 +133,10 @@ class User(AbstractUser):
         default=True, help_text='Use past rides and searches for "Rides for you"')
     fcm_token = models.TextField(blank=True)
 
+    # ---- Pause after a last-minute cancellation (bookings.pauses) ----
+    booking_paused_until = models.DateTimeField(null=True, blank=True)
+    offering_paused_until = models.DateTimeField(null=True, blank=True)
+
     @property
     def has_bank_details(self):
         return bool(self.account_number or self.account_qr)

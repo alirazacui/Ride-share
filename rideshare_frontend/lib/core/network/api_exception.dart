@@ -12,6 +12,9 @@ class ApiException implements Exception {
     this.fieldErrors = const {},
   });
 
+  static const offline =
+      'Cannot reach the server. Check your internet connection and try again.';
+
   final String message;
   final String? code;
   final int? statusCode;
@@ -25,10 +28,7 @@ class ApiException implements Exception {
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.connectionError:
-        return ApiException(
-          'Cannot reach the server. Check your internet connection and try again.',
-          code: 'network_error',
-        );
+        return ApiException(offline, code: 'network_error');
       default:
         break;
     }

@@ -81,3 +81,24 @@
   check();
   setInterval(check, 10000);
 })();
+
+/* Email templates: a preview that follows the typing, and buttons that add values. */
+document.querySelectorAll('form[data-mail-preview]').forEach((form) => {
+  const frame = document.querySelector('.mail-preview iframe');
+  let timer, last = 0;
+  const show = async () => {
+    const mine = ++last;
+    const res = await fetch(form.dataset.mailPreview, { method: 'POST', body: new FormData(form) });
+    const html = await res.text();
+    if (res.ok && mine === last) frame.srcdoc = html;
+  };
+  const later = () => { clearTimeout(timer); timer = setTimeout(show, 300); };
+  form.addEventListener('input', later);
+  form.querySelectorAll('[data-insert]').forEach((button) => button.addEventListener('click', () => {
+    const body = form.elements.body;
+    body.setRangeText(button.dataset.insert, body.selectionStart, body.selectionEnd, 'end');
+    body.focus();
+    later();
+  }));
+  show();
+});

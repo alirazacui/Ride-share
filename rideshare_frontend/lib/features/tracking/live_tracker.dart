@@ -18,6 +18,7 @@ class LiveTracker extends ChangeNotifier {
   static const interval = Duration(seconds: 5);
 
   final LiveRepository _repository;
+  LiveRepository get repository => _repository;
   final LocationService _location;
 
   int? _tripId;

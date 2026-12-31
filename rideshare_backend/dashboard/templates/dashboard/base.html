@@ -59,6 +59,8 @@
         <span class="material-symbols-outlined">shield_lock</span>CNIC Blacklist</a>
       <a href="{% url 'dashboard:reports' %}" class="{% if n == 'reports' %}active{% endif %}">
         <span class="material-symbols-outlined">monitoring</span>Analytics</a>
+      <a href="{% url 'dashboard:emails' %}" class="{% if n == 'emails' or n == 'email' %}active{% endif %}">
+        <span class="material-symbols-outlined">mail</span>Email Templates</a>
       <a href="{% url 'dashboard:settings' %}" class="{% if n == 'settings' %}active{% endif %}">
         <span class="material-symbols-outlined">settings</span>Fare &amp; Settings</a>
     </nav>

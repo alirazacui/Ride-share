@@ -5,7 +5,7 @@ import '../../../core/widgets/appear_in.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
-import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/load_problem.dart';
 import '../../../core/widgets/route_drive.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../bookings/data/booking.dart';
@@ -73,7 +73,7 @@ class _MyRidesTabState extends State<MyRidesTab> {
   Future<void> _load() async {
     final request = ++_request;
     setState(() {
-      _error = null;
+      if (_error != ApiException.offline) _error = null;
       _loadingMore = false;
     });
     try {
@@ -81,6 +81,7 @@ class _MyRidesTabState extends State<MyRidesTab> {
       if (!mounted || request != _request) return;
       setState(() {
         _items = items;
+        _error = null;
         _hasMore = hasMore;
         _page = 1;
       });
@@ -116,6 +117,7 @@ class _MyRidesTabState extends State<MyRidesTab> {
       _offered = offered ?? _offered;
       _past = past ?? _past;
       _items = null;
+      _error = null;
     });
     _load();
   }
@@ -194,10 +196,10 @@ class _MyRidesTabState extends State<MyRidesTab> {
 
   Widget _list() {
     final items = _items;
-    if (_error != null) {
+    if (_error != null && (items == null || _error != ApiException.offline)) {
       return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [ErrorBanner(_error!, actionLabel: 'Retry', onAction: _load)],
+        padding: const EdgeInsets.all(8),
+        children: [LoadProblem(_error!, onRetry: _load, cardHeight: 160)],
       );
     }
     if (items == null) return const SkeletonList(cardHeight: 160);

@@ -4,7 +4,9 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/network/api_client.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/load_problem.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/presentation/login_screen.dart';
@@ -135,6 +137,12 @@ class _RideShareAppState extends State<RideShareApp> {
       navigatorKey: _navigatorKey,
       theme: AppTheme.light,
       scrollBehavior: const _DragToScroll(),
+      builder: (context, child) {
+        final api = context.read<ApiClient?>();
+        return api == null
+            ? child!
+            : OfflineBar(offline: api.offline, child: child!);
+      },
       home: SplashScreen(onFinished: _afterSplash),
     );
   }

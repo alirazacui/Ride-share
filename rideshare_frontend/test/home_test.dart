@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:rideshare_frontend/core/network/api_client.dart';
 import 'package:rideshare_frontend/core/storage/token_storage.dart';
 import 'package:rideshare_frontend/core/theme/app_theme.dart';
+import 'package:rideshare_frontend/core/utils/location_service.dart';
 import 'package:rideshare_frontend/features/auth/auth_controller.dart';
 import 'package:rideshare_frontend/features/auth/data/app_user.dart';
 import 'package:rideshare_frontend/features/auth/data/auth_repository.dart';
@@ -35,6 +36,8 @@ Future<FakeRidesRepository> pumpHome(
   WidgetTester tester, {
   String status = 'INCOMPLETE',
   String gender = 'FEMALE',
+  LocationService? location,
+  FakeRidesRepository? repository,
 }) async {
   tester.view.physicalSize = const Size(1080, 7000); // tall: build every card
   tester.view.devicePixelRatio = 2.5;
@@ -51,12 +54,13 @@ Future<FakeRidesRepository> pumpHome(
     }),
   );
   await auth.login('x', 'y');
-  final rides = FakeRidesRepository();
+  final rides = repository ?? FakeRidesRepository();
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: auth),
         Provider<RidesRepository>.value(value: rides),
+        if (location != null) Provider<LocationService>.value(value: location),
         Provider<VehiclesRepository>.value(value: FakeVehiclesRepository()),
         Provider<BookingsRepository>.value(value: FakeBookingsRepository()),
         ChangeNotifierProvider(
@@ -95,6 +99,52 @@ void main() {
     await tester.tap(find.text('See all ${rides.rides.length} rides'));
     await settle(tester);
     expect(find.text('See all ${rides.rides.length} rides'), findsNothing);
+  });
+
+  testWidgets('lists rides around the phone, or all of Pakistan', (
+    tester,
+  ) async {
+    final rides = await pumpHome(
+      tester,
+      location: InMultan(),
+      repository: FakeRidesRepository([]),
+    );
+    expect(rides.nears.last?.latitude, 30.2);
+    expect(find.text('Rides near you'), findsOneWidget);
+    await tester.tap(find.text('Show rides in all of Pakistan'));
+    await settle(tester);
+    expect(rides.nears.last, isNull);
+    expect(find.text('Upcoming Shared Rides'), findsOneWidget);
+
+    // A route search does not depend on where the phone is.
+    await tester.tap(find.text('Near me'));
+    await settle(tester);
+    expect(rides.nears.last, isNotNull);
+    await tester.enterText(find.byType(TextField).at(0), 'Karachi');
+    await tester.tap(find.text('Explore Matching Carpools'));
+    await settle(tester);
+    expect(rides.nears.last, isNull);
+  });
+
+  testWidgets('without internet: skeleton, then the rides by themselves', (
+    tester,
+  ) async {
+    final rides = FakeRidesRepository()..offline = true;
+    await pumpHome(tester, repository: rides);
+    expect(find.byType(RideCardSkeleton), findsWidgets);
+    expect(find.byType(RideCard), findsNothing);
+    expect(find.byType(LoadErrorCard), findsNothing);
+
+    rides.offline = false;
+    await settle(tester, frames: 60);
+    expect(find.byType(RideCard), findsNWidgets(3));
+    expect(find.byType(RideCardSkeleton), findsNothing);
+
+    // Rides already on screen stay there.
+    rides.offline = true;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+    await settle(tester, frames: 40);
+    expect(find.byType(RideCard), findsNWidgets(3));
   });
 
   testWidgets('search and preference chips send the right query', (

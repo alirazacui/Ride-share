@@ -4,6 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from .mail import worker_alive
 from .models import Notification
 from .permissions import IsNotificationOwner
 from .serializers import NotificationSerializer
@@ -42,9 +43,10 @@ class NotificationViewSet(mixins.ListModelMixin,
                         'newest': serializers.IntegerField()}))
     @action(detail=False, methods=['get'], url_path='unread-count')
     def unread_count(self, request):
-        # The apps ask this regularly, which makes it a good moment for timed work.
-        from bookings.services import run_due_jobs  # local: bookings depends on this app
-        run_due_jobs()
+        # Without a worker, the apps asking regularly is a good moment for timed work.
+        if not worker_alive():
+            from bookings.services import run_due_jobs  # local: bookings depends on this app
+            run_due_jobs()
         newest = self.get_queryset().order_by('-id').values_list('id', flat=True).first()
         return Response({'unread': self.get_queryset().filter(is_read=False).count(),
                          'newest': newest or 0})

@@ -28,8 +28,12 @@ class AuthController extends ChangeNotifier {
     try {
       _set(AuthStatus.authenticated, await _repository.fetchProfile());
     } on ApiException catch (e) {
-      // Offline: keep the user out until we can confirm the session.
-      if (!e.isNetworkError) await _repository.logout();
+      if (e.isNetworkError) {
+        // Open the app anyway: Home loads the user when the internet is back.
+        _set(AuthStatus.authenticated, null);
+        return;
+      }
+      await _repository.logout();
       _set(AuthStatus.unauthenticated, null);
     }
   }

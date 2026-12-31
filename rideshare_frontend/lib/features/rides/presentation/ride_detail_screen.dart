@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/osm_tiles.dart';
 import '../../ratings/presentation/reviews_screen.dart';
 import '../../../core/geo/route_projector.dart';
 import '../../../core/network/api_exception.dart';
@@ -358,11 +359,7 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
         onTap: (_, point) => _onMapTap(point),
       ),
       children: [
-        if (RideDetailScreen.showTiles)
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'com.rideshare.rideshare_frontend',
-          ),
+        if (RideDetailScreen.showTiles) const OsmTiles(),
         PolylineLayer(
           polylines: [
             Polyline(

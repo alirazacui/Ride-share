@@ -214,7 +214,7 @@ class VehicleTypeSeatTests(APITestCase):
         self.assertEqual(add('BUS', 40, 'B-1').status_code, 201)
 
 
-class LiveTrackingTests(APITestCase):
+class LiveCase(APITestCase):
     def setUp(self):
         self.driver = make_user('driver@example.com', driver=True)
         self.driver_client = client_for(self.driver)
@@ -252,6 +252,8 @@ class LiveTrackingTests(APITestCase):
     def arrived(self, user):
         return Notification.objects.filter(user=user, title='Your driver is here').count()
 
+
+class LiveTrackingTests(LiveCase):
     def test_everyone_sees_only_who_they_should(self):
         sara = client_for(self.sara)
         self.send(client_for(self.omer), self.stops[1])
@@ -348,3 +350,178 @@ class LiveTrackingTests(APITestCase):
         self.leave_in(90)
         panel.force_login(admin)
         self.assertEqual(panel.get(url).json()['rides'], [])
+
+
+MULTAN = [{'name': 'Multan Cantt', 'latitude': '30.1900', 'longitude': '71.4500'},
+          {'name': 'Bahawalpur', 'latitude': '29.3950', 'longitude': '71.6830'}]
+
+
+class NearbyTests(APITestCase):
+    URL = '/api/v1/rides/browse/'
+
+    def setUp(self):
+        driver = make_user('driver@example.com', driver=True)
+        vehicle, client = make_vehicle(driver), client_for(driver)
+        client.post('/api/v1/rides/mine/', ride_payload(vehicle), format='json')
+        client.post('/api/v1/rides/mine/', ride_payload(vehicle, stops=MULTAN), format='json')
+        self.client_ = client_for(make_user('p@example.com'))
+
+    def names(self, url=URL, **params):
+        res = self.client_.get(url, params)
+        self.assertEqual(res.status_code, 200, res.data)
+        return [r['route']['stops'][0]['name'] for r in res.data['results']]
+
+    def test_only_rides_around_the_user(self):
+        for url in (self.URL, self.URL + 'recommended/'):
+            self.assertEqual(self.names(url, near_lat=30.2, near_lng=71.47), ['Multan Cantt'])
+            self.assertEqual(self.names(url, near_lat=31.5, near_lng=74.3), ['Thokar Niaz Baig'])
+            self.assertEqual(self.names(url, near_lat=24.86, near_lng=67.0), [])  # Karachi
+        self.assertEqual(len(self.names()), 2)
+
+    def test_cannot_get_on_at_the_last_stop(self):
+        self.assertEqual(self.names(near_lat=29.395, near_lng=71.683, near_km=50), [])
+
+    def test_pages_do_not_load_everything(self):
+        with self.assertNumQueries(4):
+            res = self.client_.get(self.URL, {'page_size': 1})
+        self.assertEqual((res.data['count'], len(res.data['results'])), (2, 1))
+        self.assertIsNotNone(res.data['next'])
+
+
+class RepeatedRideTests(APITestCase):
+    URL = '/api/v1/rides/mine/'
+
+    def setUp(self):
+        self.driver = make_user('driver@example.com', driver=True)
+        self.vehicle, self.client_ = make_vehicle(self.driver), client_for(self.driver)
+        self.first = timezone.localtime(timezone.now()).replace(
+            hour=8, minute=30, second=0, microsecond=0) + timedelta(days=2)
+
+    def post(self, *days):
+        return self.client_.post(self.URL, ride_payload(
+            self.vehicle, departure_time=self.first.isoformat(),
+            repeat_dates=[str((self.first + timedelta(days=d)).date()) for d in days]),
+            format='json')
+
+    def test_same_time_on_every_day(self):
+        res = self.post(1, 2, 5)
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(res.data['later_in_series'], 3)
+        trips = list(Trip.objects.order_by('departure_time'))
+        self.assertEqual([(t.departure_time - self.first).days for t in trips], [0, 1, 2, 5])
+        self.assertEqual({timezone.localtime(t.departure_time).hour for t in trips}, {8})
+        self.assertEqual(len({t.route_id for t in trips}), 4)
+        self.assertEqual({t.route.stops.count() for t in trips}, {len(STOPS)})
+
+    def test_suggested_only_once(self):
+        self.post(1, 2)
+        res = client_for(make_user('p@example.com')).get('/api/v1/rides/browse/recommended/')
+        self.assertEqual(len(res.data['results']), 1)
+
+    def test_wrong_days(self):
+        self.assertIn('repeat_dates', self.post(-1).data)
+        self.assertIn('repeat_dates', self.post(40).data)
+        self.assertEqual(Trip.objects.count(), 0)
+
+    def test_cancel_one_day_or_the_rest(self):
+        self.post(1, 2, 3)
+        trips = list(Trip.objects.order_by('departure_time'))
+        self.client_.post(f'{self.URL}{trips[0].id}/cancel/', {'reason': 'ill'})
+        self.assertEqual(Trip.objects.filter(status='CANCELLED').count(), 1)
+        self.client_.post(f'{self.URL}{trips[2].id}/cancel/', {'reason': 'x', 'later_too': True})
+        self.assertEqual(list(Trip.objects.order_by('departure_time').values_list(
+            'status', flat=True)), ['CANCELLED', 'SCHEDULED', 'CANCELLED', 'CANCELLED'])
+
+
+class FamilyLinkTests(LiveCase):
+    def test_follow_without_login(self):
+        sara, link = client_for(self.sara), self.url + 'family-link/'
+        self.assertIsNone(sara.get(link).data['url'])
+        url = sara.post(link).data['url']
+        self.assertEqual(sara.post(link).data['url'], url)  # the same link again
+        path = url[url.index('/ride/'):]
+        self.send(self.driver_client, self.stops[0])
+        seen = self.client.get(path + 'data/').json()
+        self.assertEqual((seen['name'], seen['state'], seen['to']),
+                         ('sara', 'WAITING', self.stops[2].name))
+        self.assertIsNotNone(seen['position'])
+        self.assertNotIn('omer', str(seen))
+        self.assertNotIn('0300', str(seen))  # no phone numbers
+        self.assertEqual(self.client.get(path).status_code, 200)
+
+        self.board(self.sara, self.a)
+        self.assertEqual(self.client.get(path + 'data/').json()['state'], 'TRAVELLING')
+        self.driver_client.post(f'/api/v1/rides/mine/{self.trip.id}/complete/')
+        self.assertEqual(self.client.get(path + 'data/').json(), {
+            'name': 'sara', 'active': False, 'position': None, 'state': 'ARRIVED'})
+
+    def test_switch_off_and_strangers(self):
+        link = self.url + 'family-link/'
+        url = self.driver_client.post(link).data['url']
+        path = url[url.index('/ride/'):]
+        self.assertEqual(self.client.get(path + 'data/').json()['name'], 'driver')
+        self.driver_client.delete(link)
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(client_for(make_user('x@example.com')).post(link).status_code, 404)
+
+
+class LateCancellationTests(LiveCase):
+    def confirmed_long_ago(self):
+        from bookings.models import Booking
+        Booking.objects.update(responded_at=timezone.now() - timedelta(hours=5))
+
+    def cancel(self, user, pk):
+        return client_for(user).post(f'/api/v1/bookings/{pk}/cancel/', {'reason': 'x'})
+
+    def test_passenger_pauses_only_when_late(self):
+        self.cancel(self.sara, self.a)  # confirmed a moment ago: free
+        self.sara.refresh_from_db()
+        self.assertIsNone(self.sara.booking_paused_until)
+
+        self.confirmed_long_ago()
+        client = client_for(self.omer)
+        self.assertEqual(client.get(f'/api/v1/bookings/{self.b}/').data['cancel_pause_hours'], 24)
+        self.cancel(self.omer, self.b)
+        self.omer.refresh_from_db()
+        res = client.post('/api/v1/bookings/', {
+            'trip': self.trip.id, 'from_stop': self.stops[1].id, 'to_stop': self.stops[3].id,
+            'male_seats': 1})
+        self.assertEqual((res.status_code, res.data['code']), (400, 'paused'))
+        self.assertTrue(Notification.objects.filter(
+            user=self.omer, title='Late cancellation').exists())
+
+    def test_free_when_early_or_when_the_driver_is_late(self):
+        for minutes in (180, -5):
+            self.confirmed_long_ago()
+            self.leave_in(minutes)
+            data = client_for(self.omer).get(f'/api/v1/bookings/{self.b}/').data
+            self.assertEqual(data['cancel_pause_hours'], 0, minutes)
+
+    def test_driver_pauses_longer_and_admin_lifts_it(self):
+        url = f'/api/v1/rides/mine/{self.trip.id}/'
+        self.assertEqual(self.driver_client.get(url).data['cancel_pause_hours'], 72)
+        self.assertEqual(self.driver_client.post(url + 'cancel/', {'reason': 'x'}).status_code, 200)
+        self.driver.refresh_from_db()
+        new = {'vehicle': self.trip.vehicle_id, 'departure_time': future(), 'total_seats': 3,
+               'stops': STOPS}
+        res = self.driver_client.post('/api/v1/rides/mine/', new, format='json')
+        self.assertEqual(res.status_code, 400, res.data)
+        self.assertIn('last-minute', str(res.data))
+
+        admin = make_user('admin@example.com')
+        admin.is_staff = True
+        admin.save()
+        self.client.force_login(admin)
+        page = f'/panel/users/{self.driver.id}/'
+        self.assertContains(self.client.get(page), 'Lift pause')
+        self.client.post(page + 'lift-pause/')
+        self.driver.refresh_from_db()
+        res = client_for(self.driver).post('/api/v1/rides/mine/', new, format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+
+    def test_driver_who_never_came_is_paused(self):
+        from rides.services import close_missed_trips
+        self.leave_in(-60 * 4)
+        close_missed_trips()
+        self.driver.refresh_from_db()
+        self.assertIsNotNone(self.driver.offering_paused_until)

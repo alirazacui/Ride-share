@@ -3,7 +3,8 @@
 
 What a user booked and searched before is turned into a small `Taste`. Every open
 ride becomes a row of numbers (FEATURES), and the trained weights turn that row
-into a score. Train with `manage.py train_recommender`; the weights and the test
+into a score. Besides the user's own history it looks at where they are now, what
+people with the same drivers do, and how often a driver cancels. Train with `manage.py train_recommender`; the weights and the test
 results are kept in ml/ride_ranker.json.
 """
 import json
@@ -13,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.models import User
@@ -38,13 +39,16 @@ FEATURES = (
     'comfort',        # AC, if the user usually takes AC
     'filling_up',     # others book this ride too
     'soon',
+    'near_now',       # passes close to where the user is at this moment
+    'similar_riders', # people who chose the same drivers also ride with this one
+    'reliable',       # how rarely the driver cancels
 )
 MAX_CANDIDATES = 200
 DAYS_AHEAD = 7
 REACH_KM = 25  # rides farther from every known place are in another city
 
 # Used if the file is missing: the same idea, with weights chosen by hand.
-FALLBACK = dict(zip(FEATURES, (1, 1, 2, 1, .3, .8, 1, .8, .4, .3, .4)))
+FALLBACK = dict(zip(FEATURES, (1, 1, 2, 1, .3, .8, 1, .8, .4, .3, .4, 1, .6, 1)))
 
 
 @lru_cache(maxsize=1)
@@ -61,10 +65,13 @@ def model():
 class Taste:
     """
     What we know about one user. `journeys`: dicts with weight, from, to (points or
-    None), hour, weekend, per_km, ac (None when unknown).
+    None), hour, weekend, per_km, ac (None when unknown). `here`: position now, never
+    stored. `similar`: driver id -> 0..1, how popular with people like this user.
     """
 
-    def __init__(self, journeys=(), liked_drivers=()):
+    def __init__(self, journeys=(), liked_drivers=(), here=None, similar=None):
+        self.here = here
+        self.similar = similar or {}
         self.journeys = list(journeys)
         self.liked_drivers = set(liked_drivers)
         prices = [(j['per_km'], j['weight']) for j in self.journeys if j.get('per_km')]
@@ -84,11 +91,12 @@ class Taste:
                    default=0.0)
 
 
-def ride_facts(*, path, km, departure, rating, driver, fare, has_ac, booked, seats, hours_left):
+def ride_facts(*, path, km, departure, rating, driver, fare, has_ac, booked, seats, hours_left,
+               reliable=1.0):
     return {'path': path, 'km': km, 'hour': departure.hour + departure.minute / 60,
             'weekend': departure.weekday() >= 5, 'rating': rating, 'driver': driver,
             'per_km': fare / max(km, 1), 'ac': has_ac, 'full': booked / max(seats, 1),
-            'hours_left': hours_left}
+            'hours_left': hours_left, 'reliable': reliable}
 
 
 def _closeness(km):
@@ -131,6 +139,9 @@ def features(taste, ride):
         taste.average(lambda j: None if j.get('ac') is None else float(j['ac'] and ride['ac'])),
         ride['full'],
         math.exp(-ride['hours_left'] / 24),
+        math.exp(-project_on_path(*taste.here, ride['path'])[0] / 5) if taste.here else 0.0,
+        taste.similar.get(ride['driver'], 0.0),
+        ride['reliable'],
     ]
 
 
@@ -142,7 +153,7 @@ def _age_weight(when, now):
     return 0.5 ** (max((now - when).days, 0) / 30)
 
 
-def taste_of(user, before=None):
+def taste_of(user, before=None, here=None):
     now = before or timezone.now()
     journeys, liked = [], set()
     bookings = (user.bookings.filter(created_at__lt=now)
@@ -169,14 +180,41 @@ def taste_of(user, before=None):
             'to': _point(s.to_latitude, s.to_longitude),
             'hour': at.hour + at.minute / 60, 'weekend': at.weekday() >= 5,
             'per_km': None, 'ac': None})
-    return Taste(journeys, liked)
+    return Taste(journeys, liked, here, similar_drivers(user, now))
+
+
+def similar_drivers(user, now):
+    """
+    Collaborative filtering: riders who finished a ride with one of my drivers, and
+    which other drivers they finished rides with. 3 such riders or more count as 1.
+    """
+    from bookings.models import Booking  # local: bookings depends on rides
+
+    done = Booking.objects.filter(status='COMPLETED', created_at__lt=now)
+    mine = set(done.filter(passenger=user).values_list('trip__driver', flat=True))
+    if not mine:
+        return {}
+    alike = done.filter(trip__driver__in=mine).exclude(passenger=user).values('passenger')
+    others = (done.filter(passenger__in=alike).exclude(trip__driver__in=mine | {user.id})
+              .values('trip__driver').annotate(people=Count('passenger', distinct=True)))
+    return {row['trip__driver']: min(row['people'] / 3, 1.0) for row in others}
+
+
+def reliability(driver_ids, now):
+    """Share of rides not cancelled; three imaginary good rides keep one bad day small."""
+    rows = (Trip.objects.filter(driver__in=driver_ids, departure_time__lt=now)
+            .values('driver').annotate(
+                good=Count('id', filter=Q(status='COMPLETED'), distinct=True),
+                bad=Count('id', filter=Q(status='CANCELLED', bookings__cancelled_by__in=(
+                    'DRIVER', 'SYSTEM')), distinct=True)))
+    return {r['driver']: (r['good'] + 3) / (r['good'] + r['bad'] + 3) for r in rows}
 
 
 def _point(latitude, longitude):
     return None if latitude is None or longitude is None else (float(latitude), float(longitude))
 
 
-def trip_facts(trip, now=None):
+def trip_facts(trip, now=None, reliable=1.0):
     # The stops are enough here, and much quicker than thousands of road points.
     path = [(float(s.latitude), float(s.longitude)) for s in trip.route.stops.all()]
     return ride_facts(
@@ -185,7 +223,8 @@ def trip_facts(trip, now=None):
         rating=float(trip.driver.driver_rating) if trip.driver.driver_rating_count else None,
         driver=trip.driver_id, fare=trip.fare_per_seat, has_ac=trip.vehicle.has_ac,
         booked=trip.total_seats - trip.available_seats, seats=trip.total_seats,
-        hours_left=max((trip.departure_time - (now or timezone.now())).total_seconds(), 0) / 3600)
+        hours_left=max((trip.departure_time - (now or timezone.now())).total_seconds(), 0) / 3600,
+        reliable=reliable)
 
 
 REASONS = {
@@ -194,6 +233,8 @@ REASONS = {
     'near_dropoff': 'Goes where you usually go',
     'usual_hour': 'At your usual time',
     'known_driver': 'A driver you liked',
+    'near_now': 'Passes close to you',
+    'similar_riders': 'Popular with riders like you',
     'cheap': 'Cheaper than you usually pay',
     'driver_rating': 'Well-rated driver',
     'filling_up': 'Popular ride',
@@ -201,7 +242,7 @@ REASONS = {
 }
 # Never claim something that is only a little true.
 CLEAR = {'near_both': .55, 'near_pickup': .55, 'near_dropoff': .55, 'usual_hour': .6,
-         'known_driver': 1, 'cheap': .1, 'driver_rating': .7, 'filling_up': .5, 'soon': .85}
+         'known_driver': 1, 'near_now': .65, 'similar_riders': .6, 'cheap': .1, 'driver_rating': .7, 'filling_up': .5, 'soon': .85}
 
 
 def reasons(x):
@@ -218,25 +259,30 @@ def in_reach(taste, path):
     return not places or any(project_on_path(*p, path)[0] <= REACH_KM for p in places)
 
 
-def recommend(user, trips, limit=5):
+def recommend(user, trips, limit=5, here=None, near_km=CONF['NEARBY_KM']):
     """
     (personal, [(trip, match, reasons)]) from the rides this user may join.
-    Without history, or when the user switched it off, only the ride itself counts.
+    `here`: where the phone is now; only rides around it are looked at.
+    Without history, or when the user switched it off, only the ride and `here` count.
     """
-    taste = taste_of(user) if user.personal_recommendations else Taste()
+    taste = taste_of(user, here=here) if user.personal_recommendations else Taste(here=here)
     weights = [model()['weights'][name] for name in FEATURES]
     now = timezone.now()
+    if here:
+        trips = services.with_stop_near(trips, *here, near_km)
     open_trips = (trips.filter(available_seats__gte=1,
                                departure_time__lt=now + timedelta(days=DAYS_AHEAD))
                   .exclude(bookings__in=user.bookings.filter(
                       status__in=services.active_booking_statuses()))
                   .order_by('departure_time')[:MAX_CANDIDATES])
+    open_trips = list(open_trips)
+    reliable = reliability({trip.driver_id for trip in open_trips}, now)
     scored = []
     for trip in open_trips:
         match = services.match_trip(trip)
         if match:
-            facts = trip_facts(trip, now)
-            if not in_reach(taste, facts['path']):
+            facts = trip_facts(trip, now, reliable.get(trip.driver_id, 1.0))
+            if not here and not in_reach(taste, facts['path']):
                 continue
             x = features(taste, facts)
             scored.append([dot(weights, x), trip, match, reasons(x)])
@@ -246,6 +292,8 @@ def recommend(user, trips, limit=5):
         best = max(scored, key=lambda row: row[0] - .7 * (used.count(row[1].driver_id)
                                                           + used.count(row[1].route.name)))
         scored.remove(best)
+        if best[1].series:  # a repeated ride: its best day is enough
+            scored = [row for row in scored if row[1].series != best[1].series]
         used += [best[1].driver_id, best[1].route.name]
         picked.append(tuple(best[1:]))
     return bool(taste.journeys), picked
@@ -297,9 +345,10 @@ def real_choices(limit=3000):
         rides = [b.trip, *others]
         if len(rides) >= 3:
             taste = taste_of(b.passenger, before=at)
+            reliable = reliability({trip.driver_id for trip in rides}, at)
             rows = []
             for trip in rides:
-                facts = trip_facts(trip, at)
+                facts = trip_facts(trip, at, reliable.get(trip.driver_id, 1.0))
                 facts['full'] = 0  # how full it was then is not known
                 rows.append(features(taste, facts))
             groups.append((b.passenger_id, rows, 0))

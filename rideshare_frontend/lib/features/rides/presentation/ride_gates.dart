@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/utils/open_screen.dart';
 import '../../auth/auth_controller.dart';
 import '../../auth/data/app_user.dart';
 import '../../profile/presentation/profile_status_banner.dart';
@@ -14,7 +16,8 @@ import 'create/route_map_screen.dart';
 /// "Book" checkpoint: explains what is missing before a user can book
 /// (booking needs an admin-verified profile).
 Future<void> openBooking(BuildContext context, Ride ride) async {
-  final user = context.read<AuthController>().user!;
+  final user = context.read<AuthController>().user;
+  if (user == null) return showNote(context, ApiException.offline);
   if (user.canBook) return;
 
   final (title, message, action) = switch (user.status) {
@@ -50,7 +53,8 @@ Future<void> openBooking(BuildContext context, Ride ride) async {
 /// "Offer ride" checkpoint: needs verified CNIC + license + a verified vehicle.
 Future<void> openOfferRide(BuildContext context) async {
   final auth = context.read<AuthController>();
-  final user = auth.user!;
+  final user = auth.user;
+  if (user == null) return showNote(context, ApiException.offline);
   final vehicles = context.read<VehiclesRepository>();
 
   var vehicle = VehicleState.none;
