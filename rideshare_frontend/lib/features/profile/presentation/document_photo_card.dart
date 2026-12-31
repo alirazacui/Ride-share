@@ -3,6 +3,31 @@ import '../../../core/ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/photo_picker.dart';
 
+/// Asks: camera or gallery?
+Future<PhotoSource?> choosePhotoSource(BuildContext context) =>
+    showModalBottomSheet<PhotoSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(context, PhotoSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(context, PhotoSource.gallery),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
 /// A card-shaped frame for a document picture. Shows a dashed placeholder
 /// until a photo is chosen, then a preview. Tapping asks camera or gallery.
 class DocumentPhotoCard extends StatelessWidget {
@@ -30,28 +55,7 @@ class DocumentPhotoCard extends StatelessWidget {
   bool get hasPhoto => localPhoto != null || remoteUrl != null;
 
   Future<void> _chooseSource(BuildContext context) async {
-    final source = await showModalBottomSheet<PhotoSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
-              onTap: () => Navigator.pop(context, PhotoSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
-              onTap: () => Navigator.pop(context, PhotoSource.gallery),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
+    final source = await choosePhotoSource(context);
     if (source != null) onPick(source);
   }
 

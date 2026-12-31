@@ -287,6 +287,7 @@ class _ExploreTabState extends State<ExploreTab> {
                     _padded(
                       GreetingCard(
                         firstName: user?.firstName ?? '',
+                        onOpenProfile: widget.onOpenProfile,
                         activeRides: _upcomingCount,
                       ),
                     ),

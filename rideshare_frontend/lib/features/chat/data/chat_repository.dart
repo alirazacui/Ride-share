@@ -33,9 +33,11 @@ class ChatPage {
     required this.seenUpTo,
     required this.hasMore,
     required this.messages,
+    this.photoUrl,
   });
 
   final String other;
+  final String? photoUrl;
 
   /// False before the booking is accepted and a day after the ride.
   final bool canSend;
@@ -49,6 +51,7 @@ class ChatPage {
 
   factory ChatPage.fromJson(Map<String, dynamic> json) => ChatPage(
     other: json['other'] as String? ?? '',
+    photoUrl: json['photo'] as String?,
     canSend: json['can_send'] as bool? ?? false,
     seenUpTo: json['seen_up_to'] as int? ?? 0,
     hasMore: json['has_more'] as bool? ?? false,

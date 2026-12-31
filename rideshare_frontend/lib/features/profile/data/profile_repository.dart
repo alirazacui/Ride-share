@@ -36,7 +36,13 @@ class ProfileRepository {
     await _api.patch('/profile/', data: {'personal_recommendations': on}),
   );
 
-  /// Contact details; the photo only while the user may still change it.
+  Future<AppUser> savePhoto(PickedPhoto photo) async => AppUser.fromJson(
+    await _api.patch(
+      '/profile/',
+      data: FormData.fromMap({'profile_photo': photo.toMultipart()}),
+    ),
+  );
+
   Future<AppUser> updateContact({
     required String phone,
     required String address,

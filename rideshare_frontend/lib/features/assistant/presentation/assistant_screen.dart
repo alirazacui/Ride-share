@@ -16,6 +16,15 @@ import '../../saved/presentation/safe_places_screen.dart';
 import '../../saved/presentation/saved_routes_screen.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/route_sketch.dart';
+import '../../home/widgets/rides_for_you.dart';
+import '../../notifications/notifications_controller.dart';
+import '../../notifications/presentation/notifications_screen.dart';
+import '../../payments/presentation/money_screen.dart';
+import '../../disputes/presentation/disputes_screen.dart';
+import '../../rides/data/ride.dart';
+import '../../rides/presentation/mine/analytics_screen.dart';
+import '../../rides/presentation/ride_detail_screen.dart';
+import '../../vehicles/presentation/my_vehicles_screen.dart';
 import '../data/assistant_repository.dart';
 import '../ride_chat.dart';
 import 'support_screen.dart';
@@ -41,9 +50,31 @@ Future<void> openAssistant(BuildContext context) async {
       await const SavedRoutesScreen().open(context);
     case 'safe_places':
       await const SafePlacesScreen().open(context);
+    case 'spent':
+      await const MoneyScreen(asDriver: false).open(context);
+    case 'analytics':
+      await const AnalyticsScreen().open(context);
+    case 'vehicles':
+      await openScreen<void>(
+        context,
+        MyVehiclesScreen.routeName,
+        const MyVehiclesScreen(),
+      );
+    case 'notifications':
+      await openScreen<void>(
+        context,
+        NotificationsScreen.routeName,
+        const NotificationsScreen(),
+      );
+    case 'reports':
+      await openScreen<void>(
+        context,
+        DisputesScreen.routeName,
+        const DisputesScreen(),
+      );
     case 'rides':
       HomeScreen.showTab(context, 1);
-    case 'profile':
+    case 'reviews' || 'profile':
       HomeScreen.showTab(context, 2);
   }
 }
@@ -61,6 +92,9 @@ class _Entry {
   final AssistantAnswer? answer;
   final bool failed;
   bool? helped;
+
+  /// A button of this answer was used, so the others no longer fit.
+  bool used = false;
 
   /// A ride that only has to be checked and posted.
   final RideChat? ready;
@@ -170,6 +204,60 @@ class _AssistantScreenState extends State<AssistantScreen> {
     }
   }
 
+  Future<void> _perform(_Entry entry, AssistantAction action) async {
+    if (_waiting || entry.used) return;
+    if (action.sure case final question?) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(question),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('No'),
+            ),
+            FilledButton(
+              style: action.danger
+                  ? FilledButton.styleFrom(backgroundColor: AppColors.error)
+                  : null,
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Yes'),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    setState(() => _waiting = true);
+    try {
+      final String said;
+      if (action.method == 'LANGUAGE') {
+        await AppLanguage.choose(Locale(action.data['to'] as String));
+        said = action.done;
+      } else {
+        said = await _repo.perform(action);
+      }
+      if (!mounted) return;
+      setState(() {
+        entry.used = true;
+        _entries.add(_Entry.said(said));
+        _suggestions = const [];
+      });
+      // Other screens load again when this one has news.
+      context.read<NotificationsController?>()?.refresh().ignore();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _entries.add(_Entry.failed(e.message)));
+    } finally {
+      if (mounted) setState(() => _waiting = false);
+    }
+  }
+
+  void _openRide(Ride ride) => openScreen<void>(
+    context,
+    RideDetailScreen.routeName,
+    RideDetailScreen(ride: ride),
+  );
+
   void _feedback(_Entry entry, bool helped) {
     setState(() => entry.helped = helped);
     _repo.feedback(entry.answer!.id, helped: helped).ignore();
@@ -181,9 +269,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
       const TalkBubble(
         mine: false,
         child: Text(
-          'Salam! Ask me about rides, payments, your account or safety. You '
-          'can write in English, Urdu or Roman Urdu. I can also create a ride '
-          'for you.',
+          'Salam! Ask me anything about your rides, like: how many rides are '
+          'on my route? I can also do things for you, like create a ride or '
+          'write to your driver. English, Urdu and Roman Urdu all work.',
         ),
       ),
       for (final entry in _entries) _entry(entry),
@@ -268,12 +356,52 @@ class _AssistantScreenState extends State<AssistantScreen> {
       'team' => 'Write to our team',
       'saved_routes' => 'Open my routes',
       'safe_places' => 'Open safe places',
+      'spent' => 'Open my spending',
+      'analytics' => 'Open my statistics',
+      'vehicles' => 'Open my vehicles',
+      'notifications' => 'Open notifications',
+      'reports' => 'Open my reports',
+      'reviews' => 'Open my profile',
       _ => null,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TalkBubble(mine: false, child: Text(answer.text)),
+        if (answer.rides.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, ride) in answer.rides.indexed)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 12),
+                        child: RideTile(
+                          ride: ride,
+                          first: i == 0,
+                          onTap: () => _openRide(ride),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        for (final action in answer.actions)
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 4),
+            child: _ActionButton(
+              action,
+              onTap: entry.used || _waiting
+                  ? null
+                  : () => _perform(entry, action),
+            ),
+          ),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
@@ -310,6 +438,38 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Something the assistant can do now.
+class _ActionButton extends StatelessWidget {
+  const _ActionButton(this.action, {required this.onTap});
+
+  final AssistantAction action;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = action.danger ? AppColors.error : AppColors.primary;
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        foregroundColor: color,
+        backgroundColor: Colors.white,
+        side: BorderSide(
+          color: onTap == null ? AppColors.surfaceHigh : color,
+          width: 1.4,
+        ),
+        textStyle: AppText.labelLg,
+      ),
+      onPressed: onTap,
+      icon: Icon(
+        action.danger ? Icons.close_rounded : Icons.touch_app_outlined,
+        size: 20,
+      ),
+      label: Text(action.label),
     );
   }
 }

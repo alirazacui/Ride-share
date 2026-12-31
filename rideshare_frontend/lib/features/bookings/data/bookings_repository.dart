@@ -152,12 +152,26 @@ class BookingsRepository {
   );
 
   /// The passenger got off; the other passengers keep riding.
-  Future<Booking> reached(int id, {required bool asDriver}) async =>
+  /// Not [sure]: fails with `not_there_yet` when it looks too early.
+  Future<Booking> reached(
+    int id, {
+    required bool asDriver,
+    bool sure = false,
+  }) async => Booking.fromJson(
+    await _api.post(
+      asDriver ? '/bookings/requests/$id/reached/' : '/bookings/$id/reached/',
+      data: {'sure': sure},
+    ),
+    asDriver: asDriver,
+  );
+
+  /// Takes "arrived" back: tapped by mistake, or still in the car.
+  Future<Booking> undoReached(int id, {required bool asDriver}) async =>
       Booking.fromJson(
         await _api.post(
           asDriver
-              ? '/bookings/requests/$id/reached/'
-              : '/bookings/$id/reached/',
+              ? '/bookings/requests/$id/undo-reached/'
+              : '/bookings/$id/undo-reached/',
         ),
         asDriver: asDriver,
       );

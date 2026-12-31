@@ -232,6 +232,42 @@ void main() {
     expect(find.text('Pay now'), findsOneWidget);
   });
 
+  testWidgets('arriving far too early warns first and can be undone', (
+    tester,
+  ) async {
+    bookings
+      ..current = bookingJson(status: 'IN_PROGRESS', waitingFor: null)
+      ..tooEarly = true;
+    await pump(tester, const BookingScreen(bookingId: 1, asDriver: false));
+    Future<void> arrive() async {
+      await tap(tester, 'I have arrived');
+      await tester.tap(find.text('I have arrived').last);
+      await settle(tester, frames: 20);
+    }
+
+    await arrive();
+    expect(find.textContaining('6.2 km from Gulberg III'), findsOneWidget);
+    await tester.tap(find.text('No, keep riding'));
+    await settle(tester, frames: 20);
+    expect(bookings.calls, ['early']);
+    expect(find.text('Ride in progress'), findsOneWidget);
+    expect(find.text('Cash'), findsNothing);
+
+    // It is only a warning: a yes always works.
+    await arrive();
+    await tester.tap(find.text('Yes, end it here'));
+    await settle(tester, frames: 20);
+    expect(bookings.calls.last, 'reached');
+    Navigator.of(tester.element(find.text('Cash'))).pop();
+    await settle(tester, frames: 20);
+
+    await tap(tester, 'I am still in the car');
+    await settle(tester, frames: 20);
+    expect(bookings.calls.last, 'undo');
+    expect(find.text('Ride in progress'), findsOneWidget);
+    expect(find.text('I am still in the car'), findsNothing);
+  });
+
   testWidgets('driver says no, later yes, and sees the receipt', (
     tester,
   ) async {

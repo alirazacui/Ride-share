@@ -59,6 +59,28 @@ class AssistantTests(RideCase):
         self.assertEqual(self.s.post(url, {'helped': False}).status_code, 204)
         self.assertFalse(Question.objects.get(pk=res['id']).helped)
 
+    def test_every_spelling_gets_the_same_answer(self):
+        for text in ('Ride kesy creat krein', 'How to make a ride', 'ride create कैसे करें',
+                     'राइड कैसे बनाएं', 'ride bnane ka tariqa kia ha'):
+            self.assertEqual(self.ask(text)['topic'], 'offer_ride', text)
+        self.assertEqual(self.ask('lahor ki koi ride ha kl')['topic'], 'find_rides')
+        self.assertEqual(self.ask('how many rides from Multan to Lahore')['topic'], 'find_rides')
+        # The question is kept as it was written.
+        self.assertTrue(Question.objects.filter(text='Ride kesy creat krein').exists())
+
+    def test_admin_teaches_a_question(self):
+        asked = Question.objects.create(user=self.sara, text='zzqx wala masla')
+        url = f'/panel/assistant/{asked.id}/teach/'
+        self.assertContains(self.panel.get('/panel/support/'), 'zzqx wala masla')
+        self.assertEqual(Client().post(url, {'topic': 'fare'}).status_code, 302)
+        self.panel.post(url, {'topic': 'nonsense'})
+        asked.refresh_from_db()
+        self.assertEqual(asked.right_topic, '')
+        self.panel.post(url, {'topic': 'fare'})
+        asked.refresh_from_db()
+        self.assertEqual(asked.right_topic, 'fare')
+        self.assertNotContains(self.panel.get('/panel/support/'), 'zzqx wala masla')
+
     def test_support_conversation(self):
         first = self.s.post('/api/v1/support/', {'text': 'Please change my name'})
         self.s.post('/api/v1/support/', {'text': 'It is Sarah'})

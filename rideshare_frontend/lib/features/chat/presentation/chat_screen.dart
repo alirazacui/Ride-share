@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/person_avatar.dart';
 import '../data/chat_repository.dart';
 
 /// One-to-one chat between the driver and a passenger.
@@ -53,6 +54,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Timer? _timer;
   List<ChatMessage>? _messages;
   late String _name = widget.name;
+  String? _photo;
   int _seenUpTo = 0;
   bool _hasMore = false;
   bool _canSend = true;
@@ -120,6 +122,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           _messages = const [];
         }
         _name = page.other;
+        _photo = page.photoUrl;
         _canSend = page.canSend;
         _seenUpTo = page.seenUpTo;
         _add(page.messages);
@@ -191,6 +194,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       appBar: BrandBar(
         title: _name.isEmpty ? 'Chat' : _name,
         subtitle: widget.asDriver ? 'Your passenger' : 'Your driver',
+        actions: [PersonAvatar(name: _name, photoUrl: _photo)],
       ),
       body: SafeArea(
         child: Column(

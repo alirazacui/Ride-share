@@ -122,7 +122,11 @@ class Booking {
     this.unreadMessages = 0,
     this.canReport = false,
     this.cancelPauseHours = 0,
+    this.canUndoDrop = false,
   });
+
+  /// "Arrived" can still be taken back.
+  final bool canUndoDrop;
 
   final int id;
   final int tripId;
@@ -253,6 +257,7 @@ class Booking {
       unreadMessages: json['unread_messages'] as int? ?? 0,
       canReport: json['can_report'] as bool? ?? false,
       cancelPauseHours: json['cancel_pause_hours'] as int? ?? 0,
+      canUndoDrop: json['can_undo_drop'] as bool? ?? false,
     );
   }
 }

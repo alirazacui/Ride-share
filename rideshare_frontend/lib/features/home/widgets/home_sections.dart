@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/ui.dart';
 
 import '../../../core/widgets/osm_tiles.dart';
+import '../../../core/widgets/person_avatar.dart';
 import '../../safety/presentation/sos_button.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -25,10 +26,6 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = user?.profilePhoto;
-    final initial = (user?.firstName.isNotEmpty ?? false)
-        ? user!.firstName[0].toUpperCase()
-        : '?';
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
@@ -92,18 +89,10 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
                         onTap: onAvatarTap,
                         child: Padding(
                           padding: const EdgeInsets.all(4),
-                          child: CircleAvatar(
+                          child: PersonAvatar(
+                            name: user?.firstName ?? '',
+                            photoUrl: user?.profilePhoto,
                             radius: 17,
-                            backgroundColor: AppColors.primaryContainer,
-                            foregroundImage: photo == null
-                                ? null
-                                : NetworkImage(photo),
-                            child: Text(
-                              initial,
-                              style: AppText.labelLg.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
                           ),
                         ),
                       ),

@@ -28,6 +28,31 @@ class _Assistant extends AssistantRepository {
   Future<AssistantAnswer> ask(String text) async {
     if (offline) throw ApiException('No internet connection.');
     calls.add(text);
+    if (text == 'cancel') {
+      return const AssistantAnswer(
+        id: 7,
+        text: 'Your seat: A to B, tomorrow at 8:00 AM.',
+        suggestions: [],
+        actions: [
+          AssistantAction(
+            label: 'Cancel my seat: A to B',
+            method: 'POST',
+            path: '/bookings/3/cancel/',
+            done: 'Your seat is cancelled, and the driver knows it.',
+            sure: 'Cancel your seat tomorrow at 8:00 AM?',
+            danger: true,
+          ),
+        ],
+      );
+    }
+    if (text == 'route') {
+      return AssistantAnswer(
+        id: 8,
+        text: 'There are 2 rides tomorrow.',
+        suggestions: const [],
+        rides: fixtureRides().take(2).toList(),
+      );
+    }
     return text.startsWith('When')
         ? const AssistantAnswer(
             id: 5,
@@ -41,6 +66,12 @@ class _Assistant extends AssistantRepository {
             screen: 'team',
             suggestions: ['How do I cancel?'],
           );
+  }
+
+  @override
+  Future<String> perform(AssistantAction action) async {
+    calls.add('${action.path} ${action.data}');
+    return action.done;
   }
 
   @override
@@ -127,6 +158,43 @@ void main() {
     await settle(tester);
     expect(find.textContaining('Please change my name'), findsOneWidget);
     expect(assistant.team, hasLength(1));
+  });
+
+  Future<void> say(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField), text);
+    await tester.tap(find.byTooltip('Send'));
+    await settle(tester);
+  }
+
+  testWidgets('assistant: a button does nothing until it is confirmed', (
+    tester,
+  ) async {
+    final assistant = await pump(tester, const AssistantScreen());
+    await say(tester, 'cancel');
+    await tester.tap(find.text('Cancel my seat: A to B'));
+    await settle(tester);
+    await tester.tap(find.text('No'));
+    await settle(tester);
+    expect(assistant.calls, ['cancel']);
+
+    await tester.tap(find.text('Cancel my seat: A to B'));
+    await settle(tester);
+    await tester.tap(find.text('Yes'));
+    await settle(tester);
+    expect(assistant.calls.last, '/bookings/3/cancel/ {}');
+    expect(find.textContaining('Your seat is cancelled'), findsOneWidget);
+    // Used once, it cannot be sent again.
+    await tester.tap(find.text('Cancel my seat: A to B'));
+    await settle(tester);
+    expect(find.text('Yes'), findsNothing);
+    expect(assistant.calls, hasLength(2));
+  });
+
+  testWidgets('assistant: rides are shown as cards', (tester) async {
+    await pump(tester, const AssistantScreen());
+    await say(tester, 'route');
+    expect(find.text('There are 2 rides tomorrow.'), findsOneWidget);
+    expect(find.byType(RideTile), findsNWidgets(2));
   });
 
   testWidgets('rides for you show their reasons and open', (tester) async {

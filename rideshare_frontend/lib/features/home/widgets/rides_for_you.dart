@@ -50,7 +50,7 @@ class RidesForYou extends StatelessWidget {
                   index: i,
                   child: Padding(
                     padding: EdgeInsets.only(left: i == 0 ? 0 : 12),
-                    child: _Card(
+                    child: RideTile(
                       ride: item.ride,
                       reasons: item.reasons,
                       first: i == 0,
@@ -66,11 +66,13 @@ class RidesForYou extends StatelessWidget {
   );
 }
 
-class _Card extends StatelessWidget {
-  const _Card({
+/// A ride in short, for lists that scroll sideways.
+class RideTile extends StatelessWidget {
+  const RideTile({
+    super.key,
     required this.ride,
-    required this.reasons,
-    required this.first,
+    this.reasons = const [],
+    this.first = false,
     required this.onTap,
   });
 

@@ -1,4 +1,48 @@
+import 'package:flutter/services.dart';
+
 import '../../../core/network/api_client.dart';
+import '../../rides/data/ride.dart';
+
+/// A button under an answer. Nothing happens before the user taps it.
+class AssistantAction {
+  const AssistantAction({
+    required this.label,
+    required this.method,
+    required this.path,
+    required this.done,
+    this.data = const {},
+    this.sure,
+    this.show,
+    this.danger = false,
+  });
+
+  final String label;
+
+  /// POST, or LANGUAGE, which only the app itself can do.
+  final String method;
+  final String path;
+  final Map<String, dynamic> data;
+
+  /// Said afterwards. {0} is the field [show] of the reply.
+  final String done;
+  final String? show;
+
+  /// Asked once more before it is sent.
+  final String? sure;
+  final bool danger;
+
+  factory AssistantAction.fromJson(Map<String, dynamic> json) =>
+      AssistantAction(
+        label: json['label'] as String,
+        method: json['method'] as String,
+        path: json['path'] as String,
+        data: json['data'] as Map<String, dynamic>? ?? const {},
+        done: json['done'] as String,
+        sure: json['sure'] as String?,
+        show: json['show'] as String?,
+        danger: json['danger'] as bool? ?? false,
+      );
+}
 
 class AssistantAnswer {
   const AssistantAnswer({
@@ -7,7 +51,13 @@ class AssistantAnswer {
     required this.suggestions,
     this.screen,
     this.ride,
+    this.rides = const [],
+    this.actions = const [],
   });
+
+  /// Rides the answer is about, the best first.
+  final List<Ride> rides;
+  final List<AssistantAction> actions;
 
   /// What the user already said about a ride to create.
   final RideWish? ride;
@@ -25,6 +75,14 @@ class AssistantAnswer {
         text: json['text'] as String,
         screen: json['screen'] as String?,
         suggestions: List<String>.from(json['suggestions'] as List? ?? []),
+        rides: [
+          for (final r in json['rides'] as List? ?? const [])
+            Ride.fromJson(r as Map<String, dynamic>),
+        ],
+        actions: [
+          for (final a in json['actions'] as List? ?? const [])
+            AssistantAction.fromJson(a as Map<String, dynamic>),
+        ],
         ride: json['ride'] == null
             ? null
             : RideWish.fromJson(json['ride'] as Map<String, dynamic>),
@@ -81,6 +139,17 @@ class AssistantRepository {
   Future<AssistantAnswer> ask(String text) async => AssistantAnswer.fromJson(
     await _api.post('/assistant/ask/', data: {'text': text}),
   );
+
+  /// Does what a button says, with the same request as the app's own screens.
+  /// Returns what to tell the user.
+  Future<String> perform(AssistantAction action) async {
+    final reply = await _api.post(action.path, data: action.data);
+    final value = '${reply[action.show] ?? ''}';
+    if (action.show == 'url') {
+      await Clipboard.setData(ClipboardData(text: value));
+    }
+    return action.done.replaceAll('{0}', value);
+  }
 
   /// Reads places, time and seats from a sentence.
   Future<RideWish> rideDetails(String text) async => RideWish.fromJson(

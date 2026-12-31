@@ -50,7 +50,7 @@ ASKING = (r'(?<!\w)(?:hey|hi|hello|buddy|bhai|yaar|yar|dear|sir|look|listen|suno
           r'رہی|مل|سکتی|گی|والے|صرف|اور|بھی|پھر|آج)(?!\w)')
 # "How do I send a request to the driver" is not a journey.
 NOT_PLACES = re.compile(
-    r'^(?:the )?(?:drivers?|passengers?|someone|anyone|him|her|them|you|me|friend|app|ride|route|'
+    r'^(?:the )?(?:make|create|post|offer|book|cancel|change|share|use|pay|find|drivers?|passengers?|someone|anyone|him|her|them|you|me|friend|app|ride|route|'
     r'raste|raasta|rasta|راستے|راستہ|ڈرائیور|مسافر|زیادہ|کم|سب)\b', re.I)
 
 

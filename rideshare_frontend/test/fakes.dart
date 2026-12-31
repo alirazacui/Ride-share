@@ -206,6 +206,20 @@ class FakeBookingsRepository extends BookingsRepository {
     return Booking.fromJson(current, asDriver: asDriver);
   }
 
+  bool tooEarly = false;
+
+  @override
+  Future<Booking> undoReached(int id, {required bool asDriver}) async {
+    calls.add('undo');
+    current = {
+      ...current,
+      'status': 'IN_PROGRESS',
+      'can_undo_drop': false,
+      'payment': null,
+    };
+    return Booking.fromJson(current, asDriver: asDriver);
+  }
+
   bool rateFails = false;
   bool payFails = false;
 
@@ -219,11 +233,23 @@ class FakeBookingsRepository extends BookingsRepository {
   }
 
   @override
-  Future<Booking> reached(int id, {required bool asDriver}) async {
+  Future<Booking> reached(
+    int id, {
+    required bool asDriver,
+    bool sure = false,
+  }) async {
+    if (tooEarly && !sure) {
+      calls.add('early');
+      throw ApiException(
+        'The car is still 6.2 km from Gulberg III.',
+        code: 'not_there_yet',
+      );
+    }
     calls.add('reached');
     current = {
       ...current,
       'status': 'COMPLETED',
+      'can_undo_drop': true,
       'payment': {'id': 8, 'amount': 180, 'method': '', 'pay_to': null},
     };
     return _payment('PENDING', asDriver: asDriver);

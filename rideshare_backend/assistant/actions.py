@@ -25,7 +25,8 @@ from .ride_request import NUMBERS
 
 S, P, Party = Booking.Status, Booking.PaymentStatus, Booking.Party
 MOST = 4  # buttons for one answer
-HOW = re.compile(r"\b(how|kaise|kaisay|kese|tareeqa|tariqa|steps|what is|kya hai|kya hota|why|kyun)\b"
+# "How many" and "how much" ask for a number, not for the way to do something.
+HOW = re.compile(r"\b(how(?! many| much| long| far)|kaise|kaisay|kese|tareeqa|tariqa|steps|what is|kya hai|kya hota|why|kyun)\b"
                  r'|کیسے|طریقہ|کیوں|کیا ہے|کیا ہوتا', re.I)
 
 

@@ -128,8 +128,10 @@ class RidesRepository {
   Future<Ride> startRide(int id) async =>
       Ride.fromJson(await api.post('/rides/mine/$id/start/'));
 
-  Future<Ride> completeRide(int id) async =>
-      Ride.fromJson(await api.post('/rides/mine/$id/complete/'));
+  /// Not [sure]: fails with `not_there_yet` while people should be in the car.
+  Future<Ride> completeRide(int id, {bool sure = false}) async => Ride.fromJson(
+    await api.post('/rides/mine/$id/complete/', data: {'sure': sure}),
+  );
 
   /// [laterToo]: also the later days of a repeated ride.
   Future<Ride> cancelRide(

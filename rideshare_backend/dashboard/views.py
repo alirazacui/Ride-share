@@ -32,6 +32,7 @@ from notifications.models import EmailBrand, EmailTemplate
 from rides.models import FareSettings, Trip
 from rides import tracking
 from assistant import services as support_services
+from assistant.answers import CHIPS
 from assistant.models import Question, Ticket
 from safety import disputes as dispute_services
 from safety import services as safety_services
@@ -596,8 +597,26 @@ def support(request):
         'tabs': [(key, label, Ticket.objects.filter(status=key).count())
                  for key, label in options.items()],
         # Good examples to add to assistant/data/questions.txt.
-        'unknown': Question.objects.filter(Q(topic='') | Q(helped=False))[:15],
+        'unknown': Question.objects.filter(Q(topic='') | Q(helped=False), right_topic='')
+                                   .order_by('-id')[:15],
+        'taught': Question.objects.exclude(right_topic__in=('', Question.IGNORE)).count(),
+        'groups': sorted(CHIPS.items(), key=lambda c: c[1]),
     })
+
+
+@staff_required
+@require_POST
+def teach(request, pk):
+    """Puts a question that was not understood in the right group, for the next training."""
+    question = get_object_or_404(Question, pk=pk)
+    topic = request.POST.get('topic')
+    if topic in CHIPS or topic in ('off_topic', Question.IGNORE):
+        question.right_topic = topic
+        question.save(update_fields=['right_topic'])
+        messages.success(request, 'Saved. The assistant learns it at the next training.')
+    else:
+        messages.error(request, 'Choose a group first.')
+    return _back(request, reverse('dashboard:support'))
 
 
 @staff_required

@@ -5,12 +5,16 @@ from django.db import models
 class Question(models.Model):
     """What people really ask: shows the team what to add to data/questions.txt."""
 
+    IGNORE = 'ignore'
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name='assistant_questions')
     text = models.CharField(max_length=300)
     topic = models.CharField(max_length=20, blank=True)  # empty: not understood
     confidence = models.FloatField(default=0)
     helped = models.BooleanField(null=True, blank=True)
+    # Chosen by an admin: the right topic, or IGNORE. Used for the next training.
+    right_topic = models.CharField(max_length=20, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

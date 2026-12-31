@@ -34,7 +34,11 @@ CHIPS = {
     'my_vehicles': 'Is my car approved?', 'news': 'What is new?',
     'ride_control': 'Finish my ride', 'send_message': 'Send a message to my driver',
     'share_ride': 'Share my ride with my family', 'language': 'Change the app to Urdu',
-    'help': 'What can you do?',
+    'help': 'What can you do?', 'app_problem': 'The app is not working well',
+    'women': 'Is it safe for women?', 'travel_rules': 'Can I bring luggage?',
+    'late': 'The driver is late, what now?', 'change_booking': 'Can I change my booking?',
+    'privacy': 'Who can see my phone number?', 'repeat_ride': 'Post the same ride every day',
+    'about': 'What is RideShare?',
 }
 START = ('route_rides', 'find_rides', 'create_ride', 'next_ride', 'route_people', 'help')
 # What people often ask after an answer.
@@ -224,6 +228,44 @@ ANSWERS = {
         'your driver or passengers, show the pickup code, confirm a payment, give stars, start '
         'and finish a ride, share your ride with your family, and change the language.\n'
         'You always see it first and tap the button yourself.'),
+    'app_problem': _say(
+        'Please check three things on your phone: the internet is on, location (GPS) is on, and '
+        'RideShare is allowed to use your location and send notifications. Then close the app and '
+        'open it again. If it still does not work, write to our team and tell us what you see.',
+        'team'),
+    'women': _say(
+        'Yes. Choose "Women Only" on Explore to see rides only for women. Only women can offer '
+        'them, and no seats for men can be booked there. Every driver has a checked CNIC and '
+        'license. You can also share your ride with your family, and SOS is always in the app.',
+        FIND),
+    'travel_rules': _say(
+        'The driver decides about luggage, pets, smoking, music and stops, because it is their '
+        'car. Read the note of the ride first. Write your wish when you send the request, for '
+        'example "I have two bags". A child who needs a seat needs a booked seat too.', FIND),
+    'late': _say(
+        'Call or message the other person first: both are in the booking in My Rides. The live '
+        'map shows where the car is. If the driver does not come, you can cancel after the '
+        'departure time without a pause. If a ride is never started, it is closed. You '
+        'can report it in the booking with "Report a problem".', RIDES),
+    'change_booking': _say(
+        'A booking or a posted ride cannot be edited. Cancel it and make a new one with the right '
+        'place, time or seats. Do this early: cancelling a confirmed ride less than 2 hours '
+        'before departure pauses your account for some time. For a small change, message the '
+        'other person.', RIDES),
+    'privacy': _say(
+        'Your phone number is shown only to the driver or passenger of a confirmed booking. Your '
+        'CNIC is seen only by our team. Your live location is seen by the people of your ride and '
+        'our team, and by your family if you send them the link. Our team can read a chat when '
+        'it checks a report.', PROFILE),
+    'repeat_ride': _say(
+        'Tap Offer and create the ride once. At the time, choose the other days on which you '
+        'drive too, up to 14 more. Each day is its own ride, so you can cancel one day or all of '
+        'them.', OFFER),
+    'about': _say(
+        'RideShare is a carpooling app for Pakistan, made as a final year project. Drivers share '
+        'empty seats on a way they drive anyway, and passengers share the cost. It is not a taxi '
+        'service. The app is free: the fare goes directly to the driver, and we take no '
+        'commission.'),
     'off_topic': _say(
         'I only know about RideShare: rides, payments, your account and safety.'),
 }

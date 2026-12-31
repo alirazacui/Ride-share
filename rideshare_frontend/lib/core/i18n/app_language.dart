@@ -74,6 +74,8 @@ class Translator {
 
   static const _log = bool.fromEnvironment('LOG_MISSING_TEXTS');
   static final _slot = RegExp(r'\{\d\}');
+  static final _line = RegExp(r'\n+');
+  static final _sentence = RegExp(r'(?<=[.!?])(?<!Rs\.) +');
   static final _latin = RegExp('[A-Za-z]');
   static final _arabic = RegExp('[\u0600-\u06FF]');
 
@@ -101,6 +103,19 @@ class Translator {
     if (plain.isEmpty || depth > 4) return null;
     final exact = _exact[plain];
     if (exact != null) return text.replaceFirst(plain, exact);
+    // Sentence by sentence when all of them are known. Otherwise a name's place
+    // in one sentence could swallow the next one.
+    for (final between in [_line, _sentence]) {
+      final gaps = between.allMatches(plain).toList();
+      if (gaps.isEmpty) continue;
+      final done = [for (final p in plain.split(between)) _find(p, depth + 1)];
+      if (done.contains(null)) continue;
+      final out = StringBuffer(done[0]!);
+      for (final (i, gap) in gaps.indexed) {
+        out.write('${gap[0]}${done[i + 1]}');
+      }
+      return text.replaceFirst(plain, '$out');
+    }
     for (final t in _templates) {
       final values = t.match(plain);
       if (values == null) continue;
@@ -111,9 +126,9 @@ class Translator {
     }
     // Several texts in one: translate the parts that are known.
     for (final (between, joined) in [
-      (RegExp(r'\n+'), null),
+      (_line, null),
       (RegExp(r' [•·] '), null),
-      (RegExp(r'(?<=[.!?])(?<!Rs\.) +'), null),
+      (_sentence, null),
       (RegExp(' → '), ' ← '),
       (RegExp(', '), '، '),
     ]) {

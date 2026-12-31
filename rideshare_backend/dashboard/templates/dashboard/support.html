@@ -29,10 +29,25 @@
   </div>
   {% include 'dashboard/partials/pagination.html' %}
 </section>
-{% if unknown %}
+{% if unknown or taught %}
 <section class="card">
-  <h2>What the assistant did not understand</h2>
-  <p class="small muted">Add these to assistant/data/questions.txt and train it again.</p>
-  <ul>{% for q in unknown %}<li>{{ q.text }}</li>{% endfor %}</ul>
+  <h2>Teach the assistant</h2>
+  <p class="small muted">These questions were not understood. Choose what the person meant; the assistant learns it at the next training.{% if taught %} Taught so far: {{ taught }}.{% endif %}</p>
+  <div class="stack">
+  {% for q in unknown %}
+    <form method="post" action="{% url 'dashboard:teach' q.pk %}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">{% csrf_token %}
+      <b style="overflow-wrap:anywhere;flex:1 1 220px" dir="auto">{{ q.text }}</b>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <select name="topic" aria-label="Meaning of: {{ q.text }}" required style="max-width:260px">
+          <option value="">What did they mean?</option>
+          {% for key, label in groups %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+          <option value="off_topic">Nothing about RideShare</option>
+          <option value="ignore">Do not use this one</option>
+        </select>
+        <button class="btn">Save</button>
+      </span>
+    </form>
+  {% empty %}<div class="empty"><span class="material-symbols-outlined">school</span>Nothing to teach right now.</div>{% endfor %}
+  </div>
 </section>{% endif %}
 {% endblock %}

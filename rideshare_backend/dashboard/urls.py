@@ -35,6 +35,7 @@ urlpatterns = [
     path('disputes/<int:pk>/<slug:action>/', views.dispute_action, name='dispute-action'),
     path('support/', views.support, name='support'),
     path('support/<int:pk>/reply/', views.support_reply, name='support-reply'),
+    path('assistant/<int:pk>/teach/', views.teach, name='teach'),
     path('safety/', views.safety, name='safety'),
     path('safety/<int:pk>/close/', views.safety_close, name='safety-close'),
 

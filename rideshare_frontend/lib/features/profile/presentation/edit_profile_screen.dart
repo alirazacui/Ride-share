@@ -37,9 +37,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String? _error;
   Map<String, String> _fieldErrors = const {};
 
-  /// A checked photo stays; a missing one can be added at any time.
-  bool get _photoOpen => _user.canEditProfile || _user.profilePhoto == null;
-
   @override
   void dispose() {
     _phone.dispose();
@@ -103,12 +100,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 label: 'your photo',
                 icon: Icons.person_outline,
                 aspectRatio: 1,
-                enabled: _photoOpen && !_busy,
+                enabled: !_busy,
                 localPhoto: _photo,
                 remoteUrl: _user.profilePhoto,
                 onPick: _pick,
               ),
             ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Drivers and passengers recognise you by this photo. Our team '
+            'compares it with your CNIC.',
+            textAlign: TextAlign.center,
+            style: AppText.bodySm,
           ),
           const SizedBox(height: 20),
           if (_error != null) ...[

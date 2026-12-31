@@ -8,6 +8,8 @@ daily routes and share the petrol cost.
 | `rideshare_backend/` | Django + Django REST Framework API, admin panel (`/panel/`) |
 | `rideshare_frontend/` | Flutter app (Android, iOS, web) |
 
+How the chatbot works and how it was trained: [`rideshare_backend/assistant/README.md`](rideshare_backend/assistant/README.md)
+
 ---
 
 ## Run it on a new computer

@@ -5,6 +5,8 @@ Each line: idea = word word word (`*` = any ending).
 """
 import re
 
+from .spelling import sound
+
 IDEAS = """
 route = route routes way path road rout raste rasta raasta raaste rastay رستے رستہ راستے راستہ راستوں روٹ سڑک
 people = people persons person travellers travelers crowd* busy rush log logon logo musafir لوگ لوگوں رش
@@ -82,6 +84,15 @@ far = far kilometer kilometers km door کلومیٹر دور
 place = place places jagah جگہ
 card = card jazzcash easypaisa bank کارڈ بینک کیش ایزی جاز
 thanks = thanks thank shukria shukriya meherbani شکریہ مہربانی
+women = women woman ladies lady girl girls female khawateen aurat* larki* خواتین خاتون لڑکی لڑکیاں لڑکیوں عورت عورتوں
+baggage = luggage bag bags baggage suitcase saman saaman سامان بیگ
+allowed = allowed allow ijazat rule rules mana اجازت
+wait = wait waiting intezar intizar انتظار
+change = change edit badal* tabdeel تبدیل بدل بدلنا بدلنی
+broken = slow crash crashes hang bug error blank masla مسئلہ سست
+see = visible privacy data information maloomat معلومات ڈیٹا
+week = week weekly hafte haftay hafta ہفتے ہفتہ
+repeat = repeat repeats recurring schedule baar روزمرہ
 hello = hello hi hey salam assalam سلام ہیلو
 """
 
@@ -101,8 +112,21 @@ def _table():
 EXACT, STARTS = _table()
 
 
+def _by_sound():
+    """{sound: idea}, without sounds that could be two ideas."""
+    found = {}
+    for word, idea in EXACT.items():
+        if word.isascii() and len(word) > 3:
+            found.setdefault(sound(word), set()).add(idea)
+    return {code: ideas.pop() for code, ideas in found.items() if len(code) > 2 and len(ideas) == 1}
+
+
+SOUNDS = _by_sound()
+
+
 def idea_of(word):
-    return EXACT.get(word) or next((i for s, i in STARTS if word.startswith(s)), None)
+    return (EXACT.get(word) or next((i for s, i in STARTS if word.startswith(s)), None)
+            or (SOUNDS.get(sound(word)) if word.isascii() else None))
 
 
 def ideas(text):

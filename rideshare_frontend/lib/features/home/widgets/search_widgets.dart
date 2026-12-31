@@ -3,11 +3,19 @@ import '../../../core/ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
+import '../../profile/presentation/profile_photo_button.dart';
 import '../../rides/data/ride_query.dart';
 
 /// Gradient greeting card with a status strip at the bottom.
 class GreetingCard extends StatelessWidget {
-  const GreetingCard({super.key, required this.firstName, this.activeRides});
+  const GreetingCard({
+    super.key,
+    required this.firstName,
+    required this.onOpenProfile,
+    this.activeRides,
+  });
+
+  final VoidCallback onOpenProfile;
 
   final String firstName;
 
@@ -124,15 +132,14 @@ class GreetingCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.15),
+                        color: AppColors.accent,
                       ),
-                      child: const Icon(
-                        Icons.explore_outlined,
-                        color: AppColors.secondaryFixed,
+                      child: ProfilePhotoButton(
+                        radius: 28,
+                        onTap: onOpenProfile,
                       ),
                     ),
                   ],

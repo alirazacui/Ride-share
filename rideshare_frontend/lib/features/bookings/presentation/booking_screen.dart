@@ -5,6 +5,8 @@ import '../../../core/ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/widgets/brand_bar.dart';
+import '../../../core/widgets/person_avatar.dart';
+import 'early_warning.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -156,6 +158,8 @@ class _BookingScreenState extends State<BookingScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(done)));
+    } on ChangedMind {
+      // Nothing was sent.
     } on ApiException catch (e) {
       setState(() => _error = e.message);
       _load(); // the other side may have answered meanwhile
@@ -252,11 +256,21 @@ class _BookingScreenState extends State<BookingScreen> {
     );
     if (ok != true || !mounted) return;
     await _run(
-      () => _repo.reached(widget.bookingId, asDriver: false),
+      () => askIfEarly(
+        context,
+        (sure) => _repo.reached(widget.bookingId, asDriver: false, sure: sure),
+        question: 'Did you really get off here?',
+      ),
       'You have arrived.',
     );
     if (mounted) _askToPay();
   }
+
+  /// A wrong tap, or the driver said "dropped off" too early.
+  Future<void> _undoReached() => _run(
+    () => _repo.undoReached(widget.bookingId, asDriver: widget.asDriver),
+    'The ride goes on.',
+  );
 
   Future<void> _rate() async {
     final b = _booking!;
@@ -407,6 +421,13 @@ class _BookingScreenState extends State<BookingScreen> {
                       busy: _busy,
                       onPay: _pay,
                       onAnswer: _answerPayment,
+                    ),
+                  ],
+                  if (b.canUndoDrop) ...[
+                    const SizedBox(height: 12),
+                    UndoDropCard(
+                      asDriver: widget.asDriver,
+                      onUndo: _busy ? null : _undoReached,
                     ),
                   ],
                   if (RatingCard.shownFor(b)) ...[
@@ -747,16 +768,10 @@ class _PersonCard extends StatelessWidget {
       title: asDriver ? 'Passenger' : 'Driver',
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: AppColors.primaryContainer,
-            foregroundImage: person.photoUrl == null
-                ? null
-                : NetworkImage(person.photoUrl!),
-            child: Text(
-              person.fullName.isEmpty ? '?' : person.fullName[0].toUpperCase(),
-              style: AppText.labelLg.copyWith(color: Colors.white),
-            ),
+          PersonAvatar(
+            name: person.fullName,
+            photoUrl: person.photoUrl,
+            radius: 26,
           ),
           const SizedBox(width: 12),
           Expanded(

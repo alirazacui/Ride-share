@@ -5,6 +5,7 @@ from notifications.models import Notification
 from notifications.services import notify
 
 from . import actions, answers, brain, ride_request, slots
+from . import spelling
 from .models import Question, Ticket, TicketMessage
 
 
@@ -18,7 +19,8 @@ def _topic(user, text):
     found, key = slots.read(text), f'assistant-last:{user.pk}'
     journey = found['from'] or found['to']
     last = cache.get(key)
-    if slots.is_only_details(text) and journey and slots.RIDE.search(text):
+    asks_how = actions.HOW.search(text)
+    if slots.is_only_details(text) and journey and slots.RIDE.search(text) and not asks_how:
         # "Rides from Multan to Lahore tomorrow" starts again, whatever came before.
         if brain.understand(text)[0] != 'create_ride':
             cache.set(key, ('find_rides', found), REMEMBER)
@@ -31,7 +33,7 @@ def _topic(user, text):
         return topic, 1.0, [], merged
     topic, confidence, maybe = brain.understand(text)
     # "Seat chahiye Multan se Lahore": show the rides, not how booking works.
-    if journey and topic in ('', 'book_ride', 'fare') and not actions.HOW.search(text):
+    if journey and topic in ('', 'book_ride', 'fare') and not asks_how:
         if topic or found['from'] and found['to']:
             topic, maybe = 'find_rides', []
     if topic in FOLLOWED:
@@ -42,9 +44,12 @@ def _topic(user, text):
 
 
 def ask(user, text):
+    written, text = text, spelling.tidy(text)
     topic, confidence, maybe, found = _topic(user, text)
-    question = Question.objects.create(user=user, text=text, topic=topic,
+    question = Question.objects.create(user=user, text=written, topic=topic,
                                        confidence=round(confidence, 3))
+    if topic == 'send_message' and actions.said_to(written)[1]:
+        text = written  # the other person gets exactly what was written
     result = {'id': question.id, 'topic': topic,
               **answers.answer(user, topic, text, found, maybe)}
     if result['screen'] == answers.CREATE:

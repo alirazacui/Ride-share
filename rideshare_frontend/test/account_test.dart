@@ -77,6 +77,12 @@ class _Profile extends ProfileRepository {
   _Profile() : super(_api);
 
   @override
+  Future<AppUser> savePhoto(PickedPhoto photo) async => AppUser.fromJson({
+    ..._userJson(),
+    'profile_photo': 'http://x/${photo.name}',
+  });
+
+  @override
   Future<AppUser> updateContact({
     required String phone,
     required String address,
@@ -275,6 +281,16 @@ void main() {
     await tester.tap(find.text('Change password'));
     await settle(tester);
     expect(auth.calls.last, 'reset:New#Pass12');
+  });
+
+  testWidgets('profile: a tap on the picture adds a photo', (tester) async {
+    await pump(tester, const ProfileTab());
+    await tester.tap(find.bySemanticsLabel('Add your photo'));
+    await settle(tester);
+    await tester.tap(find.text('Choose from gallery'));
+    await settle(tester, frames: 20);
+    expect(find.text('Your photo is saved.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Change your photo'), findsOneWidget);
   });
 
   testWidgets('profile: edit the phone and change the password', (

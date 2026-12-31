@@ -3,6 +3,8 @@ import '../../../../core/ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/widgets/brand_bar.dart';
+import '../../../../core/widgets/person_avatar.dart';
+import '../../../bookings/presentation/early_warning.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
@@ -127,6 +129,8 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(done)));
+    } on ChangedMind {
+      // Nothing was sent.
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -176,7 +180,11 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
     );
     if (ok) {
       await _run(
-        () => _repo.reached(b.id, asDriver: true),
+        () => askIfEarly(
+          context,
+          (sure) => _repo.reached(b.id, asDriver: true, sure: sure),
+          question: 'Did $name really get off here?',
+        ),
         '$name has been dropped off.',
       );
     }
@@ -232,7 +240,16 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
       'Complete ride',
     );
     if (ok) {
-      await _run(() => _rides.completeRide(widget.rideId), 'Ride completed.');
+      await _run(
+        () => askIfEarly(
+          context,
+          (sure) => _rides.completeRide(widget.rideId, sure: sure),
+          question:
+              'Completing ends the ride for everyone and cannot be undone. Did '
+              'everyone get off?',
+        ),
+        'Ride completed.',
+      );
     }
   }
 
@@ -537,18 +554,10 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
               children: [
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: AppColors.primaryContainer,
-                      foregroundImage: b.other.photoUrl == null
-                          ? null
-                          : NetworkImage(b.other.photoUrl!),
-                      child: Text(
-                        b.other.fullName.isEmpty
-                            ? '?'
-                            : b.other.fullName[0].toUpperCase(),
-                        style: AppText.labelLg.copyWith(color: Colors.white),
-                      ),
+                    PersonAvatar(
+                      name: b.other.fullName,
+                      photoUrl: b.other.photoUrl,
+                      radius: 22,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -663,6 +672,18 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
                       ],
                     ),
                   ],
+                ],
+                if (b.canUndoDrop) ...[
+                  const SizedBox(height: 10),
+                  UndoDropCard(
+                    asDriver: true,
+                    onUndo: _busy
+                        ? null
+                        : () => _run(
+                            () => _repo.undoReached(b.id, asDriver: true),
+                            '${b.other.fullName} is on board again.',
+                          ),
+                  ),
                 ],
                 if (b.payment != null) ...[
                   const SizedBox(height: 10),

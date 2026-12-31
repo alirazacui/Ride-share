@@ -5,7 +5,8 @@ from collections import Counter, defaultdict
 
 from django.core.management.base import BaseCommand
 
-from assistant.brain import EXAM_FILE, MODEL_FILE, SURE, classifier, examples, train
+from assistant.brain import EXAMS, MODEL_FILE, SURE, classifier, examples, train
+from assistant.models import Question
 
 
 def _test(part):
@@ -23,6 +24,15 @@ class Command(BaseCommand):
 
     def handle(self, *args, folds, **options):
         data = examples()
+        exams = {text.lower() for file in EXAMS.values() for text, _ in examples(file)}
+        topics = {topic for _, topic in data}
+        known = {text.lower() for text, _ in data}
+        # Real questions that an admin put in the right group (panel, Support).
+        taught = [(text, topic) for text, topic in Question.objects.exclude(
+                      right_topic__in=('', Question.IGNORE)).values_list('text', 'right_topic')
+                  if topic in topics and text.lower() not in known | exams]
+        data += dict.fromkeys(taught)
+        self.stdout.write(f'{len(data) - len(known)} questions from the admin panel.')
         by_topic = defaultdict(list)
         for text, topic in data:
             by_topic[topic].append((text, topic))
@@ -63,14 +73,17 @@ class Command(BaseCommand):
             f'  right when it answers:            {results["right_when_answered"]:.1%}\n'
             f'Most common mistakes: {mistakes.most_common(8)}')
         # Written separately and never trained on, so nothing in it looks familiar by accident.
-        exam = [(text, topic, *(model.predict(text) or [('', 0)])[0])
-                for text, topic in examples(EXAM_FILE)]
-        passed = sum(topic == guess for _, topic, guess, _ in exam)
-        results['exam'] = f'{passed}/{len(exam)}'
-        self.stdout.write(f'Exam: {passed} of {len(exam)} new sentences understood.')
-        for text, topic, guess, chance in exam:
-            if topic != guess:
-                self.stdout.write(f'  {text!r}: {topic}, it said {guess} ({chance:.0%})')
+        for name, file in EXAMS.items():
+            exam = [(text, topic, *(model.predict(text) or [('', 0)])[0])
+                    for text, topic in examples(file)]
+            passed = sum(topic == guess for _, topic, guess, _ in exam)
+            answered = [topic == guess for _, topic, guess, chance in exam if chance >= SURE]
+            results[name] = (f'{passed}/{len(exam)} right, answers {len(answered)}, '
+                             f'{answered.count(False)} of them wrong')
+            self.stdout.write(f'{name}: {results[name]}')
+            for text, topic, guess, chance in exam:
+                if topic != guess:
+                    self.stdout.write(f'  {text!r}: {topic}, it said {guess} ({chance:.0%})')
         MODEL_FILE.write_text(json.dumps({'test_results': results, **model.to_json()},
                                          separators=(',', ':')))
         classifier.cache_clear()

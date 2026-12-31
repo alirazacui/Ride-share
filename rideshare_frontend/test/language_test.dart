@@ -31,6 +31,23 @@ void main() {
     );
   });
 
+  test('answers with several sentences', () {
+    expect(
+      t.translate(
+        'Tomorrow: 2 rides from Johar Town to Liberty. '
+        'The cheapest one is first.',
+      ),
+      'کل: \u2068Johar Town\u2069 سے \u2068Liberty\u2069 تک 2 رائیڈز ہیں۔ '
+      'سب سے سستی پہلے ہے۔',
+    );
+    expect(
+      t.translate(
+        '"Uni": no ride tomorrow.\nYou can start this ride today at 5 PM: X → Y.',
+      ),
+      isNot(contains('today')),
+    );
+  });
+
   test('unknown words, names and Urdu stay as they are', () {
     expect(t.translate('Kalma Chowk, Lahore'), 'Kalma Chowk, Lahore');
     expect(t.translate('Thokar → Liberty'), 'Thokar → Liberty');

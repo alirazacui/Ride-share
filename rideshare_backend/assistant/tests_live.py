@@ -59,7 +59,7 @@ class SlotTests(SimpleTestCase):
 
     def test_exam(self):
         """New sentences, never trained on: most are understood, hardly any wrongly."""
-        exam = brain.examples(brain.EXAM_FILE)
+        exam = brain.examples(brain.EXAMS['exam'])
         self.assertFalse({t for t, _ in exam} & {t for t, _ in brain.examples()})
         first = sum(brain.classifier().predict(t)[0][0] == topic for t, topic in exam)
         self.assertGreaterEqual(first / len(exam), .85)

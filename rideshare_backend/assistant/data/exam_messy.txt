@@ -1,0 +1,177 @@
+# The hard exam: how people really type, with short words, wrong spellings, mixed languages and
+# Hindi letters. Written BEFORE the training sentences of 31 December 2026 and never trained on.
+# Do not copy these to questions.txt, and do not change the training to fit them.
+
+[greeting]
+slam bhai
+heloo g
+नमस्ते
+[thanks]
+shukrya bhai jan
+thnx a lot
+बहुत शुक्रिया
+[next_ride]
+meri agli ride kb ha
+nxt ride when
+मेरी अगली राइड कब है
+[my_payment]
+mjy kitne pese dene hn
+koi payment baqi to nai
+kia mene driver ko pay krna ha
+[earnings]
+mene kitna kamaya ha
+total erning kitni hui
+is month ki kamai btao
+[spending]
+mera kitna khrcha hua ab tk
+how much i spnd this month
+rides pe kitne pesy lg gaye
+[verification]
+acount verify ni hua abi tk
+cnic aprove kb ho ga
+mera licence chek hua k nai
+[fare]
+kraya ksy bnta ha
+fare zyada q ha
+किराया कैसे तय होता है
+[create_ride]
+meri ride bna do kal subha ki
+crete a ride for me tmrw
+mere lye aik ride lga do
+[offer_ride]
+ride kesy bnaty hn
+apni gari pe swariyan ksy le jaon
+how 2 post ride
+ride create krne ka tariqa
+राइड कैसे बनाते हैं
+[book_ride]
+seet ksy book kron
+kisi k sath jana ho to kia krna prta ha
+how to bok a seat
+सीट कैसे बुक करें
+[cancel_booking]
+boking cancl krni ha
+ride cancle kr do
+mjy ni jana ab cancel krdo
+[saved_route]
+mera daily ka rasta save krna ha
+jb mere rout pe ride aye to btana
+save my rout home to uni
+[safe_place]
+ghr phnchne pe ami ko btana
+family ko khud pta chl jaye k mein phnch gya
+[negotiate]
+kiraya km ho skta ha
+driver ne zyada rate dia ha km krwana ha
+can i bargin
+[pickup_code]
+otp kahan se milega
+pikup code ni mil rha
+code expir ho gya
+[track]
+driver khan phncha
+gari kitni dor ha
+wheres my drivr
+[how_to_pay]
+jaz cash se pay ho jaega
+pese kesy deny hn driver ko
+can i pay with crd
+[sos]
+mjy dr lg rha ha driver se
+sos btn kesy use krte hn
+[report]
+driver ne bht btmezi ki
+complain krni ha driver ki
+passenger ne galat baat ki shikayt krni ha
+[lost_item]
+mera bag gari me reh gya
+fone bhool aya driver ki gari me
+[password]
+pasword bhol gya hn
+login ni ho rha pasword galat bta rha
+[profile]
+mera nmbr change krna ha
+profile pic ksy lgaon
+apna acount dlt krna ha
+[rating]
+driver ko star ksy dun
+reting dena bhool gya
+[human]
+kisi bnde se bat krni ha
+suport team ka nmbr do
+[help]
+tm kia kia kr skte ho
+kia kia pooch skta hn
+[off_topic]
+aj mosam kesa ha
+pizza order kr do
+match kon jeeta kal
+[find_rides]
+lahor ki koi ride ha kl
+islmabad jna ha prson sasti ride btao
+multn se bwp koi gari ja rhi
+लाहौर जाना है कल
+[route_rides]
+mere rout pe kitni rides hn
+dekho mere raste se koi gari ja rhi
+[route_people]
+abi kitne log ja rhe hn
+kitne bande trvel kr rhe is time
+[my_passengers]
+meri gari me kon kon beth rha
+kisi ne seat ki reqest bheji
+[my_rating]
+meri reting kitni ha
+mjy kitne star mile
+[my_stats]
+mene ab tk kitni rides ki hn
+total rids meri
+[my_vehicles]
+meri gari aprove hui
+mere pas kon kon si gariyan add hn
+[news]
+koi nayi notifcation ai
+kuch new hua kia
+[ride_control]
+ride strt kr do
+ride khtm kr do hm phnch gaye
+[send_message]
+driver ko bolo 5 mint late hn
+sb swariyon ko msg kr do
+[share_ride]
+abu ko meri ride ka lnk bhejo
+apni ride ghr walon k sath share krni ha
+[language]
+app urdu me kr do
+languge chnge krni ha
+[app_problem]
+gps on ni ho rha
+app bht slow chl rhi ha
+notifcation ni a rhi mjy
+map load ni hota
+[women]
+kia larkiyan akeli ja skti hn
+sirf ladies wali ride chahye
+lady driver mil jaegi
+[travel_rules]
+kia saman le ja skte hn
+bachon ko sath le jana ha allowed ha
+gari me cigrete pe skte hn
+[late]
+driver abi tk ni aya kia kron
+swari time pe ni ai kitna wait kron
+driver phone ni utha rha
+[change_booking]
+pick up point chnge krna ha
+mjy 1 seat or chahye usi booking me
+ride ka time bdal skte hn
+[privacy]
+mera nmbr kis kis ko nzr ata ha
+kia driver mera cnic dekh skta ha
+[repeat_ride]
+roz uni jata hn bar bar ride na bnani pre
+pore hafte ki ride aik sath lga skta hn
+[about]
+ye app kis ne bnai ha
+kia ye app free ha
+konse shehron me chlti ha

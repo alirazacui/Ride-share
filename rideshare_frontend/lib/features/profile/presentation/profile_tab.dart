@@ -31,6 +31,7 @@ import '../../saved/presentation/saved_routes_screen.dart';
 import '../../safety/presentation/emergency_contact_screen.dart';
 import '../../vehicles/presentation/my_vehicles_screen.dart';
 import 'edit_profile_screen.dart';
+import 'profile_photo_button.dart';
 import 'profile_status_banner.dart';
 
 /// Who you are, your money, your vehicles, safety and account settings.
@@ -355,7 +356,6 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = user.profilePhoto;
     final still = MediaQuery.disableAnimationsOf(context);
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -397,19 +397,7 @@ class _Header extends StatelessWidget {
                     child!,
                   ],
                 ),
-                child: CircleAvatar(
-                  radius: 34,
-                  backgroundColor: AppColors.primaryDeep,
-                  foregroundImage: photo == null ? null : NetworkImage(photo),
-                  child: Text(
-                    user.firstName.isEmpty
-                        ? '?'
-                        : user.firstName[0].toUpperCase(),
-                    style: AppText.headlineLgMobile.copyWith(
-                      color: AppColors.accent,
-                    ),
-                  ),
-                ),
+                child: const ProfilePhotoButton(),
               ),
               const SizedBox(width: 16),
               Expanded(
