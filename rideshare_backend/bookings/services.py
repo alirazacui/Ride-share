@@ -32,7 +32,9 @@ from notifications import emails
 from notifications.models import Notification
 from notifications.services import notify
 from rides.models import FareSettings, Trip
-from rides.services import START_WINDOW, ensure_can_start, proportional_fare, start_trip
+from rides.services import (
+    START_WINDOW, ensure_can_start, estimated_duration, proportional_fare, start_trip,
+)
 
 from . import pauses
 from .models import Block, Booking, ChatMessage, FareOffer, Payment, PaymentEvent, PickupCode, Review
@@ -369,34 +371,133 @@ def notify_driver_arrived(booking):
             'your pickup code ready.', booking, 'passenger')
 
 
-def _finish_booking(booking, title='Ride completed'):
+def _km_to_drop_off(booking):
+    """How far the car is from the drop-off now; None without a fresh, exact position."""
+    if booking.dropoff_latitude is None:
+        return None
+    car = booking.trip.live_locations.filter(
+        user=booking.trip.driver_id, updated_at__gte=timezone.now() - timedelta(minutes=2)).first()
+    if car is None or (car.accuracy_m or 0) > 200:
+        return None
+    return haversine_km(car.latitude, car.longitude,
+                        booking.dropoff_latitude, booking.dropoff_longitude)
+
+
+def drop_warning(booking):
+    """Why this looks too early to get off, or ''. The place counts more than the clock."""
+    km = _km_to_drop_off(booking)
+    if km is not None:
+        return (f'The car is still {km:.1f} km from {booking.dropoff_name or "the drop-off"}.'
+                if km > CONF['DROP_NEAR_KM'] else '')
+    if booking.picked_up_at is None:
+        return ''
+    planned = estimated_duration(max(
+        float((booking.dropoff_km or 0) - (booking.pickup_km or 0)), 0))
+    passed = int((timezone.now() - booking.picked_up_at).total_seconds() // 60)
+    if planned < 5 or passed >= planned / 2:
+        return ''
+    return (f'This ride takes about {planned} minutes, and only '
+            f'{passed} {"minute has" if passed == 1 else "minutes have"} passed.')
+
+
+def _on_board(trip):
+    return (trip.bookings.filter(status=Booking.Status.IN_PROGRESS)
+            .select_related('trip__driver', 'passenger'))
+
+
+def check_complete(trip):
+    """Completing ends the ride of everyone still in the car, so it is checked the same way."""
+    early = [(b.passenger.first_name, text) for b in _on_board(trip) if (text := drop_warning(b))]
+    if early:
+        names = ', '.join(name for name, _ in early)
+        raise _error(f'Still in the car: {names}. {early[0][1]}', 'not_there_yet')
+
+
+def tell_admin_if_far(booking):
+    km = _km_to_drop_off(booking)
+    if km is not None and km >= CONF['DROP_FAR_KM']:
+        from safety.watch import Kind, flag  # local: safety depends on this app
+        flag(Kind.EARLY_DROP, booking.trip.driver, booking.trip,
+             f'{booking.passenger.full_name} was dropped off {km:.1f} km before '
+             f'{booking.dropoff_name or "the drop-off"}')
+
+
+def _finish_booking(booking, title='Ride completed', by=Booking.Party.DRIVER):
     """The passenger is out of the car: payment opens, nobody sees them on the map."""
     booking.status = Booking.Status.COMPLETED
-    booking.save(update_fields=['status', 'updated_at'])
+    booking.dropped_off_at = timezone.now()
+    booking.dropped_off_by = by
+    booking.save(update_fields=['status', 'dropped_off_at', 'dropped_off_by', 'updated_at'])
     Payment.objects.create(booking=booking, amount=booking.total_fare,
                            waiting_since=timezone.now())
     booking.trip.live_locations.filter(user=booking.passenger).delete()
     _notify(booking.passenger, title,
             f'Tap to pay {booking.trip.driver.first_name} {_rs(booking.total_fare)} and rate '
-            'the ride.', booking, 'passenger')
+            'the ride.' + (' Still in the car? Open the booking and tell us.'
+                           if by == Booking.Party.DRIVER
+                           and booking.trip.status == Trip.Status.IN_PROGRESS else ''),
+            booking, 'passenger')
 
 
 @transaction.atomic
-def reached(booking, by_driver):
-    """One passenger gets off; the ride goes on for the others (UC-17, FR-16.5)."""
+def reached(booking, by_driver, sure=True):
+    """
+    One passenger gets off; the ride goes on for the others (UC-17, FR-16.5).
+    Not `sure`: refused with a reason when it looks too early, so the app can ask again.
+    """
     booking = (Booking.objects.select_for_update(of=('self',))
                .select_related('trip__driver', 'passenger').get(pk=booking.pk))
     if booking.status != Booking.Status.IN_PROGRESS:
         raise _error('This passenger is not on board.', 'not_on_board')
-    _finish_booking(booking, 'You have been dropped off' if by_driver else 'You have arrived')
+    if not sure and (warning := drop_warning(booking)):
+        raise _error(warning, 'not_there_yet')
+    if by_driver:
+        tell_admin_if_far(booking)
+    _finish_booking(booking, 'You have been dropped off' if by_driver else 'You have arrived',
+                    Booking.Party.DRIVER if by_driver else Booking.Party.PASSENGER)
     if not by_driver:
         _notify(booking.trip.driver, f'{booking.passenger.first_name} got off',
                 f'Collect {_rs(booking.total_fare)} in cash or show your QR.', booking, 'driver')
 
 
+def can_undo_drop(booking, by_driver):
+    """
+    A wrong tap can be taken back for some minutes, while the ride goes on and nobody has paid
+    or rated. The passenger also when the driver tapped: only they know they are still inside.
+    """
+    return (booking.status == Booking.Status.COMPLETED
+            and booking.trip.status == Trip.Status.IN_PROGRESS
+            and booking.payment_status == Booking.PaymentStatus.PENDING
+            and booking.dropped_off_at is not None
+            and timezone.now() - booking.dropped_off_at
+            < timedelta(minutes=CONF['DROP_UNDO_MINUTES'])
+            and (not by_driver or booking.dropped_off_by == Booking.Party.DRIVER)
+            and not booking.reviews.all())
+
+
+@transaction.atomic
+def undo_drop(booking, by_driver):
+    booking = (Booking.objects.select_for_update(of=('self', 'trip'))
+               .select_related('trip__driver', 'passenger').get(pk=booking.pk))
+    if not can_undo_drop(booking, by_driver):
+        raise _error('This can no longer be undone.', 'too_late')
+    Payment.objects.filter(booking=booking).delete()
+    booking.status = Booking.Status.IN_PROGRESS
+    booking.dropped_off_at, booking.dropped_off_by = None, ''
+    booking.save(update_fields=['status', 'dropped_off_at', 'dropped_off_by', 'updated_at'])
+    name = booking.passenger.first_name
+    if by_driver:
+        _notify(booking.passenger, 'You are still on board',
+                f'{booking.trip.driver.first_name} tapped "Dropped off" by mistake. Your ride '
+                'goes on, and there is nothing to pay yet.', booking, 'passenger')
+    else:
+        _notify(booking.trip.driver, f'{name} is still in the car',
+                f'{name} says the ride is not over yet. Please drive on to '
+                f'{booking.dropoff_name or "the drop-off"}.', booking, 'driver')
+
+
 def on_trip_completed(trip):
-    for booking in (trip.bookings.filter(status=Booking.Status.IN_PROGRESS)
-                    .select_related('trip__driver', 'passenger')):
+    for booking in _on_board(trip):
         _finish_booking(booking)
     earned = trip.bookings.filter(status=Booking.Status.COMPLETED).aggregate(
         n=Coalesce(Sum('total_fare'), 0))['n']

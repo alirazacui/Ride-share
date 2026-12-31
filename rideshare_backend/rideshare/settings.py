@@ -302,6 +302,12 @@ RIDESHARE = {
     'PICKUP_CODE_MAX_ATTEMPTS': 3,
     'LIVE_MAX_DELAY_HOURS': 3,          # live map stays open for rides that leave late
     'ARRIVED_RADIUS_KM': 0.15,          # "your driver is here" notification
+
+    # Drop-off: a warning, never a block, because real trips end early or late
+    'DROP_NEAR_KM': 0.7,                # this close to the drop-off is fine
+    'DROP_FAR_KM': 2,                   # the admin sees a driver ending it this far away
+    'DROP_UNDO_MINUTES': 10,
+
     # Payment after the ride (cash or straight to the driver's bank)
     'PAYMENT_REMINDER_HOURS': 3,        # remind whoever has not answered, again and again
     'CHAT_HOURS_AFTER_RIDE': 24,        # e.g. for something left in the car

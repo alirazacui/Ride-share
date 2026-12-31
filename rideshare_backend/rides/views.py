@@ -11,8 +11,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.permissions import IsVerifiedDriver
-from accounts.models import User
 from bookings import services as booking_services
+from bookings.serializers import SureSerializer
 
 from . import recommendations, saved, services, sharing, tracking
 from .filters import MyRideFilter
@@ -137,14 +137,15 @@ class MyRideViewSet(mixins.ListModelMixin,
         services.start_trip(trip)
         return Response(TripDetailSerializer(trip, context={'request': request}).data)
 
-    @extend_schema(request=None, responses={200: TripDetailSerializer})
+    @extend_schema(request=SureSerializer, responses={200: TripDetailSerializer})
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
+        """`{"sure": false}` answers `not_there_yet` when people should still be in the car."""
         trip = self.get_object()
         if trip.status != Trip.Status.IN_PROGRESS:
             raise ValidationError({'detail': 'Only a ride in progress can be completed.',
                                    'code': 'invalid_status'})
-        services.complete_trip(trip)
+        services.complete_trip(trip, sure=SureSerializer.read(request))
         return Response(TripDetailSerializer(trip, context={'request': request}).data)
 
 
@@ -167,22 +168,7 @@ class BrowseRideViewSet(mixins.ListModelMixin,
         return TripDetailSerializer if self.action == 'retrieve' else TripSerializer
 
     def get_queryset(self):
-        user = self.request.user
-        qs = (Trip.objects
-              .filter(status=Trip.Status.SCHEDULED, departure_time__gt=timezone.now(),
-                      driver__is_active=True)
-              .exclude(driver=user)
-              # Blocked either way (bookings.Block).
-              .exclude(driver__blocks_made__blocked=user)
-              .exclude(driver__blocks_received__blocker=user)
-              .select_related('driver', 'vehicle', 'route')
-              .prefetch_related('route__stops'))
-        # Respect driver-imposed gender rules: hide rides the user can never join.
-        if user.gender == User.Gender.MALE:
-            qs = qs.exclude(gender_preference=Trip.GenderPreference.FEMALE_ONLY)
-        elif user.gender == User.Gender.FEMALE:
-            qs = qs.exclude(gender_preference=Trip.GenderPreference.MALE_ONLY)
-        return qs
+        return services.open_trips(self.request.user)
 
     @extend_schema(parameters=[RideSearchSerializer])
     def list(self, request, *args, **kwargs):

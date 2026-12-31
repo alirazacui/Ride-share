@@ -168,6 +168,14 @@ def _suspicious():
                          f'{side.lower()}', week)
 
 
+def photo_changed(user):
+    """The new photo was never compared with the CNIC, so an admin should look at it."""
+    if not SafetyAlert.objects.filter(kind=Kind.NEW_PHOTO, user=user, closed_at=None).exists():
+        SafetyAlert.objects.create(
+            kind=Kind.NEW_PHOTO, user=user, for_admin=True,
+            details='Please compare the new photo with the CNIC and the live photo')
+
+
 def _flag_person(kind, user, details, since):
     """About a person, not one ride: at most once a week."""
     if not SafetyAlert.objects.filter(kind=kind, user=user, created_at__gt=since).exists():

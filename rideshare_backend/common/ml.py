@@ -75,23 +75,25 @@ def text_features(text):
 
 
 class TextClassifier:
-    def __init__(self, labels, idf, weights):
-        self.labels, self.idf, self.weights = labels, idf, weights
+    """`features`: turns a sentence into clues; the same function for training and use."""
+
+    def __init__(self, labels, idf, weights, features=text_features):
+        self.labels, self.idf, self.weights, self.features = labels, idf, weights, features
 
     @staticmethod
-    def _vector(text, idf):
-        counts = Counter(f for f in text_features(text) if f in idf)
+    def _vector(text, idf, features):
+        counts = Counter(f for f in features(text) if f in idf)
         vector = {f: (1 + math.log(n)) * idf[f] for f, n in counts.items()}
         length = math.sqrt(sum(v * v for v in vector.values())) or 1
         return {f: v / length for f, v in vector.items()}
 
     @classmethod
-    def train(cls, examples, epochs=30, rate=2.0, seed=1):
+    def train(cls, examples, epochs=30, rate=2.0, seed=1, features=text_features):
         """`examples`: [(sentence, label)]."""
         labels = sorted({label for _, label in examples})
-        seen = Counter(f for text, _ in examples for f in set(text_features(text)))
+        seen = Counter(f for text, _ in examples for f in set(features(text)))
         idf = {f: math.log((1 + len(examples)) / (1 + n)) + 1 for f, n in seen.items()}
-        data = [(cls._vector(text, idf), labels.index(label)) for text, label in examples]
+        data = [(cls._vector(text, idf, features), labels.index(label)) for text, label in examples]
         weights = {f: [0.0] * len(labels) for f in idf}
         rng = random.Random(seed)
         for epoch in range(epochs):
@@ -106,7 +108,7 @@ class TextClassifier:
                     row = weights[f]
                     for k, change in changes:
                         row[k] += change * v
-        return cls(labels, idf, weights)
+        return cls(labels, idf, weights, features)
 
     @staticmethod
     def _chances(vector, weights, size):
@@ -118,7 +120,7 @@ class TextClassifier:
 
     def predict(self, text):
         """[(label, chance)], best first. Empty when it knows none of the words."""
-        vector = self._vector(text, self.idf)
+        vector = self._vector(text, self.idf, self.features)
         if not vector:
             return []
         chances = self._chances(vector, self.weights, len(self.labels))
@@ -130,5 +132,5 @@ class TextClassifier:
                 'weights': {f: [round(w, 3) for w in row] for f, row in self.weights.items()}}
 
     @classmethod
-    def from_json(cls, data):
-        return cls(data['labels'], data['idf'], data['weights'])
+    def from_json(cls, data, features=text_features):
+        return cls(data['labels'], data['idf'], data['weights'], features)

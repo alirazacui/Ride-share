@@ -422,3 +422,94 @@ class AccountByAdminTests(RideCase):
         self.assertEqual(self.client.post('/api/v1/auth/reset-password/', {
             'email': 'no@example.com', 'otp': '123456', 'new_password': 'Nadia#Pass1'})
             .data['code'], 'otp_expired')
+
+
+class DropOffTests(RideCase):
+    """A wrong "dropped off" is noticed, can be taken back, and never blocks a real one."""
+
+    def setUp(self):
+        super().setUp()
+        self.trip.status = 'IN_PROGRESS'
+        self.trip.save()
+        self.board(self.booking)
+
+    def board(self, booking, minutes=1):
+        Booking.objects.filter(pk=booking.pk).update(
+            status='IN_PROGRESS', dropoff_name='S1', dropoff_latitude='31.500000',
+            dropoff_longitude='74.410000',
+            picked_up_at=timezone.now() - timedelta(minutes=minutes))
+
+    def car_at(self, longitude):
+        LiveLocation.objects.update_or_create(trip=self.trip, user=self.driver, defaults={
+            'latitude': '31.500000', 'longitude': longitude, 'accuracy_m': 10})
+
+    def drop(self, client=None, **data):
+        side = 'requests/' if client is None else ''
+        return (client or self.d).post(
+            f'/api/v1/bookings/{side}{self.booking.id}/reached/', data, format='json')
+
+    def undo(self, client=None):
+        side = 'requests/' if client is None else ''
+        return (client or self.d).post(
+            f'/api/v1/bookings/{side}{self.booking.id}/undo-reached/')
+
+    def test_the_place_decides(self):
+        self.car_at('74.350000')
+        res = self.drop(sure=False)
+        self.assertEqual((res.status_code, res.data['code']), (400, 'not_there_yet'))
+        self.assertIn('km from S1', str(res.data['detail']))
+        # Near the drop-off the clock does not matter: a fast driver is fine.
+        self.car_at('74.408000')
+        self.assertEqual(self.drop(sure=False).status_code, 200)
+        self.assertFalse(SafetyAlert.objects.filter(kind='EARLY_DROP').exists())
+
+    def test_without_a_position_the_clock_decides(self):
+        res = self.drop(self.s, sure=False)
+        self.assertEqual(res.data['code'], 'not_there_yet')
+        self.assertIn('only 1 minute has passed', str(res.data['detail']))
+        self.board(self.booking, minutes=30)
+        self.assertEqual(self.drop(self.s, sure=False).status_code, 200)
+
+    def test_sure_is_never_blocked_and_the_admin_sees_it(self):
+        self.car_at('74.300000')
+        self.assertEqual(self.drop(sure=True).status_code, 200)
+        alert = SafetyAlert.objects.get(kind='EARLY_DROP')
+        self.assertTrue(alert.for_admin)
+        self.assertContains(self.panel.get('/panel/safety/'), 'dropped off')
+
+    def test_the_driver_takes_it_back(self):
+        self.assertTrue(self.drop().data['can_undo_drop'])
+        res = self.undo()
+        self.assertEqual((res.status_code, res.data['status'], res.data['payment']),
+                         (200, 'IN_PROGRESS', None))
+        self.assertIn('You are still on board', self.titles(self.sara))
+        self.assertEqual(self.drop().status_code, 200)  # and can do it again later
+
+    def test_the_passenger_is_still_in_the_car(self):
+        self.drop()
+        self.assertEqual(self.undo(self.s).data['status'], 'IN_PROGRESS')
+        self.assertIn('Sara is still in the car'.lower(),
+                      [t.lower() for t in self.titles(self.driver)])
+
+    def test_when_it_is_too_late(self):
+        # The driver cannot overrule the passenger.
+        self.drop(self.s)
+        self.assertEqual(self.undo().data['code'], 'too_late')
+        # Not after the money, nor after some minutes, nor after the ride.
+        for changes in ({'payment_status': 'PASSENGER_CONFIRMED'},
+                        {'dropped_off_at': timezone.now() - timedelta(minutes=11)}):
+            old = Booking.objects.values(*changes).get(pk=self.booking.pk)
+            Booking.objects.filter(pk=self.booking.pk).update(**changes)
+            self.assertEqual(self.undo(self.s).data['code'], 'too_late')
+            Booking.objects.filter(pk=self.booking.pk).update(**old)
+        self.d.post(f'/api/v1/rides/mine/{self.trip.id}/complete/')
+        self.assertEqual(self.undo(self.s).data['code'], 'too_late')
+
+    def test_completing_asks_about_people_in_the_car(self):
+        self.car_at('74.300000')
+        url = f'/api/v1/rides/mine/{self.trip.id}/complete/'
+        res = self.d.post(url, {'sure': False}, format='json')
+        self.assertEqual(res.data['code'], 'not_there_yet')
+        self.assertIn('Still in the car:', str(res.data['detail']))
+        self.assertEqual(self.d.post(url, {'sure': True}, format='json').status_code, 200)
+        self.assertTrue(SafetyAlert.objects.filter(kind='EARLY_DROP').exists())

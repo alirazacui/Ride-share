@@ -91,6 +91,8 @@ class Booking(models.Model):
 
     driver_arrived_at = models.DateTimeField(null=True, blank=True)  # near the pickup point
     picked_up_at = models.DateTimeField(null=True, blank=True)  # pickup code matched
+    dropped_off_at = models.DateTimeField(null=True, blank=True)
+    dropped_off_by = models.CharField(max_length=10, choices=Party.choices, blank=True)
     responded_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

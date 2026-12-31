@@ -137,8 +137,9 @@ def tokens_for(user):
 # Profile
 # ---------------------------------------------------------------------------
 # Identity fields: editable only before the profile is verified.
-IDENTITY_FIELDS = ('first_name', 'last_name', 'gender',
-                   'profile_photo', 'live_photo', 'cnic_front', 'cnic_back')
+# The profile photo is not one of them: people may change it, and the admin is told.
+IDENTITY_FIELDS = ('first_name', 'last_name', 'gender', 'live_photo',
+                   'cnic_front', 'cnic_back')
 # License fields: editable only before driver details are verified.
 LICENSE_FIELDS = ('driving_license_no', 'license_front', 'license_back')
 
@@ -193,8 +194,6 @@ class UserSerializer(serializers.ModelSerializer):
 
         if user.status not in (User.Status.INCOMPLETE, User.Status.REJECTED):
             for field in IDENTITY_FIELDS:
-                if field == 'profile_photo' and not user.profile_photo:
-                    continue  # a missing photo can still be added
                 if field in attrs:
                     errors[field] = 'Cannot be changed after the profile is submitted.'
 
@@ -216,6 +215,14 @@ class UserSerializer(serializers.ModelSerializer):
         if attrs.get('personal_recommendations') is False:
             user.ride_searches.all().delete()  # switched off: forget them now
         return attrs
+
+    def update(self, user, validated_data):
+        changed = user.profile_photo and 'profile_photo' in validated_data
+        user = super().update(user, validated_data)
+        if changed and user.status == User.Status.VERIFIED:
+            from safety.watch import photo_changed  # local: safety depends on this app
+            photo_changed(user)
+        return user
 
 
 class PublicUserSerializer(serializers.ModelSerializer):

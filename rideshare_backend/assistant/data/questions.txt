@@ -8,7 +8,6 @@
 آپ کیسے ہیں
 ہیلو
 صبح بخیر
-کیا آپ میری مدد کر سکتے ہیں
 hello there
 salam kya haal hai
 hy
@@ -33,10 +32,11 @@ aoa
 hello bhai
 kya haal hai
 kaise ho
-hi can you help me
 salam bhai kaise ho
 good evening
 hey
+hello my friend
+salam bhai jaan
 
 [thanks]
 شکریہ
@@ -78,6 +78,8 @@ meherbani
 that helped thanks
 bye
 allah hafiz
+thanks buddy that was great
+bohat meherbani bhai
 
 [next_ride]
 میری اگلی رائڈ کب ہے
@@ -105,8 +107,6 @@ kal subah meri ride hai kya
 what time should I be at the pickup point
 upcoming ride ki details
 aaj ki ride kis waqt hai
-is anyone joining my ride
-kitne passengers ne book kiya
 next trip time
 when is my next ride
 what is my next ride
@@ -128,6 +128,11 @@ where is my pickup point
 status of my booking
 meri ride ka status batao
 upcoming bookings
+hey buddy when is my next ride
+bhai meri agli ride kab hai
+what do I have tomorrow
+at what time do I travel tomorrow
+meri agli wali ride kis time nikalti hai
 
 [my_payment]
 کیا مجھے کچھ ادا کرنا ہے
@@ -169,6 +174,23 @@ have I paid for my last ride
 pichli ride ka kiraya diya tha
 I paid but it still shows pending
 maine paise de diye lekin pending dikha raha hai
+I paid the driver in cash
+I have paid
+I gave the money to the driver
+maine driver ko cash de diya
+paise de diye hain
+the passenger paid me
+I received the money from my passenger
+passenger ne paise de diye
+mujhe paise mil gaye
+confirm the payment
+payment confirm karo
+میں نے پیسے دے دیے
+مسافر نے پیسے دے دیے
+مجھے پیسے مل گئے
+ادائیگی کی تصدیق کرو
+is there any money I still owe someone
+mere zimme kisi driver ke paise to nahi
 
 [how_to_pay]
 ڈرائیور کو پیسے کیسے دوں
@@ -211,6 +233,8 @@ online payment ka tareeqa
 where is the account number of the driver
 how does payment work
 paise kaise dene hain
+in which ways can I give the driver his money
+kya main easypaisa se kiraya de sakta hoon
 
 [earnings]
 میں نے کتنا کمایا
@@ -247,6 +271,10 @@ driver earnings
 total earning batao
 how much have passengers paid me
 kitne paise kamaye maine
+hey buddy how much did I earn this week
+bhai is hafte kitna kamaya
+what was my income from driving
+is hafte gaari chala kar kitna kamaya
 
 [verification]
 کیا میرا اکاؤنٹ تصدیق شدہ ہے
@@ -293,52 +321,47 @@ admin ne approve nahi kiya
 when will you check my documents
 documents kab check honge
 my profile status
+when does your team approve my documents
+mera cnic abhi tak approve kyun nahi hua
 
 [book_ride]
 رائڈ کیسے بک کروں
 سیٹ کیسے بک کرتے ہیں
-مجھے رائڈ چاہیے
 رائڈ کیسے ڈھونڈوں
-یونیورسٹی جانے کے لیے رائڈ چاہیے
 بکنگ کا طریقہ بتائیں
-سیٹ بک کرنی ہے
-find me a ride
 ride book karni hai
-I need a ride
 mujhe ride book karwani hai
-book a seat for tomorrow
-kal ke liye seat chahiye
 how do I join a ride
 kisi ki ride kaise join karun
-I want to travel to model town
-dha jana hai mujhe
-are there rides to the university
-university ke liye ride hai
 how do I send a request to the driver
 driver ko request kaise bheju
-search a ride near me
-mere qareeb koi ride hai
 I cannot find any ride
 steps to book a ride
 seat reserve karni hai
-women only ride chahiye
 how do I book a ride
 ride kaise book karun
 how to find a ride
-mujhe ride chahiye
-I need a ride to gulberg
-johar town jana hai
 how can I book a seat
 seat kaise book hoti hai
 can I book two seats
 do seat book karni hain
 how do I search for rides
-ride dhoondni hai
-I want to go to the airport
 booking ka tareeqa batao
 how to request a seat for my friend
 no rides are showing
 koi ride nazar nahi aa rahi
+explain how to book a seat
+what do I press to book a ride
+show me how to reserve a seat
+seat lene ka tareeqa kya hai
+booking kaise hoti hai
+first time booking how does it work
+ride kaise join karte hain
+guide me to book a ride
+بکنگ کیسے ہوتی ہے
+سیٹ لینے کا طریقہ
+explain to me how booking works
+seat book karne ka tareeqa samjhao
 
 [cancel_booking]
 بکنگ کیسے کینسل کروں
@@ -382,6 +405,16 @@ how to cancel a ride I offered
 apni ride cancel karni hai
 remove my request
 request wapis leni hai
+cancel my seat for tomorrow
+please cancel my booking
+cancel the ride I offered for tomorrow
+kal ki booking cancel kar do
+meri seat cancel karo
+meri kal ki ride cancel karo
+میری بکنگ کینسل کرو
+کل کی رائیڈ منسوخ کر دو
+I cannot travel tomorrow, please cancel it
+meri kal wali seat cancel kar dein
 
 [offer_ride]
 میں ڈرائیور کیسے بنوں
@@ -429,6 +462,8 @@ how do I upload my license
 license kahan upload karun
 edit my vehicle
 change car details
+what do I have to do before I can drive for others
+main apni gaari ke sath driver kaise ban sakta hoon
 
 [fare]
 کرایہ کیسے بنتا ہے
@@ -471,6 +506,10 @@ petrol price and fare
 minimum fare
 sab se kam kiraya kitna hai
 estimate the fare
+kiraye ka hisaab kaise lagta hai
+explain the fare to me
+why do I have to pay so much for a short way
+kiraye ka hisaab kis tarah hota hai
 
 [negotiate]
 کیا کرایہ کم ہو سکتا ہے
@@ -511,6 +550,21 @@ kitni dafa offer kar sakte hain
 the driver sent a counter offer
 make a counter offer
 discount mil sakta hai
+offer 200 rupees to the driver
+offer the driver 150
+accept the driver's offer
+accept the counter offer
+I agree with the new price
+driver ki offer accept karo
+driver ko 200 ki offer do
+200 rupay offer karo
+naya kiraya manzoor hai
+ڈرائیور کی پیشکش منظور کرو
+دو سو روپے کی پیشکش کرو
+the price is too high can I offer less
+kiraya zyada hai kam karwana hai
+the price is too much, can I propose another one
+kya driver kiraya thora kam karega
 
 [pickup_code]
 پک اپ کوڈ کیا ہے
@@ -553,6 +607,16 @@ ride start kaise hoti hai
 passenger code nahi de raha
 where do I enter the code
 code kahan dalna hai
+show my pickup code
+give me my code
+what is my code
+mera code dikhao
+mera pickup code batao
+mera code kya hai
+میرا کوڈ دکھاؤ
+میرا پک اپ کوڈ بتاؤ
+the driver wants a code from me, where is it
+driver ko jo code dena hai wo kahan se milega
 
 [track]
 میرا ڈرائیور کہاں ہے
@@ -596,6 +660,11 @@ the map does not move
 share my location with the driver
 location sharing band karni hai
 turn off my location
+hey where is my driver now
+bhai driver kahan hai
+how far is my driver
+I am waiting, where is the car
+driver ko pohanchne mein kitni der hai
 
 [sos]
 ایس او ایس کیا ہے
@@ -642,6 +711,8 @@ police ko bulao
 driver galat raste par ja raha hai
 emergency contact kaise add karun
 change my emergency contact
+the driver is behaving strangely and I am afraid
+mujhe is driver se dar lag raha hai
 
 [report]
 شکایت کیسے کروں
@@ -689,6 +760,8 @@ how can I block someone
 kisi ko block karna hai
 what happened to my report
 meri shikayat ka kya hua
+I want to complain about the behaviour of my driver
+driver ne mere sath bohat badtameezi ki
 
 [lost_item]
 میرا فون گاڑی میں رہ گیا
@@ -725,6 +798,8 @@ meri cheez wapis kaise milegi
 lost item
 passenger forgot something in my car
 koi apna saman chor gaya hai
+I think my umbrella is still in the car
+meri ghari gaari mein reh gayi hai
 
 [password]
 پاس ورڈ کیسے بدلوں
@@ -764,6 +839,8 @@ login nahi ho raha
 someone else is using my account
 mera account hack ho gaya
 where is the verification email
+I do not remember my login password
+password bhool gaya hoon kya karun
 
 [profile]
 پروفائل کیسے بدلوں
@@ -807,11 +884,12 @@ how to delete my account
 account delete karna hai
 add my bank account
 bank details add karni hain
+I have a new mobile number, where do I enter it
+meri profile ki tasveer badalni hai
 
 [rating]
 ریٹنگ کیسے دوں
 ستارے کیسے دیتے ہیں
-میری ریٹنگ کتنی ہے
 ڈرائیور کو ریٹ کرنا ہے
 ریٹنگ کیسے بنتی ہے
 میری ریٹنگ کم کیوں ہے
@@ -833,7 +911,6 @@ meri rating gir gayi
 when can I rate
 rating ka option nahi aa raha
 review kaise likhun
-what is my rating
 how do ratings work
 rating kaise deni hai
 how do I rate the driver
@@ -843,8 +920,17 @@ meri rating kam kyun hai
 can others see who rated them
 kya driver ko pata chalega maine rating di
 change my rating
-where can I see my reviews
-my reviews
+give my driver 5 stars
+give five stars to the driver
+rate my last ride
+I want to give 4 stars
+driver ko 5 star do
+driver ko paanch stars de do
+passenger ko 4 star do
+ڈرائیور کو پانچ ستارے دو
+پچھلی رائیڈ کو ریٹ کرو
+I would like to give the driver some stars
+pichli ride ke driver ko 5 star dene hain
 
 [human]
 کسی انسان سے بات کرنی ہے
@@ -885,6 +971,9 @@ support se rabta karna hai
 you are not helping
 aap samajh nahi rahe
 real person please
+let me talk to your team
+can a human answer me please
+mujhe aap ki team ke kisi bande se baat karni hai
 
 [off_topic]
 موسم کیسا ہے
@@ -935,6 +1024,18 @@ what is your name
 who made you
 do you like me
 order a pizza
+who is the best cricketer
+set an alarm for 7 am
+kal ka mausam batao
+buy me a phone
+movie ka naam batao
+how do I cook pasta
+khana pakane ka tareeqa
+which team is the best
+football match kaun jeeta
+recommend me a movie
+which team will win the world cup
+mujhe pasta banane ka tareeqa batao
 
 [create_ride]
 create a ride for me
@@ -975,6 +1076,15 @@ create it for me
 ایک نئی رائڈ لگا دو
 ملتان سے لاہور کی رائڈ بنا دو
 میرے لیے سفر بنا دو
+hey buddy create a ride for me
+make a ride
+bhai mere liye kal ki ride laga do
+offer my ride tomorrow at 9 from vehari to multan
+I am going to lahore tomorrow post my ride
+میں کل لاہور جا رہا ہوں میری رائیڈ لگا دو
+buddy please post a ride for me from sahiwal to lahore at 7
+kal subah 9 baje vehari se multan meri ride laga do
+میرے لیے پرسوں کی رائیڈ بنا دیں
 
 [saved_route]
 save my route
@@ -1004,6 +1114,13 @@ new ride alert
 نئی رائڈ کا الرٹ چاہیے
 گھر سے یونیورسٹی کا راستہ محفوظ کرنا ہے
 راستے کے الرٹ بند کرنے ہیں
+Tell me about rides on my route
+save a route from home to university
+add a new route
+remember my way to work
+naya route save karo
+I travel to college daily, tell me about new rides there
+roz university jata hoon ye rasta save kar lo
 
 [safe_place]
 what are safe places
@@ -1027,3 +1144,695 @@ automatic message when I get home
 محفوظ جگہ کیسے شامل کروں
 میرے پہنچنے پر امی کو پیغام جائے
 کیا گھر والوں کو پتا چلے گا کہ میں پہنچ گیا
+my parents should get a message once I am home
+ghar pohanchte hi ammi ko khabar ho jaye
+
+[find_rides]
+Which rides are there tomorrow?
+find me a ride
+find me a ride to lahore
+show me rides from multan to lahore
+are there any rides to islamabad tomorrow
+rides from johar town to liberty
+how many rides are there from vehari to multan
+is there a ride to gulberg at 8 am
+which rides are available now
+show all available rides
+search rides for saturday evening
+cheapest ride to karachi
+show me the cheapest rides
+any ride with ac tomorrow
+rides for women only
+book a ride for me from dha to model town
+find a car going to faisalabad
+who is going to lahore tomorrow
+are there rides to the university
+search a ride near me
+hey buddy are there rides to sahiwal today
+I need a ride to gulberg tomorrow morning
+I need two seats to islamabad on friday
+is anyone driving to the airport tonight
+look for a ride from thokar to kalma chowk
+what rides leave in the next hour
+how many rides are available today
+free seats to rawalpindi
+list the rides for tomorrow
+give me rides after 5 pm
+lahore ki rides dikhao
+multan se lahore ki ride hai
+kal lahore ke liye koi ride hai
+aaj kitni rides hain
+kitni rides available hain
+sab se sasti ride dikhao
+sasti ride multan se lahore
+ac wali ride dhoondo
+mere liye ride dhoondo
+ride dhoond do islamabad ki
+kal subah gulberg jane wali rides
+university ke liye ride hai
+mere qareeb koi ride hai
+women only ride chahiye
+ladies ke liye ride hai kya
+bhai dekho kal kitni rides hain
+kaun lahore ja raha hai kal
+do seats chahiye karachi ke liye
+johar town se liberty koi gaari ja rahi hai
+shaam ko kaun si rides hain
+abhi kaun si ride mil sakti hai
+vehari se multan gaari mil jaye gi
+jumma ko lahore ki ride
+rawalpindi jane wali gaari batao
+mujhe ride chahiye lahore ki
+لاہور کی رائیڈز دکھائیں
+کل کتنی رائیڈز ہیں
+ملتان سے لاہور کی رائیڈ ہے
+سب سے سستی رائیڈ دکھاؤ
+اسلام آباد کے لیے کوئی رائیڈ ہے
+میرے لیے رائیڈ ڈھونڈو
+کل صبح کی رائیڈز بتاؤ
+خواتین کے لیے رائیڈ ہے
+اے سی والی رائیڈ چاہیے
+آج شام لاہور کون جا رہا ہے
+ابھی کون سی رائیڈ مل سکتی ہے
+جوہر ٹاؤن سے لبرٹی گاڑی جا رہی ہے
+کراچی کے لیے دو سیٹیں چاہیے
+مجھے رائڈ چاہیے
+یونیورسٹی جانے کے لیے رائڈ چاہیے
+سیٹ بک کرنی ہے
+I need a ride
+book a seat for tomorrow
+kal ke liye seat chahiye
+I want to travel to model town
+dha jana hai mujhe
+mujhe ride chahiye
+I need a ride to gulberg
+johar town jana hai
+ride dhoondni hai
+I want to go to the airport
+hey buddy can you see if some car goes from okara to lahore on sunday
+I have to reach islamabad by tomorrow night, what is available
+yaar kal multan jana hai koi gaari mil jaye gi
+sab se kam kiraye wali ride batao lahore ki
+پرسوں فیصل آباد جانے والی گاڑیاں بتاؤ
+show me something cheap to bahawalpur with ac
+
+[route_rides]
+How many rides are on my route?
+hey buddy look how many rides are on my route
+look how many rides are on my route
+are there rides on my route today
+any ride on my way tomorrow
+show rides on my route
+is anyone driving my way
+how many drivers go my way
+who is going my way right now
+rides on my daily route
+is there a ride on my usual route at my time
+check my route for rides
+how many cars pass my route
+what rides are on my saved route
+any driver going on my route now
+rides along my way this week
+does somebody offer a ride on my way
+how many rides for my route tomorrow morning
+see if there is a ride on my road
+find rides on my route
+is there any ride matching my route
+count the rides on my way
+hello can you check rides on my route
+dude any rides on my path
+rides near my route
+mere route par kitni rides hain
+mere raste par koi ride hai
+mere raste ki rides dikhao
+bhai dekho mere route par kitni rides hain
+kal mere route par ride hai kya
+mere route par kaun ja raha hai
+mere raste se kitni gaariyan guzarti hain
+aaj mere raste par kitni rides hain
+mere waqt par mere route ki ride hai
+mera route check karo
+mere saved route par ride hai
+kya mere raste par koi driver ja raha hai
+mere route wali rides batao
+mere raste ki kitni gaariyan hain kal
+is waqt mere route par koi ride
+mere route ki sasti ride
+میرے راستے پر کتنی رائیڈز ہیں
+میرے روٹ پر کتنی رائیڈز ہیں
+کیا میرے راستے پر کوئی رائیڈ ہے
+میرے راستے کی رائیڈز دکھاؤ
+کل میرے راستے پر رائیڈ ہے
+میرے روٹ پر کون جا رہا ہے
+میرے راستے سے کتنی گاڑیاں گزرتی ہیں
+آج میرے روٹ پر کوئی گاڑی ہے
+ابھی میرے راستے پر کوئی ڈرائیور ہے
+buddy check how many rides are there on my way
+is somebody driving along my usual way this morning
+yaar mere raste par koi gaari ja rahi hai aaj
+mere rozana wale route par rides check karo
+ذرا دیکھو میرے راستے پر آج کوئی رائیڈ ہے
+
+[route_people]
+How many people are travelling now?
+how many people are travelling right now
+hey buddy look how many people are going on the right time right now
+how many people are going right now
+how many people are going at this time
+how many people are on my route
+how many people travel on my route
+how many passengers are on the road now
+how many cars are on the road right now
+how busy is it right now
+how busy is my route
+is my route crowded
+how many people travel at my time
+how many people are on the way
+how many are using the app right now
+number of people travelling today
+how many rides are running right now
+how many people go to work at the same time as me
+how many travellers on my way today
+count the people on my route
+people going my way now
+how many people are riding tonight
+how many people travel tomorrow morning
+is it rush hour on my route
+look how many people are moving right now
+abhi kitne log ja rahe hain
+is waqt kitne log safar kar rahe hain
+mere route par kitne log hain
+mere raste par kitne log safar karte hain
+kitne log mere time par jate hain
+bhai dekho abhi kitne log travel kar rahe hain
+abhi kitni gaariyan chal rahi hain
+sarak par kitne log hain
+mere route par rush hai kya
+aaj kitne log safar kar rahe hain
+kitne musafir raste mein hain
+mere sath kitne log usi waqt jate hain
+kal subah kitne log ja rahe hain
+kitni rides chal rahi hain is waqt
+mera route kitna busy hai
+اس وقت کتنے لوگ سفر کر رہے ہیں
+ابھی کتنے لوگ جا رہے ہیں
+میرے راستے پر کتنے لوگ ہیں
+میرے روٹ پر کتنے لوگ جاتے ہیں
+ابھی کتنی گاڑیاں چل رہی ہیں
+کیا میرے راستے پر رش ہے
+آج کتنے لوگ سفر کر رہے ہیں
+میرے وقت پر کتنے لوگ جاتے ہیں
+hey tell me how many persons are travelling at this moment
+how crowded is my way in the morning
+yaar is time kitne log raste mein hain
+abhi app par kitne log safar mein hain
+بھائی اس وقت سڑک پر کتنے لوگ ہیں
+
+[my_passengers]
+Who are my passengers?
+who booked my ride
+who is coming with me
+how many passengers do I have
+how many seats are booked on my ride
+show my passengers
+do I have new booking requests
+show my booking requests
+any requests waiting for me
+accept the request
+accept the passenger
+accept sara
+reject the request
+reject this passenger
+decline the booking request
+who wants to join my ride
+is anyone joining my ride
+how many seats are left in my car
+is my car full
+list of people in my ride
+pending requests on my ride
+approve the booking
+who is riding with me tomorrow
+passenger list
+did anybody book my ride
+answer the booking request
+mere passengers kaun hain
+meri ride kis ne book ki
+kitne passengers ne book kiya
+meri gaari mein kitni seats bachi hain
+mere sath kaun ja raha hai
+koi nayi request aayi hai
+booking requests dikhao
+request accept karo
+request accept kar do
+passenger ko accept karo
+request reject kar do
+passenger ko mana kar do
+meri ride mein kitne log hain
+kis kis ne seat li hai
+kya kisi ne meri ride book ki
+meri gaari full ho gayi
+sawariyan kitni hain
+میرے مسافر کون ہیں
+میری رائیڈ کس نے بک کی
+کتنے مسافروں نے بک کیا
+کوئی نئی درخواست آئی ہے
+درخواست قبول کرو
+درخواست منظور کر دو
+درخواست رد کر دو
+میری گاڑی میں کتنی سیٹیں باقی ہیں
+میرے ساتھ کون جا رہا ہے
+tell me who has booked seats in my car
+please accept that booking request
+meri kal wali ride mein kaun kaun aa raha hai
+nayi booking request ko manzoor karo
+میری رائیڈ میں کون کون آ رہا ہے
+
+[spending]
+How much did I spend?
+how much have I spent on rides
+my spending
+show my spending
+how much money did I spend this month
+total spent on rides
+how much did I pay for rides so far
+my expenses
+travel expenses this month
+what did all my rides cost me
+how much did I give to drivers
+money I spent as a passenger
+my total cost
+how much have I paid in total
+spending summary
+maine kitna kharch kiya
+mera kharcha kitna hai
+is mahine kitna kharcha hua
+rides par kitne paise kharch hue
+ab tak kitna kharch kiya hai
+mera total kharcha dikhao
+safar par kitna kharcha aaya
+drivers ko kitne paise diye ab tak
+kitne paise lag gaye rides par
+kharche ka hisaab
+kitna paisa kharch ho gaya
+maine total kitna kiraya diya
+میں نے کتنا خرچ کیا
+میرا خرچہ کتنا ہے
+اس مہینے کتنا خرچ ہوا
+رائیڈز پر کتنے پیسے خرچ ہوئے
+میرا کل خرچہ دکھاؤ
+اب تک کتنا کرایہ دیا ہے
+kitna paisa lagaya hai maine safar par
+how much money went into my rides
+میں نے کتنے پیسے لگائے
+how much money went to rides last month
+yaar maine rides par total kitne paise laga diye
+میں نے سفر پر کتنے پیسے لگائے
+
+[my_rating]
+What is my rating?
+how many stars do I have
+show my rating
+my stars
+what do people say about me
+my reviews
+where can I see my reviews
+how good is my rating as a driver
+am I a five star driver
+what rating did I get
+did anyone rate me
+my passenger rating
+my average rating
+what did the driver write about me
+read my reviews
+how do others rate me
+is my rating good
+meri rating kya hai
+meri rating kitni hai
+meri rating batao
+mere kitne stars hain
+mujhe kitne stars mile
+log mere bare mein kya kehte hain
+mere reviews dikhao
+kisi ne mujhe rate kiya
+driver ke tor par meri rating
+mujhe kya rating mili
+میری ریٹنگ کیا ہے
+میری ریٹنگ کتنی ہے
+میرے کتنے ستارے ہیں
+مجھے کتنے ستارے ملے
+لوگ میرے بارے میں کیا کہتے ہیں
+میرے ریویوز دکھاؤ
+how many stars did people give me
+logon ne mujhe kitni rating di hai
+مجھے لوگوں نے کیا ریٹنگ دی
+
+[news]
+What is new?
+do I have new notifications
+show my notifications
+any news for me
+any new messages
+did I get a message
+did someone write to me
+what did I miss
+unread notifications
+mark all notifications as read
+clear my notifications
+is there anything new
+any updates
+check my notifications
+did the driver send me a message
+anything important for me
+read my notifications
+how many unread messages
+koi nayi notification hai
+notifications dikhao
+kya koi message aaya hai
+koi naya message
+kya naya hai
+mere liye koi khabar
+kya kisi ne mujhe message kiya
+sab notifications read kar do
+koi update hai
+notification check karo
+driver ka message aaya
+nayi ittila
+کوئی نئی اطلاع ہے
+نوٹیفکیشن دکھاؤ
+کیا نیا ہے
+کوئی نیا پیغام آیا ہے
+کیا کسی نے مجھے پیغام بھیجا
+سب اطلاعات پڑھی ہوئی کر دو
+میرے پیغامات دکھاؤ
+did anything happen while I was away
+koi nayi baat hai mere liye
+کیا میرے لیے کوئی نیا پیغام ہے
+
+[my_vehicles]
+Is my car approved?
+my vehicles
+show my cars
+is my car verified
+is my vehicle verified
+status of my car
+is my bike approved
+why was my car rejected
+which cars did I add
+list my vehicles
+has my vehicle been checked
+how many vehicles do I have
+when will my car be approved
+vehicle status
+my car is still pending
+did the team check my car
+is my van accepted
+meri gaari approve hui
+meri gaari verify hui ya nahi
+meri gaariyan dikhao
+meri gaari ka status
+gaari kab approve hogi
+meri bike approve ho gayi
+meri gaari reject kyun hui
+meri kitni gaariyan hain
+gaari ki checking ho gayi
+gaari abhi tak pending hai
+meri car verify ho gayi kya
+میری گاڑی منظور ہوئی
+میری گاڑیاں دکھاؤ
+کیا میری گاڑی کی تصدیق ہو گئی
+میری گاڑی کب منظور ہوگی
+گاڑی کیوں مسترد ہوئی
+میری موٹر سائیکل منظور ہو گئی
+has the team accepted my honda city
+meri corolla abhi tak approve kyun nahi hui
+میری کار کی منظوری ہو گئی کیا
+
+[my_stats]
+How many rides did I finish?
+my statistics
+show my driving statistics
+how many rides have I done
+how many kilometers did I drive
+how many passengers did I carry
+which route do I drive most
+my ride history
+how many trips have I completed
+my past rides
+total rides so far
+how far have I driven
+my driving record
+summary of my rides
+how many times did I travel
+show my old rides
+how much co2 did I save
+which way do I go most often
+maine kitni rides ki hain
+ab tak kitni rides complete ki
+meri ride history dikhao
+kitne kilometer chalaya
+kitne passengers ko le gaya
+sab se zyada kaun sa route chalaya
+meri purani rides
+mera driving record
+mere stats dikhao
+total kitni rides ho gayi
+kitni dafa safar kiya
+میں نے کتنی رائیڈز کیں
+میری پرانی رائیڈز دکھاؤ
+میں نے کتنے کلومیٹر گاڑی چلائی
+میرے اعداد و شمار
+اب تک کتنی رائیڈز مکمل ہوئیں
+سب سے زیادہ کون سا راستہ چلایا
+میں نے کتنے مسافر اٹھائے
+how many trips did I complete until today
+maine ab tak total kitne safar kiye
+میں نے اب تک کتنے سفر مکمل کیے
+
+[ride_control]
+Finish my ride
+start my ride
+start the ride now
+start my trip
+end my ride
+end the trip
+complete my ride
+complete the ride
+the ride is over
+we have arrived
+I have arrived
+I got off
+I reached my destination
+we are at the destination
+drop off done
+close my ride
+mark my ride as completed
+begin the trip now
+let us start the journey
+I am leaving now start the ride
+finish the trip
+stop the ride we are there
+I got out of the car
+ride start karo
+ride shuru karo
+meri ride start kar do
+safar shuru karo
+ride khatam karo
+ride khatam ho gayi
+ride complete kar do
+ride end karo
+ride finish karo
+main pohanch gaya
+main pohanch gaya hoon
+hum pohanch gaye
+main utar gaya
+main gaari se utar gayi
+manzil aa gayi
+trip khatam kar do
+رائیڈ شروع کرو
+میری رائیڈ شروع کر دو
+رائیڈ ختم کرو
+رائیڈ ختم ہو گئی
+رائیڈ مکمل کر دو
+میں پہنچ گیا
+میں پہنچ گیا ہوں
+ہم پہنچ گئے
+میں اتر گیا
+منزل آ گئی
+okay we reached, please end this ride
+chalo ride shuru kar dete hain
+bhai hum pohanch gaye hain ride khatam kar do
+ہم منزل پر پہنچ گئے ہیں رائیڈ ختم کر دو
+
+[send_message]
+Send a message to my driver
+tell my driver I am 5 minutes late
+tell the driver I am coming
+tell the driver to wait
+message my driver
+message the driver that I am at the gate
+write to my driver
+text my driver I will be there soon
+tell my passengers I leave in 10 minutes
+tell all my passengers I am late
+send a message to all passengers
+broadcast a message to my passengers
+inform the passengers about the delay
+tell everyone the car is white
+let the driver know I am waiting outside
+let my passengers know I have arrived
+ask the driver where he is
+tell my passenger to come outside
+send this to my driver
+write a message to my passenger
+say to the driver I need two minutes
+notify my passengers that I am on the way
+chat with my driver
+driver ko batao main late hoon
+driver ko bata do main 5 minute mein aa raha hoon
+driver ko message karo
+driver ko message bhejo ke main aa raha hoon
+driver ko bolo thora intezar kare
+driver ko kaho ruk jaye
+driver ko keh do main gate par hoon
+passengers ko batao main nikal gaya hoon
+sab passengers ko message bhejo
+sab ko bata do 10 minute late hoon
+passenger ko bolo bahar aa jaye
+sawariyon ko batao gaari aa gayi
+mere driver ko paigham do
+driver ko likho main bahar khara hoon
+sab ko message karo ke ride late hai
+ڈرائیور کو بتاؤ میں لیٹ ہوں
+ڈرائیور کو پیغام بھیجو
+ڈرائیور کو کہو انتظار کرے
+ڈرائیور کو بتا دو میں آ رہا ہوں
+مسافروں کو بتاؤ میں نکل گیا ہوں
+سب مسافروں کو پیغام بھیجو
+سب کو بتا دو دس منٹ لیٹ ہوں
+مسافر کو کہو باہر آ جائے
+please tell the driver that I will be down in two minutes
+driver ko message kar do ke main raste mein hoon
+let all passengers know that the car broke down
+سب مسافروں کو بتا دو کہ میں راستے میں ہوں
+
+[share_ride]
+Share my ride with my family
+share my ride
+share my trip with my mother
+send my family a link to follow me
+family link
+create a family link
+let my family follow my ride
+make a tracking link for my brother
+how can my family see where I am
+can my father track my ride
+live link for my parents
+share my live location with my family
+link so my wife can see the car
+I want my sister to follow the trip
+send my trip to a friend
+give me a link of my ride
+share trip status with someone at home
+is there a link for my family
+family ko link bhejo
+ghar walon ke sath ride share karo
+ammi ko ride ka link do
+meri ride family ko dikhao
+ghar wale meri ride kaise dekhen
+live link bana do
+abbu meri ride track kar sakte hain
+family link banao
+bhai ko meri location ka link do
+meri ride share karo
+ride ka link do
+گھر والوں کو رائیڈ کا لنک دو
+امی کو میری رائیڈ کا لنک بھیجو
+میری رائیڈ گھر والوں کے ساتھ شیئر کرو
+فیملی لنک بناؤ
+گھر والے میری رائیڈ کیسے دیکھ سکتے ہیں
+ابو میری رائیڈ دیکھ سکتے ہیں
+میری رائیڈ شیئر کرو
+my family wants to see where my car is
+I want my father to see my car on the map
+I want my mother to see where my car is during the ride
+ghar walon ko live link bhej do
+میرے بھائی کو رائیڈ کا لنک دے دو
+
+[language]
+Change the app to Urdu
+change the language
+switch to urdu
+switch to english
+I want the app in urdu
+use english
+set language to urdu
+can I use this app in urdu
+how do I change the language
+do you have urdu
+turn on urdu
+put everything in english
+other language please
+app language
+language settings
+translate the app to urdu
+app urdu mein karo
+app ko urdu kar do
+zaban badlo
+zaban tabdeel karo
+language change karo
+language urdu karo
+english mein karo
+english kar do
+app english mein chahiye
+urdu mein kaise karun
+urdu wali app
+اردو میں کر دو
+ایپ کو اردو میں کرو
+زبان بدلو
+زبان تبدیل کرو
+انگریزی میں کر دو
+ایپ انگریزی میں چاہیے
+زبان کیسے بدلوں
+app ki zaban angrezi karo
+mujhe app urdu mein chahiye
+زبان اردو کرو
+please make the app urdu
+mujhe ye app angrezi mein chahiye
+ایپ کی زبان اردو کرو
+
+[help]
+What can you do?
+what can you do for me
+how can you help me
+what can I ask you
+show me what you can do
+what are your features
+help
+what do you know
+which questions can I ask
+what else can you do
+your commands
+list your commands
+what things can you do in this app
+tell me about yourself
+how do I use you
+what is this chat for
+what can this assistant do
+tum kya kar sakte ho
+aap kya kya kar sakte hain
+aap meri kya madad kar sakte hain
+tum se kya pooch sakta hoon
+kya kya kaam kar sakte ho
+tumhein kya aata hai
+aap kis kaam aate hain
+main aap se kya sawal karun
+tumhare features kya hain
+آپ کیا کر سکتے ہیں
+آپ میری کیا مدد کر سکتے ہیں
+تم کیا کیا کر سکتے ہو
+میں آپ سے کیا پوچھ سکتا ہوں
+آپ کو کیا آتا ہے
+آپ کس کام کے ہیں
+what kind of things can I ask you about
+tum mere liye kya kya kar sakte ho
+آپ میرے لیے کیا کیا کر سکتے ہیں

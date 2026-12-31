@@ -5,6 +5,9 @@ from accounts.models import User
 from bookings.models import Booking, Payment
 from rides.models import FareSettings, Trip
 
+from . import actions, live, slots as details
+from .live import day_time as _when, rs as _rs
+
 # Screens the app can open under an answer.
 FIND, RIDES, PROFILE, SOS, OFFER = 'find', 'rides', 'profile', 'sos', 'offer'
 CREATE = 'create'  # the app asks for the rest and shows the ride before it is posted
@@ -23,19 +26,25 @@ CHIPS = {
     'human': 'I want to talk to a person', 'create_ride': 'Create a ride for me',
     'saved_route': 'Tell me about rides on my route',
     'safe_place': 'Tell my family when I arrive',
+    'find_rides': 'Which rides are there tomorrow?',
+    'route_rides': 'How many rides are on my route?',
+    'route_people': 'How many people are travelling now?',
+    'my_passengers': 'Who are my passengers?', 'spending': 'How much did I spend?',
+    'my_rating': 'What is my rating?', 'my_stats': 'How many rides did I finish?',
+    'my_vehicles': 'Is my car approved?', 'news': 'What is new?',
+    'ride_control': 'Finish my ride', 'send_message': 'Send a message to my driver',
+    'share_ride': 'Share my ride with my family', 'language': 'Change the app to Urdu',
+    'help': 'What can you do?',
 }
-START = ('create_ride', 'next_ride', 'book_ride', 'how_to_pay', 'saved_route', 'human')
-
-
-def _when(moment):
-    local, today = timezone.localtime(moment), timezone.localdate()
-    days = (local.date() - today).days
-    day = {0: 'today', 1: 'tomorrow'}.get(days, f'on {local:%A, %d %B}')
-    return f'{day} at {local:%I:%M %p}'.replace(' 0', ' ')
-
-
-def _rs(amount):
-    return f'Rs. {amount:,}'
+START = ('route_rides', 'find_rides', 'create_ride', 'next_ride', 'route_people', 'help')
+# What people often ask after an answer.
+NEXT = {
+    'route_rides': ('route_people', 'create_ride'), 'route_people': ('route_rides',),
+    'find_rides': ('route_rides', 'fare'), 'next_ride': ('send_message', 'share_ride'),
+    'earnings': ('my_stats', 'my_passengers'), 'spending': ('my_payment',),
+    'my_rating': ('rating',), 'my_stats': ('earnings', 'my_rating'),
+    'help': ('route_rides', 'find_rides', 'create_ride', 'my_passengers', 'send_message'),
+}
 
 
 def next_ride(user):
@@ -56,8 +65,8 @@ def next_ride(user):
                      f'Your pickup is {booking.pickup_name or "on the route"}.')
     if trip:
         late = trip.status == 'SCHEDULED' and trip.departure_time < now
-        lines.append(f'You drive {trip.route.name}, {_when(trip.departure_time)}. '
-                     f'{trip.total_seats - trip.available_seats} of {trip.total_seats} seats are '
+        lines.append(f'You drive {trip.route.name}, {_when(trip.departure_time)}, with '
+                     f'{trip.total_seats - trip.available_seats} of {trip.total_seats} seats '
                      'taken.' + (' It is time to start the ride.' if late else ''))
     if not lines:
         return 'You have no upcoming ride. Shall we find one?', FIND
@@ -126,6 +135,18 @@ def create_ride(user):
             'the ride is posted.'), CREATE
 
 
+def report(user):
+    text = ('Open the booking in My Rides, tap the menu in the top corner and choose "Report a '
+            'problem". You can add a picture. Our team checks the chat, the payment and the ride. '
+            'In the same menu you can block the person.')
+    last = user.disputes_made.first()
+    if last is None:
+        return text, RIDES
+    state = {'OPEN': 'it is with our team', 'WAITING': 'we wait for an answer'}.get(
+        last.status, 'it was accepted' if last.decision == 'UPHELD' else 'it was not accepted')
+    return f'Your last report, "{last.get_category_display()}": {state}.\n{text}', 'reports'
+
+
 def _say(text, screen=None):
     return lambda user: (text, screen)
 
@@ -178,10 +199,7 @@ ANSWERS = {
         'If you are in danger, press SOS now, or call the police on 15 or Rescue on 1122.\n\nSOS '
         'sends your location to your emergency contact and to our team, who will call you. Add '
         'the contact in your profile under "Emergency contact".', SOS),
-    'report': _say(
-        'Open the booking in My Rides, tap the menu in the top corner and choose "Report a '
-        'problem". You can add a picture. Our team checks the chat, the payment and the ride. In '
-        'the same menu you can block the person. Your reports are in your profile.', RIDES),
+    'report': report,
     'lost_item': _say(
         'Message or call the other person first: the chat stays open for 24 hours after the ride. '
         'If that does not help, open the booking and choose "Report a problem", then "Something '
@@ -199,19 +217,51 @@ ANSWERS = {
         'The other person sees the stars and the comment, but not your name.', RIDES),
     'human': _say(
         'Of course. Write to our team below, and we answer you here in the app.', 'team'),
+    'help': _say(
+        'I can look things up: rides to any place, rides and people on your route, your next ride, '
+        'payments, earnings, spending, your rating and your passengers.\n'
+        'I can do things for you: create a ride, cancel, accept or reject passengers, write to '
+        'your driver or passengers, show the pickup code, confirm a payment, give stars, start '
+        'and finish a ride, share your ride with your family, and change the language.\n'
+        'You always see it first and tap the button yourself.'),
     'off_topic': _say(
         'I only know about RideShare: rides, payments, your account and safety.'),
 }
 UNKNOWN = 'I am not sure I understood. Did you mean one of these? You can also write to our team.'
 
+# Answered from the database: (user, details of the question) -> {'text', 'screen', ...}
+LIVE = {
+    'find_rides': live.find_rides, 'route_rides': live.route_rides,
+    'route_people': live.route_people, 'spending': live.spending, 'my_rating': live.my_rating,
+    'my_vehicles': live.my_vehicles, 'my_stats': live.my_stats, 'news': live.news,
+}
+# Buttons that do something: (user, text) -> the same, or None when there is nothing to do.
+DOING = {
+    'cancel_booking': actions.cancel, 'my_passengers': actions.passengers,
+    'pickup_code': actions.pickup_code, 'negotiate': actions.negotiate, 'rating': actions.rate,
+    'ride_control': actions.ride_control, 'send_message': actions.message,
+    'share_ride': actions.share_ride, 'language': actions.language,
+}
+TOPICS = {*ANSWERS, *LIVE, *DOING}
 
-def answer(user, topic, maybe=()):
-    """{'text', 'screen', 'suggestions'}"""
-    if topic:
-        text, screen = ANSWERS[topic](user)
-    else:
-        text, screen = UNKNOWN, 'team'
-    more = [t for t in maybe if t in CHIPS]
+
+def _with_payments(user, text, screen):
+    lines, buttons = actions.money(user, text)
+    return {'text': '\n'.join([text, *lines]), 'screen': screen, 'actions': buttons}
+
+
+def answer(user, topic, text='', found=None, maybe=()):
+    """{'text', 'screen', 'suggestions', 'rides', 'actions'}. `found`: slots.read(text)."""
+    reply = None
+    if topic in LIVE:
+        reply = LIVE[topic](user, found or details.read(text))
+    elif topic in DOING:
+        reply = DOING[topic](user, text)
+    if reply is None:
+        words, screen = ANSWERS[topic](user) if topic else (UNKNOWN, 'team')
+        reply = (_with_payments(user, words, screen) if topic in ('my_payment', 'earnings')
+                 else {'text': words, 'screen': screen})
+    more = [t for t in maybe if t in CHIPS] or NEXT.get(topic, ())
     if topic in ('greeting', 'off_topic', '') and not more:
         more = START
-    return {'text': text, 'screen': screen, 'suggestions': [CHIPS[t] for t in more]}
+    return {'rides': [], 'actions': [], **reply, 'suggestions': [CHIPS[t] for t in more]}

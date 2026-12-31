@@ -218,6 +218,8 @@ class SafetyAlert(models.Model):
         TOO_FAST = 'TOO_FAST', 'Ride finished impossibly fast'
         SAME_PAIR = 'SAME_PAIR', 'Same two people, many rides in a day'
         CANCELS = 'CANCELS', 'Cancels confirmed rides often'
+        EARLY_DROP = 'EARLY_DROP', 'Passenger dropped off far from the destination'
+        NEW_PHOTO = 'NEW_PHOTO', 'Verified person changed the profile photo'
 
     LATE = (Kind.LATE_PASSENGER, Kind.LATE_DRIVER)
 

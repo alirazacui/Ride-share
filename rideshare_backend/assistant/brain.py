@@ -7,9 +7,12 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from common.ml import TextClassifier
+from common.ml import TextClassifier, text_features
+
+from .words import ideas
 
 DATA_FILE = Path(__file__).parent / 'data' / 'questions.txt'
+EXAM_FILE = Path(__file__).parent / 'data' / 'exam.txt'
 MODEL_FILE = Path(__file__).parent / 'data' / 'assistant_model.json'
 
 SURE = 0.5     # answer it
@@ -21,10 +24,10 @@ DANGER = re.compile(r'\b(danger|khatr[ae]|help me|bachao|kidnap\w*|threat\w*|dha
                     r'|خطرہ|خطرے|بچاؤ|دھمکی|اغوا|پستول|چاقو|حادثہ|ایمرجنسی', re.I)
 
 
-def examples():
-    """[(sentence, topic)] from questions.txt."""
+def examples(file=DATA_FILE):
+    """[(sentence, topic)]"""
     result, topic = [], None
-    for line in DATA_FILE.read_text().splitlines():
+    for line in file.read_text().splitlines():
         line = line.strip()
         if line.startswith('['):
             topic = line.strip('[]')
@@ -33,9 +36,20 @@ def examples():
     return result
 
 
+def features(text):
+    """Words, letter groups, and the ideas behind the words, alone and in pairs."""
+    found = ideas(text)
+    pairs = {'+'.join(sorted((a, b))) for a in found for b in found if a != b}
+    return text_features(text) + [f'i:{i}' for i in found] + [f'q:{p}' for p in sorted(pairs)]
+
+
+def train(rows):
+    return TextClassifier.train(rows, epochs=15, features=features)
+
+
 @lru_cache(maxsize=1)
 def classifier():
-    return TextClassifier.from_json(json.loads(MODEL_FILE.read_text()))
+    return TextClassifier.from_json(json.loads(MODEL_FILE.read_text()), features)
 
 
 @lru_cache(maxsize=1)

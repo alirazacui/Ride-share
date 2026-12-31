@@ -19,7 +19,7 @@ from .serializers import (
     BookingCreateSerializer, BookingSerializer, BroadcastSerializer, ChatMessageSerializer,
     ChatQuerySerializer, DriverBookingSerializer, OfferSerializer, PaySerializer,
     PaymentAnswerSerializer, PaymentSerializer, PickupCodeSerializer, RatingSerializer,
-    ReasonSerializer, ReviewSerializer, VerifyPickupSerializer,
+    ReasonSerializer, ReviewSerializer, SureSerializer, VerifyPickupSerializer,
 )
 
 RELATED = ('trip__route', 'trip__driver', 'trip__vehicle', 'passenger', 'from_stop', 'to_stop',
@@ -98,6 +98,8 @@ class ChatMixin:
         other = booking.passenger if driver.id == request.user.id else driver
         return Response({
             'other': other.full_name,
+            'photo': (request.build_absolute_uri(other.profile_photo.url)
+                      if other.profile_photo else None),
             'can_send': services.chat_open(booking),
             'seen_up_to': seen or 0,  # my newest message the other side has read
             'has_more': len(rows) > self.CHAT_PAGE,
@@ -107,12 +109,24 @@ class ChatMixin:
 
 
 class ReachedMixin:
-    @extend_schema(request=None)
+    @extend_schema(request=SureSerializer)
     @action(detail=True, methods=['post'])
     def reached(self, request, pk=None):
-        """The passenger got off. Either side can say it; payment opens."""
+        """
+        The passenger got off. Either side can say it; payment opens. With `{"sure": false}`
+        it answers `not_there_yet` when that looks too early.
+        """
         booking = self.get_object()
-        services.reached(booking, by_driver=booking.trip.driver_id == request.user.id)
+        services.reached(booking, by_driver=booking.trip.driver_id == request.user.id,
+                         sure=SureSerializer.read(request))
+        return self._respond(self.get_object())
+
+    @extend_schema(request=None)
+    @action(detail=True, methods=['post'], url_path='undo-reached')
+    def undo_reached(self, request, pk=None):
+        """Tapped by mistake, or the passenger is still in the car."""
+        booking = self.get_object()
+        services.undo_drop(booking, by_driver=booking.trip.driver_id == request.user.id)
         return self._respond(self.get_object())
 
 

@@ -1,0 +1,127 @@
+# The exam: sentences the model is NEVER trained on, written after the training sentences
+# were finished. `manage.py train_assistant` shows how many it understands. Do not copy them
+# to questions.txt, and do not change the training to fit them: write new ones instead.
+
+[find_rides]
+is some driver heading to sialkot on monday morning
+bhai jaan gujranwala ke liye sasti si gaari dhoond do
+پنڈی جانے والی کوئی سستی گاڑی ہے
+[route_rides]
+could you look up the rides that pass along my route tonight
+zara dekhna mere route par kal subah kitni gaariyan hain
+میرے راستے والی رائیڈز چیک کرو
+[route_people]
+what is the number of people on the road at the moment
+is waqt mere raste par kitna rush hai
+اس وقت ایپ سے کتنے لوگ سفر میں ہیں
+[my_passengers]
+did somebody take a seat in my car for tomorrow
+jo request aayi hai usay qabool kar lo
+میری گاڑی میں کون کون بیٹھے گا
+[spending]
+tell me my ride expenses for this month
+is mahine safar par mera kitna kharcha aaya hai
+[my_rating]
+do people like me as a driver, how many stars
+meri driver rating kitne star hai
+[news]
+are there any unread messages waiting
+mere notifications mein kya aaya hai
+[my_vehicles]
+did you already verify my suzuki alto
+meri nayi gaari ki verification ho gayi
+[my_stats]
+total kilometers I have driven with the app
+maine kitne logon ko ab tak le jaya hai
+[ride_control]
+we are there now, complete the ride please
+ab ride shuru kar do sab baith gaye hain
+رائیڈ مکمل ہو گئی ہے ختم کر دو
+[send_message]
+inform my driver that I need five more minutes
+sab passengers ko bolo main traffic mein phansa hoon
+ڈرائیور کو کہہ دو میں سکول کے سامنے کھڑا ہوں
+[share_ride]
+give my wife a link to watch my journey
+abbu ko link bhejo ke wo meri ride dekh saken
+[language]
+could the whole app be shown in urdu
+app ki language wapis english kar do
+[help]
+which jobs can you do for me
+aap se kis kis cheez ke bare mein pooch sakta hoon
+[create_ride]
+publish a ride for me tomorrow evening from multan to khanewal
+mere liye aaj shaam ki ride create karo 2 seats
+[next_ride]
+which ride do I have coming up next
+kal mujhe kitne baje nikalna hai apni ride ke liye
+[my_payment]
+do I still owe the driver something for yesterday
+kya meri taraf koi payment baqi hai
+[how_to_pay]
+is it possible to pay by bank transfer instead of cash
+driver ko kiraya dene ka kya tareeqa hai
+[earnings]
+how much income did my rides bring this month
+aaj gaari se kitni kamai hui
+[verification]
+how many days until my profile gets verified
+mera shanakhti card kab check hoga
+[book_ride]
+what are the steps for reserving a seat
+main ride kaise book kar sakti hoon
+[cancel_booking]
+please remove my seat, I am sick
+mujhe apni booking cancel karwani hai
+[offer_ride]
+which papers do I need to become a driver
+apni car register karne ka kya tareeqa hai
+[fare]
+how does the app work out the price of a seat
+lamba safar ho to kiraya kaise lagta hai
+[negotiate]
+may I send the driver a smaller price
+driver se rate kam karwana chahta hoon
+[pickup_code]
+where can I read the code for the driver
+mujhe pickup wala code nahi mil raha
+[track]
+can I watch the car coming on the map
+driver abhi kahan tak pohancha hai
+[sos]
+I feel unsafe in this car
+gaari ka accident ho gaya hai jaldi madad karo
+[report]
+the driver shouted at me, I want to report it
+mujhe ek passenger ki shikayat karni hai
+[lost_item]
+my headphones stayed on the back seat
+mera charger driver ki gaari mein reh gaya
+[password]
+I want a different password for my account
+login karte hue password galat aa raha hai
+[profile]
+how do I put a new picture on my profile
+apna address badalna hai profile mein
+[rating]
+how do I give someone a review after the trip
+driver ko 4 stars dena chahta hoon
+[human]
+is there a phone number to reach your office
+kisi asli insan se rabta karwao
+[saved_route]
+warn me when a new ride appears on my daily way
+office ka rasta save kar do roz jana hota hai
+[safe_place]
+add my hostel as a safe place
+jab main hostel pohanchun to abbu ko email chali jaye
+[greeting]
+good morning my friend
+assalam o alaikum janab
+[thanks]
+okay thank you very much
+bohat acha shukriya dost
+[off_topic]
+how tall is mount everest
+mujhe koi acha gana batao

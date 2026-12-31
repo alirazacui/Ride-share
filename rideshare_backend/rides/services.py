@@ -25,6 +25,7 @@ from django.db.models.functions import Cast
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from accounts.models import User
 from common.geo import haversine_km, path_length_km
 from notifications.models import Notification
 from notifications.services import notify
@@ -219,6 +220,25 @@ def _range(middle, half):
     return tuple(Decimal(str(round(v, 6))) for v in (middle - half, middle + half))
 
 
+def open_trips(user):
+    """Rides this user can still join: coming up, not their own, nobody blocked."""
+    trips = (Trip.objects
+             .filter(status=Trip.Status.SCHEDULED, departure_time__gt=timezone.now(),
+                     driver__is_active=True)
+             .exclude(driver=user)
+             # Blocked either way (bookings.Block).
+             .exclude(driver__blocks_made__blocked=user)
+             .exclude(driver__blocks_received__blocker=user)
+             .select_related('driver', 'vehicle', 'route')
+             .prefetch_related('route__stops'))
+    # Respect driver-imposed gender rules: hide rides the user can never join.
+    if user.gender == User.Gender.MALE:
+        trips = trips.exclude(gender_preference=Trip.GenderPreference.FEMALE_ONLY)
+    elif user.gender == User.Gender.FEMALE:
+        trips = trips.exclude(gender_preference=Trip.GenderPreference.MALE_ONLY)
+    return trips
+
+
 def active_booking_statuses():
     from bookings.models import Booking  # local import: bookings depends on rides
     return (Booking.Status.REQUESTED, Booking.Status.ACCEPTED)
@@ -275,8 +295,12 @@ def start_trip(trip):
 
 
 @transaction.atomic
-def complete_trip(trip):
+def complete_trip(trip, sure=True):
     from bookings import services as booking_services
+    if not sure:
+        booking_services.check_complete(trip)
+    for booking in trip.bookings.filter(status='IN_PROGRESS').select_related('passenger'):
+        booking_services.tell_admin_if_far(booking)  # before the positions are deleted
     trip.status = Trip.Status.COMPLETED
     trip.completed_at = timezone.now()
     trip.save(update_fields=['status', 'completed_at', 'updated_at'])

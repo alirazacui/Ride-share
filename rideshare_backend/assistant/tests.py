@@ -20,7 +20,7 @@ class AssistantTests(RideCase):
 
     def test_every_topic_has_an_answer(self):
         topics = {topic for _, topic in brain.examples()}
-        self.assertEqual(topics, set(answers.ANSWERS))
+        self.assertEqual(topics, answers.TOPICS)
         self.assertEqual(topics, set(brain.classifier().labels))
         for topic in topics:
             self.assertTrue(answers.answer(self.sara, topic)['text'])

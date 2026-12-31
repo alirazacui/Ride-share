@@ -110,6 +110,7 @@ class BookingSerializer(serializers.ModelSerializer):
     can_report = serializers.SerializerMethodField()
     unread_messages = serializers.SerializerMethodField()
     cancel_pause_hours = serializers.SerializerMethodField()
+    can_undo_drop = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -122,12 +123,15 @@ class BookingSerializer(serializers.ModelSerializer):
                   'cancellation_reason', 'cancelled_by',
                   'payment', 'can_rate', 'my_rating',
                   'can_chat', 'unread_messages', 'can_report', 'cancel_pause_hours',
-                  'picked_up_at', 'responded_at', 'created_at', 'updated_at')
+                  'can_undo_drop', 'picked_up_at', 'responded_at', 'created_at', 'updated_at')
         read_only_fields = fields
 
     def get_cancel_pause_hours(self, obj) -> int:
         """The passenger's pause if they cancel now, so the app can warn first."""
         return pauses.passenger_hours(obj)
+
+    def get_can_undo_drop(self, obj) -> bool:
+        return services.can_undo_drop(obj, by_driver=self.rates == Booking.Party.PASSENGER)
 
     @staticmethod
     def _place(name, lat, lng, km, stop):
@@ -225,6 +229,18 @@ class PickupCodeSerializer(serializers.ModelSerializer):
 class VerifyPickupSerializer(serializers.Serializer):
     code = serializers.RegexField(r'^\d+$', max_length=8,
                                   error_messages={'invalid': 'Enter the digits of the code.'})
+
+
+class SureSerializer(serializers.Serializer):
+    """False: warn me first when this looks like a mistake."""
+
+    sure = serializers.BooleanField(default=True)
+
+    @classmethod
+    def read(cls, request):
+        serializer = cls(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data['sure']
 
 
 class PaymentDetailSerializer(serializers.ModelSerializer):

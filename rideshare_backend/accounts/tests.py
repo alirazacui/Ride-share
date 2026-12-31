@@ -158,3 +158,25 @@ class ProfileTests(APITestCase):
             for email in ('new@example.com', 'new@example.com', 'nobody@example.com'))
         self.assertEqual([first.status_code, again.status_code, unknown.status_code], [200] * 3)
         self.assertEqual(again.data, unknown.data)
+
+
+class ProfilePhotoTests(APITestCase):
+    def test_a_verified_person_can_change_the_photo_and_the_admin_is_told(self):
+        from common.testing import client_for, image, make_user
+        from safety.models import SafetyAlert
+        user = make_user('photo@example.com')
+        client = client_for(user)
+
+        def send():
+            return client.patch('/api/v1/profile/', {'profile_photo': image()},
+                                format='multipart')
+        first = send()
+        self.assertEqual(first.status_code, 200, first.data)
+        self.assertTrue(first.data['profile_photo'])
+        alerts = SafetyAlert.objects.filter(kind='NEW_PHOTO', user=user)
+        self.assertEqual(alerts.count(), 0)  # nothing was replaced
+        self.assertNotEqual(send().data['profile_photo'], first.data['profile_photo'])
+        send()
+        self.assertEqual(alerts.count(), 1)  # one note until an admin looked
+        self.assertEqual(client.patch('/api/v1/profile/', {'cnic_front': image()},
+                                      format='multipart').status_code, 400)

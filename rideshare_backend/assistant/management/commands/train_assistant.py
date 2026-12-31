@@ -5,14 +5,13 @@ from collections import Counter, defaultdict
 
 from django.core.management.base import BaseCommand
 
-from assistant.brain import MODEL_FILE, SURE, classifier, examples
-from common.ml import TextClassifier
+from assistant.brain import EXAM_FILE, MODEL_FILE, SURE, classifier, examples, train
 
 
 def _test(part):
     """[(right topic, guess, chance)] for sentences the model was not trained on."""
-    train, held_out = part
-    model = TextClassifier.train(train)
+    known, held_out = part
+    model = train(known)
     return [(topic, *(model.predict(text) or [('', 0)])[0]) for text, topic in held_out]
 
 
@@ -39,8 +38,10 @@ class Command(BaseCommand):
         mistakes = Counter()
         jobs = [([r for j, p in enumerate(parts) if j != i for r in p], held_out)
                 for i, held_out in enumerate(parts)]
-        with Pool(3) as pool:
+        with Pool(4) as pool:  # the final model and the tests at the same time
+            final = pool.apply_async(train, (data,))
             answers = pool.map(_test, jobs)
+            model = final.get()
         for part in answers:
             for topic, guess, chance in part:
                 right += guess == topic
@@ -61,7 +62,15 @@ class Command(BaseCommand):
             f'  sure enough to answer:            {results["answered"]:.1%}\n'
             f'  right when it answers:            {results["right_when_answered"]:.1%}\n'
             f'Most common mistakes: {mistakes.most_common(8)}')
-        model = TextClassifier.train(data)
+        # Written separately and never trained on, so nothing in it looks familiar by accident.
+        exam = [(text, topic, *(model.predict(text) or [('', 0)])[0])
+                for text, topic in examples(EXAM_FILE)]
+        passed = sum(topic == guess for _, topic, guess, _ in exam)
+        results['exam'] = f'{passed}/{len(exam)}'
+        self.stdout.write(f'Exam: {passed} of {len(exam)} new sentences understood.')
+        for text, topic, guess, chance in exam:
+            if topic != guess:
+                self.stdout.write(f'  {text!r}: {topic}, it said {guess} ({chance:.0%})')
         MODEL_FILE.write_text(json.dumps({'test_results': results, **model.to_json()},
                                          separators=(',', ':')))
         classifier.cache_clear()
