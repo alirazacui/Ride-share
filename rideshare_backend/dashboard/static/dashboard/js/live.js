@@ -7,7 +7,7 @@
   const COLORS = { sos: '#c62828', moving: '#006b58', waiting: '#d97706' };
 
   const map = L.map('map').setView([30.3753, 69.3451], 5); // Pakistan
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19, referrerPolicy: 'origin' }).addTo(map);
 
   const markers = new Map(); // key -> marker
   let rides = [];

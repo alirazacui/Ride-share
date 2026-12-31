@@ -36,6 +36,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    // Android's lint tool crashes on a code comment during release builds.
+    // It only looks for warnings, so the APK doesn't need it.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {

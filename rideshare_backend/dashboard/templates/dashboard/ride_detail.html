@@ -68,7 +68,7 @@
 <script>
   const data = JSON.parse(document.getElementById('map-data').textContent);
   const map = L.map('map');
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', referrerPolicy: 'origin' }).addTo(map);
   const line = L.polyline(data.path, { color: '#006b58', weight: 5 }).addTo(map);
   data.stops.forEach((s, i) => {
     const color = i === 0 ? '#2e7d32' : (i === data.stops.length - 1 ? '#c62828' : '#6f7975');
