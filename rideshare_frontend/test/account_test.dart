@@ -339,6 +339,11 @@ void main() {
     await tester.tap(find.text('Report a problem'));
     await settle(tester);
 
+    await tester.scrollUntilVisible(
+      find.text('Send report'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.enterText(find.byType(TextField), 'He asked for more money');
     await tap(tester, find.text('Send report'));
     expect(find.text('Please choose what the problem is.'), findsOneWidget);

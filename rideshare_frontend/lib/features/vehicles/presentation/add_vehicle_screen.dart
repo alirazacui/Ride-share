@@ -1,7 +1,11 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
+import '../../../core/widgets/intro_card.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -152,20 +156,30 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   Widget build(BuildContext context) {
     final yearNow = DateTime.now().year;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        title: Text(
-          _old == null ? 'Add your vehicle' : 'Edit vehicle',
-          style: AppText.headlineSm,
-        ),
-        backgroundColor: AppColors.surface,
+      appBar: BrandBar(
+        title: _old == null ? 'Add your vehicle' : 'Edit vehicle',
       ),
       body: SafeArea(
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
+              IntroCard(
+                icon: Icons.directions_car_rounded,
+                around: const [
+                  Icons.verified_rounded,
+                  Icons.photo_camera_rounded,
+                  Icons.local_gas_station_rounded,
+                ],
+                title: _old == null
+                    ? 'Your car, your route'
+                    : 'Keep it correct',
+                text:
+                    'Passengers find you by the photo, the colour and the '
+                    'number plate.',
+              ),
+              const SizedBox(height: 20),
               if (_old?.isVerified ?? false) ...[
                 const Text(
                   'If you change the type, company, model, number plate or '
@@ -476,7 +490,7 @@ class _SeatsTile extends StatelessWidget {
           ),
           if (!fixed)
             IconButton.filledTonal(
-              tooltip: 'Fewer seats',
+              tooltip: tr('Fewer seats'),
               onPressed: onChanged == null || seats <= type.minSeats
                   ? null
                   : () => onChanged!(seats - 1),
@@ -492,7 +506,7 @@ class _SeatsTile extends StatelessWidget {
           ),
           if (!fixed)
             IconButton.filled(
-              tooltip: 'More seats',
+              tooltip: tr('More seats'),
               onPressed: onChanged == null || seats >= type.maxSeats
                   ? null
                   : () => onChanged!(seats + 1),

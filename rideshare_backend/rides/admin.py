@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import FareSettings, Route, RouteStop, Trip
+from .models import FareSettings, Route, RouteStop, SafePlace, SavedRoute, Trip
 
 
 @admin.register(FareSettings)
@@ -45,3 +45,18 @@ class TripAdmin(admin.ModelAdmin):
     search_fields = ('route__name', 'driver__email', 'vehicle__plate_number')
     raw_id_fields = ('driver', 'vehicle', 'route')
     date_hierarchy = 'departure_time'
+
+
+@admin.register(SavedRoute)
+class SavedRouteAdmin(admin.ModelAdmin):
+    list_display = ('name', 'user', 'from_name', 'to_name', 'leave_at', 'alerts')
+    list_filter = ('alerts',)
+    search_fields = ('name', 'user__email', 'from_name', 'to_name')
+    raw_id_fields = ('user',)
+
+
+@admin.register(SafePlace)
+class SafePlaceAdmin(admin.ModelAdmin):
+    list_display = ('name', 'user', 'address')
+    search_fields = ('name', 'user__email')
+    raw_id_fields = ('user',)

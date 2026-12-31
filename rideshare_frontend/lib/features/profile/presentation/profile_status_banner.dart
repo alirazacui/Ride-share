@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -173,7 +174,7 @@ class _BannerCard extends StatelessWidget {
           ),
           if (content.action != null)
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
                 onPressed: onAction,
                 style: TextButton.styleFrom(

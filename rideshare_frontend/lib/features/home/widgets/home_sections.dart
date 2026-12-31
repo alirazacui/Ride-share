@@ -2,7 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
 
 import '../../../core/widgets/osm_tiles.dart';
 import '../../safety/presentation/sos_button.dart';
@@ -60,36 +61,21 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
                           Row(
                             children: [
                               Flexible(
-                                child: Text(
-                                  'Ride Share',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppText.headlineSm.copyWith(
-                                    color: AppColors.primaryDeep,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.secondaryFixed,
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                                child: Text(
-                                  'PK',
-                                  style: AppText.labelSm.copyWith(
-                                    color: const Color(0xFF002019),
+                                child: FittedBox(
+                                  child: Text(
+                                    'Ride Share',
+                                    style: AppText.headlineSm.copyWith(
+                                      color: AppColors.primaryDeep,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),
                             ],
                           ),
                           const Text(
-                            'Share your commute',
+                            'Share your way',
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.labelSm,
                           ),
@@ -100,7 +86,7 @@ class HomeHeader extends StatelessWidget implements PreferredSizeWidget {
                     const NotificationBell(),
                     Semantics(
                       button: true,
-                      label: 'Your profile',
+                      label: tr('Your profile'),
                       child: InkWell(
                         customBorder: const CircleBorder(),
                         onTap: onAvatarTap,
@@ -341,7 +327,7 @@ class MapPreviewCard extends StatelessWidget {
                   bottom: 12,
                   right: 12,
                   child: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -436,19 +422,20 @@ class SafetyPromiseCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text.rich(
                   TextSpan(
-                    text:
-                        "Every driver's CNIC, driving license and vehicle papers are "
-                        'checked by our team before they can offer a ride. Choose '
-                        'women-only rides and ',
+                    text: tr(
+                      "Every driver's CNIC, driving license and vehicle papers are "
+                      'checked by our team before they can offer a ride. Choose '
+                      'women-only rides and ',
+                    ),
                     children: [
                       TextSpan(
-                        text: 'share petrol costs',
+                        text: tr('share petrol costs'),
                         style: AppText.bodySm.copyWith(
                           color: AppColors.primaryDeep,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const TextSpan(text: ' with people on your route.'),
+                      TextSpan(text: tr(' with people on your route.')),
                     ],
                   ),
                   style: AppText.bodySm.copyWith(height: 1.5),
@@ -693,6 +680,7 @@ class RideCardSkeleton extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        boxShadow: AppColors.softShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

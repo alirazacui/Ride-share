@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/widgets/osm_tiles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -150,8 +153,8 @@ class _LiveRideScreenState extends State<LiveRideScreen> {
     final ride = mine ? _tracker.ride : null;
     final route = mine ? _tracker.route : null;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Live map', style: AppText.headlineSm),
+      appBar: BrandBar(
+        title: 'Live map',
         actions: const [
           Padding(padding: EdgeInsets.only(right: 12), child: SosButton()),
         ],
@@ -289,7 +292,7 @@ class _LiveRideScreenState extends State<LiveRideScreen> {
           right: 12,
           top: 12,
           child: FloatingActionButton.small(
-            tooltip: 'Follow the ride',
+            tooltip: tr('Follow the ride'),
             backgroundColor: Colors.white,
             foregroundColor: AppColors.primaryDeep,
             onPressed: () {
@@ -379,7 +382,7 @@ class _LiveRideScreenState extends State<LiveRideScreen> {
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 250),
                 layoutBuilder: (current, previous) => Stack(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   children: [...previous, ?current],
                 ),
                 child: Text(
@@ -451,7 +454,7 @@ class _LiveRideScreenState extends State<LiveRideScreen> {
                   if (phone?.phone != null) ...[
                     const SizedBox(width: 8),
                     IconButton.filledTonal(
-                      tooltip: 'Call ${phone!.firstName}',
+                      tooltip: tr('Call ${phone!.firstName}'),
                       constraints: const BoxConstraints.tightFor(
                         width: 54,
                         height: 54,

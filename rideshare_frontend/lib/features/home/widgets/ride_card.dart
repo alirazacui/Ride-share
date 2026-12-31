@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -420,8 +420,8 @@ class RouteTimeline extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            left: 4,
+          PositionedDirectional(
+            start: 4,
             top: 8,
             bottom: 8,
             child: Container(width: 2, color: lineColor),
@@ -524,7 +524,7 @@ class _Footer extends StatelessWidget {
               child: Icon(
                 Icons.info_outline,
                 size: 20,
-                semanticLabel: 'Ride details',
+                semanticLabel: tr('Ride details'),
                 color: rose ? AppColors.rose : AppColors.onSurfaceVariant,
               ),
             ),

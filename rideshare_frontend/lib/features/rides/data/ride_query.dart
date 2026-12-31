@@ -70,7 +70,7 @@ class RideQuery {
     } else if (pickupText.isNotEmpty)
       'from_q': pickupText,
     if (dropoffText.isNotEmpty) 'to_q': dropoffText,
-    if (date != null) 'date': DateFormat('yyyy-MM-dd').format(date!),
+    if (date != null) 'date': DateFormat('yyyy-MM-dd', 'en_US').format(date!),
     if (seats > 1) 'seats': '$seats',
     if (womenOnly) 'gender_preference': 'FEMALE_ONLY',
     if (menOnly) 'gender_preference': 'MALE_ONLY',

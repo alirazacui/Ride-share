@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 import '../theme/app_colors.dart';
 
@@ -48,7 +48,7 @@ class ErrorBanner extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null)
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: onAction,
                   style: TextButton.styleFrom(foregroundColor: AppColors.error),

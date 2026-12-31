@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 import '../network/api_exception.dart';
 import '../theme/app_colors.dart';
@@ -77,9 +77,17 @@ class _RetryWhileOfflineState extends State<RetryWhileOffline> {
 
 /// Slides in above the whole app while the server cannot be reached.
 class OfflineBar extends StatelessWidget {
-  const OfflineBar({super.key, required this.offline, required this.child});
+  const OfflineBar({
+    super.key,
+    required this.offline,
+    required this.onRetry,
+    required this.child,
+  });
 
   final ValueNotifier<bool> offline;
+
+  /// Looks for the server again; pages without a list have nothing to reload.
+  final Future<void> Function() onRetry;
   final Widget child;
 
   @override
@@ -107,6 +115,7 @@ class OfflineBar extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          RetryWhileOffline(onRetry: onRetry),
                           const Icon(
                             Icons.wifi_off_rounded,
                             size: 18,

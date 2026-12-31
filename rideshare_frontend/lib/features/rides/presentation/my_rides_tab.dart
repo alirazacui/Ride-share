@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/widgets/appear_in.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -141,16 +143,14 @@ class _MyRidesTabState extends State<MyRidesTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        title: const Text('My Rides', style: AppText.headlineSm),
-        backgroundColor: AppColors.surface,
-        scrolledUnderElevation: 0,
+      appBar: BrandBar(
+        title: 'My Rides',
+        subtitle: 'Seats you booked and rides you offer',
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: _Switch(
               labels: const ['Booked by me', 'Offered by me'],
               selected: _offered ? 1 : 0,
@@ -280,7 +280,7 @@ class _Switch extends StatelessWidget {
                 ? Duration.zero
                 : const Duration(milliseconds: 260),
             curve: Curves.easeOutCubic,
-            alignment: Alignment(selected == 0 ? -1 : 1, 0),
+            alignment: AlignmentDirectional(selected == 0 ? -1 : 1, 0),
             child: FractionallySizedBox(
               widthFactor: 1 / labels.length,
               heightFactor: 1,

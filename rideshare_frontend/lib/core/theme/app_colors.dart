@@ -9,6 +9,23 @@ abstract final class AppColors {
   static const Color primary = Color(0xFF055842); // dark green (logo lines)
   static const Color accent = Color(0xFF84F4BC); // mint (logo highlights)
 
+  static const List<Color> brandGradient = [
+    Color(0xFF004337),
+    Color(0xFF055842),
+    Color(0xFF0F8A6A),
+  ];
+  static const List<Color> dangerGradient = [
+    Color(0xFF8C1D18),
+    Color(0xFFB3261E),
+    Color(0xFFE0483E),
+  ];
+  static const Color onBrandSoft = Color(0xFFCFF5E4);
+
+  /// Under white cards. Green, because a black shadow looks grey on mint.
+  static const List<BoxShadow> softShadow = [
+    BoxShadow(color: Color(0x14055842), blurRadius: 22, offset: Offset(0, 8)),
+  ];
+
   // Design tokens
   static const Color primaryDeep = Color(0xFF004337);
   static const Color primaryContainer = Color(0xFF0D5C4D);

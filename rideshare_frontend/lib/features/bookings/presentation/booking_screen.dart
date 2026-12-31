@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -352,19 +354,14 @@ class _BookingScreenState extends State<BookingScreen> {
   Widget build(BuildContext context) {
     final b = _booking;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          widget.asDriver ? 'Booking request' : 'Your booking',
-          style: AppText.headlineSm,
-        ),
+      appBar: BrandBar(
+        title: widget.asDriver ? 'Booking request' : 'Your booking',
         actions: [
           if (b != null &&
               (b.status == 'IN_PROGRESS' || b.status == 'ACCEPTED'))
             const SosButton(),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: tr('Refresh'),
             onPressed: _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -718,6 +715,7 @@ class _Card extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
+      boxShadow: AppColors.softShadow,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -851,7 +849,7 @@ class _TripCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label.toUpperCase(), style: AppText.fieldLabel),
+            Text(tr(label).toUpperCase(), style: AppText.fieldLabel),
             Text(name, style: AppText.labelMd),
           ],
         ),
@@ -922,8 +920,8 @@ class _OffersCard extends StatelessWidget {
           for (final offer in booking.offers)
             Align(
               alignment: offer.madeBy == mine
-                  ? Alignment.centerRight
-                  : Alignment.centerLeft,
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.centerStart,
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 padding: const EdgeInsets.symmetric(

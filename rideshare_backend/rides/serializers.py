@@ -7,11 +7,12 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from accounts.serializers import PublicUserSerializer
+from common.geo import haversine_km
 from vehicles.models import Vehicle
 from vehicles.serializers import VehicleSummarySerializer
 
-from . import services
-from .models import FareSettings, Route, RouteStop, Trip
+from . import saved, services
+from .models import FareSettings, Route, RouteStop, SafePlace, SavedRoute, Trip
 
 MAX_STOPS = 15
 
@@ -360,6 +361,7 @@ class TripWriteSerializer(_RouteInputMixin, serializers.ModelSerializer):
                 'route': services.save_route(
                     driver, route['stops'], route.get('geometry'), route.get('route_name', ''),
                     route.get('estimated_duration_minutes'))})
+        saved.announce(trip)
         return trip
 
     @transaction.atomic
@@ -424,3 +426,29 @@ class LiveLocationSerializer(serializers.Serializer):
     def validate(self, attrs):
         # Always overwrite the old values: a missing heading is unknown, not unchanged.
         return {'accuracy_m': None, 'heading': None, 'speed_kmh': None, **attrs}
+
+
+class SavedRouteSerializer(serializers.ModelSerializer):
+    days = serializers.ListField(
+        child=serializers.IntegerField(min_value=0, max_value=6), required=False, max_length=7)
+
+    class Meta:
+        model = SavedRoute
+        fields = ('id', 'name', 'from_name', 'from_latitude', 'from_longitude', 'to_name',
+                  'to_latitude', 'to_longitude', 'leave_at', 'days', 'alerts')
+
+    def validate_days(self, value):
+        return sorted(set(value))
+
+    def validate(self, attrs):
+        points = [attrs.get(name, getattr(self.instance, name, None)) for name in (
+            'from_latitude', 'from_longitude', 'to_latitude', 'to_longitude')]
+        if haversine_km(*points) < .5:
+            raise serializers.ValidationError('The two places are too close to each other.')
+        return attrs
+
+
+class SafePlaceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SafePlace
+        fields = ('id', 'name', 'address', 'latitude', 'longitude')

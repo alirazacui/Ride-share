@@ -13,6 +13,7 @@ class AnswerSerializer(serializers.Serializer):
     text = serializers.CharField()
     screen = serializers.CharField(allow_null=True)
     suggestions = serializers.ListField(child=serializers.CharField())
+    ride = serializers.DictField(required=False, help_text='What a new ride needs, as far as said')
 
 
 class FeedbackSerializer(serializers.Serializer):

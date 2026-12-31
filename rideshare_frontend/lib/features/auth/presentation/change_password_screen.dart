@@ -1,9 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
+import '../../../core/widgets/intro_card.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/utils/open_screen.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/busy_button.dart';
@@ -62,15 +63,19 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.surface,
-    appBar: AppBar(
-      title: const Text('Change password', style: AppText.headlineSm),
-    ),
+    appBar: BrandBar(title: 'Change password'),
     body: Form(
       key: _form,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const IntroCard(
+            icon: Icons.lock_rounded,
+            around: [Icons.key_rounded, Icons.shield_rounded],
+            title: 'Keep your account safe',
+            text: 'After the change, every other phone is signed out.',
+          ),
+          const SizedBox(height: 20),
           if (_error != null) ...[
             ErrorBanner(_error!),
             const SizedBox(height: 16),

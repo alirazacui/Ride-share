@@ -1,7 +1,14 @@
-# What people ask, one per line, under its topic. English and Roman Urdu.
+# What people ask, one per line, under its topic. English, Roman Urdu and Urdu.
 # After changing this file run: manage.py train_assistant
 
 [greeting]
+السلام علیکم
+سلام
+کیا حال ہے
+آپ کیسے ہیں
+ہیلو
+صبح بخیر
+کیا آپ میری مدد کر سکتے ہیں
 hello there
 salam kya haal hai
 hy
@@ -32,6 +39,14 @@ good evening
 hey
 
 [thanks]
+شکریہ
+بہت شکریہ
+ٹھیک ہے
+سمجھ آ گیا
+اللہ حافظ
+خدا حافظ
+مہربانی
+جزاک اللہ
 thank you
 thanks a lot
 shukria
@@ -65,6 +80,14 @@ bye
 allah hafiz
 
 [next_ride]
+میری اگلی رائڈ کب ہے
+اگلی رائڈ کتنے بجے ہے
+کیا آج میری کوئی رائڈ ہے
+میری آنے والی رائڈز دکھائیں
+کیا میری سیٹ کنفرم ہے
+کل میری رائڈ ہے کیا
+میرا اگلا سفر کب ہے
+میرا ڈرائیور کون ہے
 tell me about my next ride
 next ride details
 agli ride batao
@@ -107,6 +130,12 @@ meri ride ka status batao
 upcoming bookings
 
 [my_payment]
+کیا مجھے کچھ ادا کرنا ہے
+میرے ذمے کتنے پیسے ہیں
+میری ادائیگی باقی ہے کیا
+کتنے پیسے دینے ہیں
+میری پیمنٹ کا کیا بنا
+کیا ڈرائیور نے پیسے وصول کر لیے
 what do I still have to pay
 how much is my bill
 mera bill kitna hai
@@ -142,6 +171,13 @@ I paid but it still shows pending
 maine paise de diye lekin pending dikha raha hai
 
 [how_to_pay]
+ڈرائیور کو پیسے کیسے دوں
+ادائیگی کیسے کروں
+کیا میں جاز کیش سے ادا کر سکتا ہوں
+کیا کارڈ سے ادائیگی ہو سکتی ہے
+پیسے نقد دینے ہیں یا بینک سے
+کرایہ کیسے ادا کرنا ہے
+ایزی پیسہ سے ادائیگی
 how to pay
 what are the ways to pay
 can I pay with jazzcash
@@ -177,6 +213,12 @@ how does payment work
 paise kaise dene hain
 
 [earnings]
+میں نے کتنا کمایا
+میری کمائی کتنی ہے
+اس مہینے کی کمائی دکھائیں
+میری آمدنی کہاں دیکھوں
+کل کتنے پیسے کمائے
+میری کل کمائی
 my earnings
 meri earnings dikhao
 how much have I earned so far
@@ -207,6 +249,13 @@ how much have passengers paid me
 kitne paise kamaye maine
 
 [verification]
+کیا میرا اکاؤنٹ تصدیق شدہ ہے
+میری تصدیق کب ہوگی
+میرا شناختی کارڈ منظور ہوا
+میرا لائسنس چیک ہو گیا کیا
+تصدیق میں کتنا وقت لگتا ہے
+میرا پروفائل منظور کیوں نہیں ہوا
+شناختی کارڈ کیوں مسترد ہوا
 when will my account be approved
 mera account kab approve hoga
 account approved or not
@@ -246,6 +295,13 @@ documents kab check honge
 my profile status
 
 [book_ride]
+رائڈ کیسے بک کروں
+سیٹ کیسے بک کرتے ہیں
+مجھے رائڈ چاہیے
+رائڈ کیسے ڈھونڈوں
+یونیورسٹی جانے کے لیے رائڈ چاہیے
+بکنگ کا طریقہ بتائیں
+سیٹ بک کرنی ہے
 find me a ride
 ride book karni hai
 I need a ride
@@ -285,6 +341,13 @@ no rides are showing
 koi ride nazar nahi aa rahi
 
 [cancel_booking]
+بکنگ کیسے کینسل کروں
+رائڈ منسوخ کرنی ہے
+سیٹ کینسل کرنی ہے
+کینسل کرنے پر جرمانہ ہے کیا
+میں نہیں جا رہا رائڈ کینسل کرو
+بکنگ منسوخ کرنے کا طریقہ
+اگر میں کینسل کروں تو کیا ہوگا
 cancel booking
 booking khatam karni hai
 how can I cancel
@@ -321,6 +384,13 @@ remove my request
 request wapis leni hai
 
 [offer_ride]
+میں ڈرائیور کیسے بنوں
+رائڈ کیسے آفر کروں
+گاڑی کیسے شامل کروں
+لائسنس کہاں اپلوڈ کروں
+اپنی گاڑی سے کمانا ہے
+ڈرائیور بننے کے لیے کیا چاہیے
+میری گاڑی ہے رائڈ دینی ہے
 I have a car and want to share it
 meri gaari hai ride deni hai
 how can I drive with rideshare
@@ -361,6 +431,12 @@ edit my vehicle
 change car details
 
 [fare]
+کرایہ کیسے بنتا ہے
+کرایہ کیسے نکلتا ہے
+کرایہ اتنا زیادہ کیوں ہے
+ایک سیٹ کا کرایہ کتنا ہے
+کرائے کا حساب کیا ہے
+فی کلومیٹر کتنا کرایہ ہے
 how much is the fare
 kiraya kitna hai
 what will I pay for 10 km
@@ -397,6 +473,12 @@ sab se kam kiraya kitna hai
 estimate the fare
 
 [negotiate]
+کیا کرایہ کم ہو سکتا ہے
+میں کم قیمت دے سکتا ہوں
+کرائے پر بات کیسے کروں
+اپنی قیمت کیسے بھیجوں
+ڈرائیور نے دوسری قیمت دی ہے
+سودا ہو سکتا ہے کیا
 negotiate price
 price negotiate karni hai
 can the price be lowered
@@ -431,6 +513,12 @@ make a counter offer
 discount mil sakta hai
 
 [pickup_code]
+پک اپ کوڈ کیا ہے
+کوڈ کہاں سے ملے گا
+ڈرائیور کوڈ مانگ رہا ہے
+کوڈ کام نہیں کر رہا
+رائڈ شروع کرنے کا کوڈ
+کوڈ کس کو دینا ہے
 pickup code
 where is the otp
 otp kahan hai
@@ -467,6 +555,12 @@ where do I enter the code
 code kahan dalna hai
 
 [track]
+میرا ڈرائیور کہاں ہے
+گاڑی کہاں پہنچی
+لائیو نقشہ کیسے دیکھوں
+ڈرائیور کتنی دیر میں آئے گا
+نقشے پر گاڑی نہیں چل رہی
+لوکیشن شیئر کیسے بند کروں
 track driver
 driver ki location
 driver ki location dikhao
@@ -504,6 +598,12 @@ location sharing band karni hai
 turn off my location
 
 [sos]
+ایس او ایس کیا ہے
+ایس او ایس کیسے کام کرتا ہے
+ہنگامی رابطہ کیسے شامل کروں
+مجھے خطرہ ہے
+ایمرجنسی میں کیا کروں
+ڈرائیور دھمکی دے رہا ہے
 sos
 emergency
 help I am scared
@@ -544,6 +644,13 @@ emergency contact kaise add karun
 change my emergency contact
 
 [report]
+شکایت کیسے کروں
+ڈرائیور نے بدتمیزی کی
+مسئلہ رپورٹ کرنا ہے
+کسی کو بلاک کیسے کروں
+ڈرائیور نے زیادہ پیسے لیے
+میری شکایت کا کیا بنا
+ڈرائیور آیا ہی نہیں
 report a passenger
 make a complaint
 complaint karni hai
@@ -584,6 +691,11 @@ what happened to my report
 meri shikayat ka kya hua
 
 [lost_item]
+میرا فون گاڑی میں رہ گیا
+میں کچھ گاڑی میں بھول گیا
+میرا بیگ گاڑی میں ہے
+میری چیز گم ہو گئی
+گاڑی میں سامان رہ گیا
 I forgot something in the car
 gaari mein kuch bhool gaya hoon
 left my keys in the vehicle
@@ -615,6 +727,12 @@ passenger forgot something in my car
 koi apna saman chor gaya hai
 
 [password]
+پاس ورڈ کیسے بدلوں
+پاس ورڈ بھول گیا
+لاگ ان نہیں ہو رہا
+نیا پاس ورڈ چاہیے
+ای میل پر کوڈ نہیں آیا
+پاس ورڈ تبدیل کرنا ہے
 forgot password
 password yaad nahi
 I cannot remember my password
@@ -648,6 +766,13 @@ mera account hack ho gaya
 where is the verification email
 
 [profile]
+پروفائل کیسے بدلوں
+فون نمبر تبدیل کرنا ہے
+اپنا نام کیسے بدلوں
+تصویر کیسے لگاؤں
+اکاؤنٹ کیسے ختم کروں
+بینک اکاؤنٹ کیسے شامل کروں
+پتا تبدیل کرنا ہے
 edit profile
 profile change karni hai
 my phone number is wrong
@@ -684,6 +809,12 @@ add my bank account
 bank details add karni hain
 
 [rating]
+ریٹنگ کیسے دوں
+ستارے کیسے دیتے ہیں
+میری ریٹنگ کتنی ہے
+ڈرائیور کو ریٹ کرنا ہے
+ریٹنگ کیسے بنتی ہے
+میری ریٹنگ کم کیوں ہے
 rating
 give a rating
 how to give stars
@@ -716,6 +847,12 @@ where can I see my reviews
 my reviews
 
 [human]
+کسی انسان سے بات کرنی ہے
+آپ کی ٹیم سے بات کرنی ہے
+ہیلپ لائن نمبر کیا ہے
+نمائندے سے بات کروائیں
+ایڈمن سے رابطہ کیسے کروں
+مجھے کال کریں
 human
 support
 customer support
@@ -750,6 +887,13 @@ aap samajh nahi rahe
 real person please
 
 [off_topic]
+موسم کیسا ہے
+کرکٹ میچ کون جیتا
+کوئی لطیفہ سناؤ
+کھانا کیا پکاؤں
+پاکستان کا دارالحکومت کیا ہے
+گانا سناؤ
+آج سونے کی قیمت کیا ہے
 how is the weather in lahore
 kal barish hogi
 cricket match kab hai
@@ -791,3 +935,95 @@ what is your name
 who made you
 do you like me
 order a pizza
+
+[create_ride]
+create a ride for me
+create a ride from johar town to liberty
+make a ride for me tomorrow at 8 am
+post my ride from home to university
+please create my ride for tomorrow
+create ride from multan to lahore with 3 seats
+can you post a ride for me
+set up a ride for me
+make me a ride to the office tomorrow morning
+I am driving to gulberg tomorrow and have 3 seats
+add a ride for me from dha to model town
+schedule a ride for me tomorrow
+ride bana do
+mere liye ride bana do
+meri ride post kar do
+kal subah 8 baje ki ride bana do
+johar town se liberty ki ride bana do
+mere liye ride create kar do
+ek ride bana do 3 seats ke sath
+ride laga do kal ke liye
+kal multan se lahore ja raha hoon ride bana do
+aap meri ride bana sakte hain
+meri taraf se ride daal do
+shaam 5 baje ki ride post karo
+create a new ride now
+generate a ride for me
+put my ride on the app for me
+post a ride for me today at 6 pm
+make a ride with 2 seats
+create it for me
+میرے لیے رائڈ بنا دو
+کل صبح آٹھ بجے کی رائڈ بنا دو
+جوہر ٹاؤن سے لبرٹی کی رائڈ بناؤ
+میری رائڈ پوسٹ کر دو
+تین سیٹوں والی رائڈ بنا دیں
+ایک نئی رائڈ لگا دو
+ملتان سے لاہور کی رائڈ بنا دو
+میرے لیے سفر بنا دو
+
+[saved_route]
+save my route
+how do I save my daily route
+tell me when a ride goes on my route
+notify me about rides on my way
+alert me when someone goes to my university
+can I get alerts for new rides
+mera route save karo
+roz ka rasta kaise save karun
+mere route par ride aaye to batana
+mere raste ki ride ka alert chahiye
+where are my saved routes
+delete my saved route
+stop the ride alerts
+ride alerts band karne hain
+I go to university every day
+save home to office
+notification when a driver goes my way
+jab koi mere raste par jaye to mujhe batao
+saved routes kahan hain
+my daily commute
+new ride alert
+میرا روزانہ کا راستہ محفوظ کریں
+میرے راستے کی رائڈ آئے تو بتائیں
+محفوظ راستے کہاں ہیں
+نئی رائڈ کا الرٹ چاہیے
+گھر سے یونیورسٹی کا راستہ محفوظ کرنا ہے
+راستے کے الرٹ بند کرنے ہیں
+
+[safe_place]
+what are safe places
+how do I add a safe place
+tell my family when I arrive
+send a message to my mother when I reach home
+does my family know that I arrived safely
+arrived safely message
+safe place kya hai
+ghar pohanch kar ammi ko batao
+ghar walon ko pata chale ke main pohanch gaya
+safe place kaise add karun
+add my home as a safe place
+inform my contact when I reach the university
+pohanchne par ghar walon ko message
+who is told when I arrive
+delete a safe place
+automatic message when I get home
+محفوظ جگہ کیا ہے
+گھر پہنچنے پر گھر والوں کو بتائیں
+محفوظ جگہ کیسے شامل کروں
+میرے پہنچنے پر امی کو پیغام جائے
+کیا گھر والوں کو پتا چلے گا کہ میں پہنچ گیا

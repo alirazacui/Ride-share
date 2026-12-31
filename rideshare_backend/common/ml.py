@@ -61,8 +61,11 @@ def ranking_scores(groups, score, top=3):
 # Text: TF-IDF of words, word pairs and letter groups, then softmax regression
 # ---------------------------------------------------------------------------
 def text_features(text):
-    """Letter groups keep working with typos and the many spellings of Roman Urdu."""
-    words = re.findall(r'[a-z0-9]+', text.lower().replace("'", ''))
+    """
+    Letter groups keep working with typos and the many spellings of Roman Urdu.
+    Urdu letters are words of their own.
+    """
+    words = re.findall(r'[a-z0-9]+|[\u0620-\u06d3]+', text.lower().replace("'", ''))
     features = [f'w:{w}' for w in words]
     features += [f'p:{a} {b}' for a, b in zip(words, words[1:])]
     for word in words:

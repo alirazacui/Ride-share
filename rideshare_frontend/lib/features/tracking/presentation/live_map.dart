@@ -1,6 +1,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -149,7 +150,7 @@ class _CarMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'The car',
+    label: tr('The car'),
     child: Opacity(
       opacity: old ? 0.55 : 1,
       child: Container(
@@ -188,7 +189,7 @@ class _MyDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'You',
+    label: tr('You'),
     child: Stack(
       alignment: Alignment.center,
       children: [
@@ -224,7 +225,7 @@ class _Initial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '${person.name} is waiting',
+    label: tr('${person.name} is waiting'),
     child: Opacity(
       opacity: old ? 0.55 : 1,
       child: Container(

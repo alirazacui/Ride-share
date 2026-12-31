@@ -86,6 +86,21 @@ echo "REDIS_URL=redis://127.0.0.1:6379" >> rideshare_backend/.env   # once
 rideshare_backend/scripts/start.sh               # server and worker together
 ```
 
+## Urdu
+
+People choose English or اردو on the login page or under Profile, Account. The Urdu texts are in
+`rideshare_frontend/assets/i18n/ur.json` as `"English text": "Urdu text"`, where `{0}` stands for a
+name or a number. Correct a sentence there and build the app again. Run the app with
+`--dart-define=LOG_MISSING_TEXTS=true` to print every text that has no Urdu yet.
+
+## "Rides for you" on simulated people
+
+`rideshare_backend/scripts/simulate.sh` makes 100,000 made-up people with rides, bookings and
+ratings, then trains and tests the ride recommendations on them (PostgreSQL, allow about an hour;
+`scripts/simulate.sh 5000` is a quick try). It works in its own database, `rideshare_simulation`,
+sends no email and never touches your real data. The results are results on *simulated* people.
+Remove it again with `dropdb rideshare_simulation`.
+
 ## Test APK
 Every push builds an APK on GitHub. Download it on the phone from
 **Releases → Test APK**. The phone must be on the same Wi-Fi as the computer that runs

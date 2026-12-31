@@ -147,6 +147,13 @@ DEFAULTS = {
         '{{ name }} is safe', '{{ name }} is safe',
         '<p>{{ name }} has marked themselves safe in RideShare. You may still want to call '
         'them.</p>', {'name': 'Ayesha Khan'}, (), False),
+    'safe_arrival': Default(
+        'Arrived safely', 'A ride brings the person to one of their safe places.',
+        '{{ name }} arrived at {{ place }}', '{{ name }} is there',
+        '<p>Dear {{ contact }},</p>\n<p>{{ name }} arrived at <b>{{ place }}</b> at {{ time }} with '
+        'a RideShare ride. You do not have to do anything.</p>',
+        {'contact': 'Bilal', 'name': 'Ayesha Khan', 'place': 'Home', 'time': '6:45 PM'},
+        (), False),
     'check_on': Default(
         'Has not arrived', 'A ride should have ended long ago and nobody confirmed it.',
         'Please check on {{ name }}', 'Please check on {{ name }}',

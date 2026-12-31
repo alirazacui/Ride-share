@@ -21,6 +21,17 @@ def worker_alive():
     return bool(settings.REDIS_URL and cache.get('worker-alive'))
 
 
+def in_background(task, *args):
+    """Run a task on the worker, or right here when there is none."""
+    if worker_alive():
+        try:
+            task.apply_async(args)
+            return
+        except OperationalError:
+            logger.exception('Queue is not reachable, running directly')
+    task(*args)
+
+
 def send_now(subject, message, recipients, html=''):
     email = EmailMultiAlternatives(subject, message, settings.DEFAULT_FROM_EMAIL,
                                    list(recipients))

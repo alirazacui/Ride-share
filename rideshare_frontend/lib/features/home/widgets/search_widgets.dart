@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -308,7 +308,7 @@ class _SearchCardState extends State<SearchCard> {
       initialDate: _date ?? now,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 30)),
-      helpText: 'Departure date',
+      helpText: tr('Departure date'),
       cancelText: 'Any day',
     );
     // Cancel = "any day".
@@ -358,8 +358,8 @@ class _SearchCardState extends State<SearchCard> {
           const SizedBox(height: 12),
           Stack(
             children: [
-              Positioned(
-                left: 21,
+              PositionedDirectional(
+                start: 21,
                 top: 30,
                 bottom: 30,
                 child: Container(
@@ -412,7 +412,7 @@ class _SearchCardState extends State<SearchCard> {
                     icon: Icons.location_on,
                     iconColor: AppColors.onSurfaceVariant,
                     trailing: IconButton(
-                      tooltip: 'Swap pickup and drop-off',
+                      tooltip: tr('Swap pickup and drop-off'),
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(
                         Icons.swap_vert,
@@ -449,7 +449,7 @@ class _SearchCardState extends State<SearchCard> {
                     children: [
                       _StepButton(
                         icon: Icons.remove,
-                        tooltip: 'Fewer seats',
+                        tooltip: tr('Fewer seats'),
                         onTap: _seats > 1
                             ? () => setState(() => _seats--)
                             : null,
@@ -457,7 +457,7 @@ class _SearchCardState extends State<SearchCard> {
                       const SizedBox(width: 4),
                       _StepButton(
                         icon: Icons.add,
-                        tooltip: 'More seats',
+                        tooltip: tr('More seats'),
                         filled: true,
                         onTap: _seats < maxSeats
                             ? () => setState(() => _seats++)
@@ -528,7 +528,7 @@ class _LocationField extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label.toUpperCase(), style: AppText.fieldLabel),
+                Text(tr(label).toUpperCase(), style: AppText.fieldLabel),
                 if (readOnlyText != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
@@ -602,7 +602,7 @@ class _InfoTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label.toUpperCase(), style: AppText.fieldLabel),
+                    Text(tr(label).toUpperCase(), style: AppText.fieldLabel),
                     Text(
                       value,
                       overflow: TextOverflow.ellipsis,

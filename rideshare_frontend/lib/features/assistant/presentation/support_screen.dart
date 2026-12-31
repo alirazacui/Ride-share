@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/route_drive.dart';
@@ -78,8 +78,10 @@ class _SupportScreenState extends State<SupportScreen> {
   Widget build(BuildContext context) {
     final messages = _messages;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(title: const Text('Our team', style: AppText.headlineSm)),
+      appBar: BrandBar(
+        title: 'Our team',
+        subtitle: 'Real people, here to help',
+      ),
       body: Column(
         children: [
           Expanded(

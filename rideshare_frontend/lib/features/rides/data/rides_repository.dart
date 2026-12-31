@@ -1,3 +1,5 @@
+import 'driver_analytics.dart';
+
 import 'dart:math';
 
 import 'package:intl/intl.dart';
@@ -33,6 +35,10 @@ class RidesRepository {
   RidesRepository(this.api);
 
   final ApiClient api;
+
+  /// Rides, people, distance and routes of the driver.
+  Future<DriverAnalytics> analytics() async =>
+      DriverAnalytics.fromJson(await api.get('/rides/mine/analytics/'));
 
   static Map<String, String> _around(LatLng? near) => near == null
       ? const {}
@@ -255,7 +261,8 @@ class NewRide {
     'notes': notes,
     if (repeatDates.isNotEmpty)
       'repeat_dates': [
-        for (final d in repeatDates) DateFormat('yyyy-MM-dd').format(d),
+        for (final d in repeatDates)
+          DateFormat('yyyy-MM-dd', 'en_US').format(d),
       ],
   };
 }

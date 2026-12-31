@@ -6,7 +6,11 @@ class AssistantAnswer {
     required this.text,
     required this.suggestions,
     this.screen,
+    this.ride,
   });
+
+  /// What the user already said about a ride to create.
+  final RideWish? ride;
 
   final int id;
   final String text;
@@ -21,7 +25,27 @@ class AssistantAnswer {
         text: json['text'] as String,
         screen: json['screen'] as String?,
         suggestions: List<String>.from(json['suggestions'] as List? ?? []),
+        ride: json['ride'] == null
+            ? null
+            : RideWish.fromJson(json['ride'] as Map<String, dynamic>),
       );
+}
+
+/// The parts of a ride found in a sentence; null when not mentioned.
+class RideWish {
+  const RideWish({this.from, this.to, this.departure, this.seats});
+
+  final String? from;
+  final String? to;
+  final DateTime? departure;
+  final int? seats;
+
+  factory RideWish.fromJson(Map<String, dynamic> json) => RideWish(
+    from: json['from'] as String?,
+    to: json['to'] as String?,
+    departure: DateTime.tryParse('${json['departure']}')?.toLocal(),
+    seats: json['seats'] as int?,
+  );
 }
 
 class TeamMessage {
@@ -56,6 +80,11 @@ class AssistantRepository {
 
   Future<AssistantAnswer> ask(String text) async => AssistantAnswer.fromJson(
     await _api.post('/assistant/ask/', data: {'text': text}),
+  );
+
+  /// Reads places, time and seats from a sentence.
+  Future<RideWish> rideDetails(String text) async => RideWish.fromJson(
+    await _api.post('/assistant/ride-details/', data: {'text': text}),
   );
 
   Future<void> feedback(int id, {required bool helped}) =>

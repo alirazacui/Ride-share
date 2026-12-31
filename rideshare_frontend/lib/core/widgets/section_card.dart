@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
@@ -22,26 +22,31 @@ class SectionCard extends StatelessWidget {
             child: Text(title!, style: AppText.labelLg),
           ),
         ),
-      Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.surfaceContainer),
+      DecoratedBox(
+        decoration: const BoxDecoration(
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+          boxShadow: AppColors.softShadow,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, child) in children.indexed) ...[
-              if (i > 0)
-                const Divider(
-                  height: 1,
-                  indent: 68,
-                  color: AppColors.surfaceContainer,
-                ),
-              child,
+        child: Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, child) in children.indexed) ...[
+                if (i > 0)
+                  const Divider(
+                    height: 1,
+                    indent: 68,
+                    color: AppColors.surfaceContainer,
+                  ),
+                child,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     ],

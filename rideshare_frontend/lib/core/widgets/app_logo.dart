@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 /// The Ride Share logo (transparent background). Shared via a Hero so it
 /// glides from the splash screen into place on the next screen.
@@ -16,7 +16,7 @@ class AppLogo extends StatelessWidget {
         'assets/logo_transparent.png',
         width: width,
         filterQuality: FilterQuality.high,
-        semanticLabel: 'Ride Share',
+        semanticLabel: tr('Ride Share'),
       ),
     );
   }

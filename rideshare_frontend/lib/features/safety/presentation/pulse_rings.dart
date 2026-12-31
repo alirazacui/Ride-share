@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
 
 /// Rings that spread out from [child], like a signal being sent.
 /// Quicker while [urgent]. Still when the phone asks for less motion.

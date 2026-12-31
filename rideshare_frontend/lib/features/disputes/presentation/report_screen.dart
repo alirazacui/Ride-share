@@ -1,6 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
+import '../../../core/widgets/intro_card.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -68,17 +71,19 @@ class _ReportScreenState extends State<ReportScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.surface,
-    appBar: AppBar(
-      title: const Text('Report a problem', style: AppText.headlineSm),
-    ),
+    appBar: BrandBar(title: 'Report a problem'),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          '${widget.otherName} is not told that you reported this. If our team '
-          'needs to ask them about it, they will learn it then.',
-          style: AppText.bodyMd,
+        IntroCard(
+          icon: Icons.gavel_rounded,
+          around: const [Icons.chat_rounded, Icons.photo_camera_rounded],
+          colors: IntroCard.sun,
+          color: AppColors.tertiary,
+          title: 'We look into it',
+          text:
+              '${widget.otherName} is not told that you reported this. If our '
+              'team needs to ask them about it, they will learn it then.',
         ),
         const SizedBox(height: 20),
         const Text('What happened?', style: AppText.labelLg),

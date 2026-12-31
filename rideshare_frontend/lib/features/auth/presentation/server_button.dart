@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/utils/open_screen.dart';

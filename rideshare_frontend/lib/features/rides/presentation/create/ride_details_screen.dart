@@ -1,7 +1,10 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/brand_bar.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
@@ -19,7 +22,16 @@ import 'route_map_screen.dart';
 /// Step 2 of "Create ride": vehicle, who can join, seats, departure,
 /// automatic fare (editable), negotiation, note — then Post.
 class RideDetailsScreen extends StatefulWidget {
-  const RideDetailsScreen({super.key, required this.draft});
+  const RideDetailsScreen({
+    super.key,
+    required this.draft,
+    this.departure,
+    this.seats,
+  });
+
+  /// Already told to the assistant.
+  final DateTime? departure;
+  final int? seats;
 
   static const routeName = '/create-ride/details';
   static const minLeadMinutes = 15; // same as the backend
@@ -74,6 +86,11 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
   void initState() {
     super.initState();
     _fare.addListener(() => setState(() {}));
+    if (widget.departure case final at?) {
+      _date = DateTime(at.year, at.month, at.day);
+      _time = TimeOfDay.fromDateTime(at);
+    }
+    _seats = widget.seats ?? 1;
     _loadVehicles();
   }
 
@@ -210,7 +227,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
       initialDate: _date ?? now,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: RideDetailsScreen.maxDaysAhead)),
-      helpText: 'Departure date',
+      helpText: tr('Departure date'),
     );
     if (picked == null) return;
     setState(() {
@@ -225,7 +242,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
       context: context,
       initialTime:
           _time ?? TimeOfDay(hour: soon.hour, minute: (soon.minute ~/ 15) * 15),
-      helpText: 'Departure time',
+      helpText: tr('Departure time'),
     );
     if (picked != null) setState(() => _time = picked);
   }
@@ -319,10 +336,9 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
   Widget build(BuildContext context) {
     final userGender = context.watch<AuthController>().user?.gender;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        title: const Text('Ride details', style: AppText.headlineSm),
-        backgroundColor: AppColors.surface,
+      appBar: BrandBar(
+        title: 'Ride details',
+        subtitle: 'Time, seats and price',
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -485,6 +501,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
           ChoiceChip(
             selected: _gender == value,
             onSelected: (_) => setState(() => _gender = value),
+            showCheckmark: false,
             avatar: Icon(icon, size: 18),
             label: Text(label),
             selectedColor: value == 'FEMALE_ONLY'
@@ -502,6 +519,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        boxShadow: AppColors.softShadow,
       ),
       child: Row(
         children: [
@@ -518,7 +536,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
             ),
           ),
           IconButton.filledTonal(
-            tooltip: 'Fewer seats',
+            tooltip: tr('Fewer seats'),
             onPressed: max == null || _seats <= 1
                 ? null
                 : () => setState(() => _seats--),
@@ -533,7 +551,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
             ),
           ),
           IconButton.filled(
-            tooltip: 'More seats',
+            tooltip: tr('More seats'),
             onPressed: max == null || _seats >= max
                 ? null
                 : () => setState(() => _seats++),
@@ -567,7 +585,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(label.toUpperCase(), style: AppText.fieldLabel),
+                      Text(tr(label).toUpperCase(), style: AppText.fieldLabel),
                       Text(
                         value ?? 'Tap to choose',
                         style: AppText.labelLg.copyWith(
@@ -596,7 +614,14 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
               _pickDate,
             ),
             const SizedBox(width: 8),
-            tile(Icons.schedule, 'Time', _time?.format(context), _pickTime),
+            tile(
+              Icons.schedule,
+              'Time',
+              _time == null
+                  ? null
+                  : Formatters.clock(_time!.hour, _time!.minute),
+              _pickTime,
+            ),
           ],
         ),
         if (_date != null) ...[
@@ -693,7 +718,7 @@ class _RideDetailsScreenState extends State<RideDetailsScreen> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           decoration: InputDecoration(
             labelText: 'Your fare per seat (you can change it)',
-            prefixText: 'Rs. ',
+            prefixText: AppLanguage.isUrdu ? 'روپے ' : 'Rs. ',
             errorText: _fareProblem,
             suffixIcon: changed
                 ? TextButton(
@@ -782,6 +807,7 @@ class _RouteSummary extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        boxShadow: AppColors.softShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -897,6 +923,7 @@ class _Hint extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
+      boxShadow: AppColors.softShadow,
     ),
     child: Text(text, style: AppText.bodySm),
   );

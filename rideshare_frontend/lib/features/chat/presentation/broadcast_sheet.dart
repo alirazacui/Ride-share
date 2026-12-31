@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_text.dart';
@@ -114,7 +114,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                     label: Text(text),
                     onPressed: _busy
                         ? null
-                        : () => setState(() => _text.text = text),
+                        : () => setState(() => _text.text = tr(text)),
                   ),
               ],
             ),

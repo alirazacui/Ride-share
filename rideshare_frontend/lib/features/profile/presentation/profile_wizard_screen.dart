@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/phone_input_formatter.dart';
@@ -223,12 +225,12 @@ class _ProfileWizardScreenState extends State<ProfileWizardScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(_submitted ? 'All done' : 'Complete your profile'),
+        appBar: BrandBar(
+          title: _submitted ? 'All done' : 'Complete your profile',
           leading: _submitted
               ? null
               : IconButton(
-                  tooltip: 'Back',
+                  tooltip: tr('Back'),
                   icon: const Icon(Icons.arrow_back),
                   onPressed: _back,
                 ),

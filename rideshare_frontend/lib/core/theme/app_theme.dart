@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
+import '../widgets/brand_backdrop.dart';
 import 'app_colors.dart';
 
 abstract final class AppTheme {
@@ -23,8 +24,9 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       fontFamily: fontFamily,
+      fontFamilyFallback: const ['NotoNaskhUrdu'],
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: Colors.transparent, // BrandBackdrop is behind
       hoverColor: AppColors.accent.withValues(alpha: .10),
       highlightColor: AppColors.accent.withValues(alpha: .14),
       splashColor: AppColors.accent.withValues(alpha: .28),
@@ -34,15 +36,16 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
       ),
-      // Same soft slide on every platform.
+      // Same movement and background on every platform.
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           for (final platform in TargetPlatform.values)
-            platform: const FadeForwardsPageTransitionsBuilder(),
+            platform: const BrandPageTransitions(),
         },
       ),
       textTheme: Typography.blackMountainView.apply(
         fontFamily: fontFamily,
+        fontFamilyFallback: const ['NotoNaskhUrdu'],
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
@@ -71,8 +74,11 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(54),
           shape: const RoundedRectangleBorder(borderRadius: _radius),
+          backgroundBuilder: _gloss,
+          foregroundBuilder: _press,
           textStyle: const TextStyle(
             fontFamily: fontFamily,
+            fontFamilyFallback: ['NotoNaskhUrdu'],
             fontSize: 16,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.3,
@@ -83,10 +89,13 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(54),
           foregroundColor: AppColors.primary,
+          backgroundColor: Colors.white,
+          foregroundBuilder: _press,
           side: const BorderSide(color: AppColors.primary, width: 1.4),
           shape: const RoundedRectangleBorder(borderRadius: _radius),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
+            fontFamilyFallback: ['NotoNaskhUrdu'],
             fontSize: 16,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.3,
@@ -98,4 +107,33 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// Light from above on a filled button, over whatever colour it has.
+  static Widget _gloss(
+    BuildContext context,
+    Set<WidgetState> states,
+    Widget? child,
+  ) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: states.contains(WidgetState.disabled)
+            ? const [Color(0x00FFFFFF), Color(0x00FFFFFF)]
+            : const [Color(0x30FFFFFF), Color(0x00FFFFFF), Color(0x14000000)],
+      ),
+    ),
+    child: child,
+  );
+
+  /// The label gives way under the finger.
+  static Widget _press(
+    BuildContext context,
+    Set<WidgetState> states,
+    Widget? child,
+  ) => AnimatedScale(
+    scale: states.contains(WidgetState.pressed) ? .95 : 1,
+    duration: const Duration(milliseconds: 120),
+    child: child,
+  );
 }

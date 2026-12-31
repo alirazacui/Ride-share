@@ -1,9 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/open_screen.dart';
 import '../../../core/widgets/appear_in.dart';
@@ -62,8 +63,7 @@ class _ListPageState<T> extends State<_ListPage<T>> {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(title: Text(widget.title, style: AppText.headlineSm)),
+      appBar: BrandBar(title: widget.title),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -220,7 +220,7 @@ class ReportMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<VoidCallback>(
-    tooltip: 'Report or block',
+    tooltip: tr('Report or block'),
     color: Colors.white,
     onSelected: (action) => action(),
     itemBuilder: (_) => [

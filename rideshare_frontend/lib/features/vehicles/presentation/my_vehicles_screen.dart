@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -101,9 +103,9 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
   Widget build(BuildContext context) {
     final vehicles = _vehicles;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        title: const Text('My vehicles', style: AppText.headlineSm),
+      appBar: BrandBar(
+        title: 'My vehicles',
+        subtitle: 'Cars you offer rides with',
       ),
       floatingActionButton: vehicles == null || vehicles.isEmpty
           ? null

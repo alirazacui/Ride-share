@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../ui.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 /// Turn-by-turn directions in Google Maps (free, needs no API key).

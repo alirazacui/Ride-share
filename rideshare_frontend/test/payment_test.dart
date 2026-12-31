@@ -262,6 +262,8 @@ void main() {
 
     await tap(tester, 'Easypaisa');
     await tester.enterText(find.byType(TextFormField).last, '0300 1234567');
+    await tester.ensureVisible(find.text('Tap to add QR code'));
+    await settle(tester);
     await tap(tester, 'Tap to add QR code');
     await tap(tester, 'Choose from gallery');
     await tap(tester, 'Save payment details');

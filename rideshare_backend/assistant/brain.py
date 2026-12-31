@@ -17,7 +17,8 @@ MAYBE = 0.15    # offer it as "did you mean"
 
 # Someone in danger may write anything, so these words never depend on the model.
 DANGER = re.compile(r'\b(danger|khatr[ae]|help me|bachao|kidnap\w*|threat\w*|dhamki|weapon|gun|knife|'
-                    r'harass\w*|accident|not safe|unsafe|emergency)\b', re.I)
+                    r'harass\w*|accident|not safe|unsafe|emergency)\b'
+                    r'|خطرہ|خطرے|بچاؤ|دھمکی|اغوا|پستول|چاقو|حادثہ|ایمرجنسی', re.I)
 
 
 def examples():
@@ -43,13 +44,13 @@ def known_words():
 
 
 def _words(text):
-    return re.findall(r"[a-z]{3,}", text.lower())
+    return re.findall(r"[a-z]{3,}|[\u0620-\u06d3]{2,}", text.lower())
 
 
 def understand(text):
     """(topic or '', confidence, other possible topics)."""
     guesses = classifier().predict(text)
-    if DANGER.search(text) and 'contact' not in text.lower():
+    if DANGER.search(text) and 'contact' not in text.lower() and 'رابطہ' not in text:
         return 'sos', 1.0, []
     if not guesses:
         return '', 0.0, []

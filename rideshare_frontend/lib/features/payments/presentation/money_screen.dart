@@ -1,7 +1,11 @@
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
+import '../../rides/presentation/mine/analytics_screen.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -107,13 +111,19 @@ class _MoneyScreenState extends State<MoneyScreen> {
   Widget build(BuildContext context) {
     final s = _summary;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          widget.asDriver ? 'My earnings' : 'My spending',
-          style: AppText.headlineSm,
-        ),
+      appBar: BrandBar(
+        title: widget.asDriver ? 'My earnings' : 'My spending',
+        actions: [
+          if (widget.asDriver)
+            IconButton(
+              tooltip: tr('Driving statistics'),
+              onPressed: () => const AnalyticsScreen().open(context),
+              icon: const Icon(Icons.insights_rounded),
+            ),
+        ],
+        subtitle: widget.asDriver
+            ? 'Money from your passengers'
+            : 'Money for your rides',
       ),
       body: s == null && _error == null
           ? const SkeletonList()
@@ -125,7 +135,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
                   if (_error != null) ...[
                     ErrorBanner(_error!),
@@ -186,8 +196,13 @@ class _MoneyScreenState extends State<MoneyScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: AppColors.brandGradient,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: AppColors.softShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -323,6 +338,7 @@ class _MonthsCardState extends State<_MonthsCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        boxShadow: AppColors.softShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

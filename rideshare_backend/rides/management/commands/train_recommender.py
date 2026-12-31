@@ -1,10 +1,14 @@
 import json
 import math
 import random
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta
+from multiprocessing import get_context
 
 from django.core.management.base import BaseCommand
+from django.db import connection, connections
 
+from accounts.models import User
 from common.geo import haversine_km
 from common.ml import dot, ranking_scores, train_ranker
 from rides.recommendations import FALLBACK, FEATURES, MODEL_FILE, Taste, features, model
@@ -104,12 +108,23 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--data', choices=('auto', 'real', 'simulated'), default='auto')
+        parser.add_argument('--choices', type=int, default=3000,
+                            help='Newest real bookings to learn from')
+        parser.add_argument('--workers', type=int, default=1)
         parser.add_argument('--dry-run', action='store_true', help='Show results, save nothing')
+
+    def prepare(self, count, workers):
+        if workers == 1:
+            return real_choices(count)
+        connections.close_all()  # every process opens its own
+        with ProcessPoolExecutor(workers, mp_context=get_context('fork')) as pool:
+            jobs = [pool.submit(real_choices, count, i, workers) for i in range(workers)]
+            return [choice for job in jobs for choice in job.result()]
 
     def handle(self, *args, **options):
         choices, source = [], options['data']
         if source != 'simulated':
-            choices = real_choices()
+            choices = self.prepare(options['choices'], options['workers'])
             self.stdout.write(f'Real bookings that can be used: {len(choices)}')
             if source == 'auto':
                 source = 'real' if len(choices) >= ENOUGH else 'simulated'
@@ -126,14 +141,21 @@ class Command(BaseCommand):
         train = [(rows, i) for person, rows, i in choices if person not in held_out]
         test = [(rows, i) for person, rows, i in choices if person in held_out]
         weights = train_ranker(train)
+        # What could not be learned (UNKNOWN_LATER) keeps its old weight.
+        for i, name in enumerate(FEATURES):
+            if not any(rows[0][i] != row[i] for rows, _ in train for row in rows):
+                weights[i] = model()['weights'][name]
 
         soon, stars = FEATURES.index('soon'), FEATURES.index('driver_rating')
+        if source == 'real' and 'simulation' in str(connection.settings_dict['NAME']):
+            source = f'{User.objects.count()} simulated people'  # never call these real
         results = {
             'trained model': ranking_scores(test, lambda x: dot(weights, x)),
             'hand-written rules': ranking_scores(test, lambda x: dot(list(FALLBACK.values()), x)),
             'best driver first': ranking_scores(test, lambda x: x[stars]),
-            'soonest first': ranking_scores(test, lambda x: x[soon]),
         }
+        if any(rows[0][soon] != row[soon] for rows, _ in test for row in rows):
+            results['soonest first'] = ranking_scores(test, lambda x: x[soon])
         self.stdout.write(f'\nData: {source}. Trained on {len(train)} choices, tested on '
                           f'{len(test)} choices of {len(held_out)} other people.\n')
         for name, result in results.items():

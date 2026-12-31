@@ -71,6 +71,7 @@ flutter:
     - assets/logo.png
     - assets/logo_transparent.png
     - assets/logo_icon.png
+    - assets/i18n/
 
   fonts:
     - family: PlusJakartaSans
@@ -84,6 +85,12 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-800.ttf
           weight: 800
+    # Urdu letters (Noto Naskh Arabic UI, SIL Open Font License).
+    - family: NotoNaskhUrdu
+      fonts:
+        - asset: assets/fonts/NotoNaskhUrdu-400.ttf
+        - asset: assets/fonts/NotoNaskhUrdu-700.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -240,3 +240,62 @@ class RideSearch(models.Model):
 
     def __str__(self):
         return f'Search of {self.user}'
+
+
+class SavedRoute(models.Model):
+    """A journey the user makes often. We tell them when someone offers a ride along it."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_routes')
+    name = models.CharField(max_length=60)
+    from_name = models.CharField(max_length=200)
+    from_latitude = models.DecimalField(max_digits=9, decimal_places=6)
+    from_longitude = models.DecimalField(max_digits=9, decimal_places=6)
+    to_name = models.CharField(max_length=200)
+    to_latitude = models.DecimalField(max_digits=9, decimal_places=6)
+    to_longitude = models.DecimalField(max_digits=9, decimal_places=6)
+    leave_at = models.TimeField(null=True, blank=True, help_text='Empty: any time of the day')
+    days = models.JSONField(default=list, blank=True,
+                            help_text='Weekdays, 0 = Monday. Empty: every day')
+    alerts = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-id',)
+        indexes = [models.Index(fields=('alerts', 'from_latitude'))]
+
+    def __str__(self):
+        return f'{self.name} ({self.user})'
+
+
+class SafePlace(models.Model):
+    """Home, university: we tell the emergency contact when a ride brings the user here."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='safe_places')
+    name = models.CharField(max_length=60)
+    address = models.CharField(max_length=300, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('id',)
+
+    def __str__(self):
+        return f'{self.name} ({self.user})'
+
+
+class SafeArrival(models.Model):
+    """The family was told once that this person arrived with this ride."""
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name='safe_arrivals')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='safe_arrivals')
+    place = models.CharField(max_length=60)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('trip', 'user'), name='one_safe_arrival_per_ride'),
+        ]

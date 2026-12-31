@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -26,7 +26,9 @@ class TalkBubble extends StatelessWidget {
         ),
       ),
       child: Align(
-        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: mine
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
         child: Container(
           constraints: BoxConstraints(
             maxWidth: MediaQuery.sizeOf(context).width * .82,
@@ -83,7 +85,7 @@ class _TypingDotsState extends State<TypingDots>
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Writing an answer',
+    label: tr('Writing an answer'),
     child: AnimatedBuilder(
       animation: _controller,
       builder: (_, _) => Row(
@@ -152,7 +154,7 @@ class TalkComposer extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             IconButton.filled(
-              tooltip: 'Send',
+              tooltip: tr('Send'),
               constraints: const BoxConstraints.tightFor(width: 52, height: 52),
               onPressed: onSend == null ? null : () => onSend!(controller.text),
               icon: const Icon(Icons.arrow_upward_rounded),

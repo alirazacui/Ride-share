@@ -1,6 +1,4 @@
-import 'dart:ui';
-
-import 'package:material_ui/material_ui.dart';
+import '../../core/ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -45,9 +43,15 @@ class _HomeScreenState extends State<HomeScreen> {
       body: IndexedStack(
         index: _tab,
         children: [
-          ExploreTab(onOpenProfile: () => setState(() => _tab = 2)),
-          MyRidesTab(active: _tab == 1),
-          const ProfileTab(),
+          _TabPage(
+            active: _tab == 0,
+            child: ExploreTab(onOpenProfile: () => setState(() => _tab = 2)),
+          ),
+          _TabPage(
+            active: _tab == 1,
+            child: MyRidesTab(active: _tab == 1),
+          ),
+          _TabPage(active: _tab == 2, child: const ProfileTab()),
         ],
       ),
       bottomNavigationBar: _BottomNav(selected: _selectedItem, onTap: _onNav),
@@ -55,6 +59,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// Floating bar. The mint pill glides to the chosen tab; "Offer" is an action,
+/// so it is a button of its own.
 class _BottomNav extends StatelessWidget {
   const _BottomNav({required this.selected, required this.onTap});
 
@@ -63,45 +69,73 @@ class _BottomNav extends StatelessWidget {
 
   static const _items = [
     (Icons.travel_explore, 'Explore'),
-    (Icons.add_circle_outline, 'Offer'),
-    (Icons.commute_outlined, 'My Rides'),
-    (Icons.verified_user_outlined, 'Profile'),
+    (Icons.add_rounded, 'Offer'),
+    (Icons.commute_rounded, 'My Rides'),
+    (Icons.person_rounded, 'Profile'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.9),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primaryContainer.withValues(alpha: 0.06),
-                blurRadius: 20,
-                offset: const Offset(0, -4),
-              ),
-            ],
+    final still = MediaQuery.disableAnimationsOf(context);
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 68,
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: AppColors.brandGradient,
           ),
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 64,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  for (var i = 0; i < _items.length; i++)
-                    _NavItem(
-                      icon: _items[i].$1,
-                      label: _items[i].$2,
-                      selected: i == selected,
-                      onTap: () => onTap(i),
-                    ),
-                ],
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x40055842),
+              blurRadius: 24,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            AnimatedAlign(
+              duration: still
+                  ? Duration.zero
+                  : const Duration(milliseconds: 380),
+              curve: Curves.easeOutBack,
+              alignment: AlignmentDirectional(
+                -1 + 2 * selected / (_items.length - 1),
+                0,
+              ),
+              child: FractionallySizedBox(
+                widthFactor: 1 / _items.length,
+                child: Container(
+                  height: 54,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
               ),
             ),
-          ),
+            Row(
+              children: [
+                for (final (i, (icon, label)) in _items.indexed)
+                  Expanded(
+                    child: _NavItem(
+                      icon: icon,
+                      label: label,
+                      selected: i == selected,
+                      action: i == 1,
+                      onTap: () => onTap(i),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -113,53 +147,120 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.selected,
+    required this.action,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
+  final bool action;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primaryDeep : AppColors.onSurfaceVariant;
+    final color = selected ? AppColors.primaryDeep : AppColors.onBrandSoft;
     return Semantics(
       selected: selected,
       button: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: SizedBox(
-          width: 72,
-          height: 52,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                padding: EdgeInsets.symmetric(horizontal: selected ? 16 : 6),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.secondaryContainer
-                      : AppColors.secondaryContainer.withValues(alpha: 0),
-                  borderRadius: BorderRadius.circular(99),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: SizedBox(
+            height: 68,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedScale(
+                  scale: selected ? 1.12 : 1,
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  child: action
+                      ? Container(
+                          width: 40,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: AppColors.accent,
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 22,
+                            color: AppColors.primaryDeep,
+                          ),
+                        )
+                      : Icon(icon, size: 24, color: color),
                 ),
-                child: Icon(icon, size: 22, color: color),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: AppText.labelSm.copyWith(
-                  color: color,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: AppText.labelSm.copyWith(
+                    color: color,
+                    letterSpacing: 0,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// A tab rises softly when it is opened. It stays alive in the background.
+class _TabPage extends StatefulWidget {
+  const _TabPage({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_TabPage> createState() => _TabPageState();
+}
+
+class _TabPageState extends State<_TabPage>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    value: 1,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+
+  @override
+  void didUpdateWidget(_TabPage old) {
+    super.didUpdateWidget(old);
+    if (widget.active &&
+        !old.active &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _curve,
+    child: SlideTransition(
+      position: Tween(
+        begin: const Offset(0, .04),
+        end: Offset.zero,
+      ).animate(_curve),
+      child: widget.child,
+    ),
+  );
 }

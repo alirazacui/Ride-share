@@ -1,5 +1,6 @@
 import 'package:flutter_map/flutter_map.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../ui.dart';
 
 /// The OpenStreetMap pictures under every map in the app.
 class OsmTiles extends StatefulWidget {

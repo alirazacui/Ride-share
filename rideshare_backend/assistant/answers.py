@@ -1,11 +1,13 @@
 """What the assistant says about each topic. Some answers look into the database."""
 from django.utils import timezone
 
+from accounts.models import User
 from bookings.models import Booking, Payment
 from rides.models import FareSettings, Trip
 
 # Screens the app can open under an answer.
 FIND, RIDES, PROFILE, SOS, OFFER = 'find', 'rides', 'profile', 'sos', 'offer'
+CREATE = 'create'  # the app asks for the rest and shows the ride before it is posted
 
 # Buttons offered to the user, in the words of the user.
 CHIPS = {
@@ -18,9 +20,11 @@ CHIPS = {
     'sos': 'What does SOS do?', 'report': 'How do I report a problem?',
     'lost_item': 'I left something in the car', 'password': 'How do I change my password?',
     'profile': 'How do I edit my profile?', 'rating': 'How do ratings work?',
-    'human': 'I want to talk to a person',
+    'human': 'I want to talk to a person', 'create_ride': 'Create a ride for me',
+    'saved_route': 'Tell me about rides on my route',
+    'safe_place': 'Tell my family when I arrive',
 }
-START = ('next_ride', 'book_ride', 'how_to_pay', 'verification', 'human')
+START = ('create_ride', 'next_ride', 'book_ride', 'how_to_pay', 'saved_route', 'human')
 
 
 def _when(moment):
@@ -114,13 +118,21 @@ def fare(user):
             'driver can change the suggested price a little.'), None
 
 
+def create_ride(user):
+    if user.status != User.Status.VERIFIED or user.driver_status != User.DriverStatus.VERIFIED:
+        return ('I can do that as soon as our team has checked your CNIC and your driving license. '
+                'Shall we add what is missing?'), OFFER
+    return ('I will help you with that. I ask for what is missing, and you check everything before '
+            'the ride is posted.'), CREATE
+
+
 def _say(text, screen=None):
     return lambda user: (text, screen)
 
 
 ANSWERS = {
     'greeting': lambda user: (f'Salam {user.first_name}! Ask me about your rides, payments or '
-                              'your account. English or Roman Urdu, both are fine.', None),
+                              'your account. English, Urdu or Roman Urdu, all are fine.', None),
     'thanks': _say('You are welcome. Have a safe trip!'),
     'next_ride': next_ride, 'my_payment': my_payment, 'earnings': earnings,
     'verification': verification, 'fare': fare,
@@ -134,12 +146,21 @@ ANSWERS = {
         FIND),
     'cancel_booking': _say(
         'Open the booking in My Rides and tap "Cancel booking". If you offered the ride, open it '
-        'and choose "Cancel ride". It costs nothing, but please do it early: people who cancel '
-        'often are checked by our team.', RIDES),
+        'and choose "Cancel ride". It costs nothing, but please do it early: a cancellation '
+        'at the last minute pauses your account for some time.', RIDES),
     'offer_ride': _say(
         'You need a checked driving license and a checked vehicle. Then tap Offer, mark 2 or more '
         'points on the map, and choose the time, the seats and the price. Vehicles are in your '
         'profile under "My vehicles".', OFFER),
+    'create_ride': create_ride,
+    'saved_route': _say(
+        'Save the way you go often, like home to university. When a driver posts a ride along it at '
+        'your time, you get a notification at once. "Rides for you" learns from it too.',
+        'saved_routes'),
+    'safe_place': _say(
+        'Save places like your home. When a ride brings you there, your emergency contact gets an '
+        'email that you arrived. This works while you share your location on the live map.',
+        'safe_places'),
     'negotiate': _say(
         'Yes, if the ride says "Negotiable". Send your price with the request. The driver can '
         'accept it or make a counter-offer, and you can answer again. There are 6 offers in '

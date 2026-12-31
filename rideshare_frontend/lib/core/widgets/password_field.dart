@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 /// Password input with a show/hide toggle.
 class PasswordField extends StatefulWidget {

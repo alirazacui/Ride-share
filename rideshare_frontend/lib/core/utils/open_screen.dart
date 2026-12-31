@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 /// Pushes [screen] under a route [name] and returns what it pops with.
 Future<T?> openScreen<T>(BuildContext context, String name, Widget screen) =>

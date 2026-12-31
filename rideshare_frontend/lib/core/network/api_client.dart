@@ -64,6 +64,19 @@ class ApiClient {
   /// The last request got no answer (no internet, or the server is down).
   final offline = ValueNotifier(false);
 
+  /// Asks the server for any answer at all, and ends [offline] when one comes.
+  Future<void> checkConnection() async {
+    try {
+      await dio.get<dynamic>(
+        '/',
+        options: Options(extra: {'auth': false}, validateStatus: (_) => true),
+      );
+      offline.value = false;
+    } on DioException {
+      // Still away.
+    }
+  }
+
   ApiException _failed(DioException error) {
     final e = ApiException.fromDio(error);
     offline.value = e.isNetworkError;

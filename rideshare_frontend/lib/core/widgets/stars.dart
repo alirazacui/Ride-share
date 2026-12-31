@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
@@ -14,7 +14,7 @@ class Stars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '$score of 5 stars',
+    label: tr('$score of 5 stars'),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

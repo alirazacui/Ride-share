@@ -1,6 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
+import '../../../core/widgets/intro_card.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
@@ -29,11 +32,7 @@ class MyQrScreen extends StatelessWidget {
     final user = context.watch<AuthController?>()?.user;
     final to = user?.payTo;
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        title: const Text('Get paid', style: AppText.headlineSm),
-      ),
+      appBar: BrandBar(title: 'Get paid'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
@@ -50,11 +49,13 @@ class MyQrScreen extends StatelessWidget {
           if (to == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                'Add your bank or wallet and passengers can pay you without '
-                'cash. Without it, they pay you in cash.',
-                textAlign: TextAlign.center,
-                style: AppText.bodyMd,
+              child: IntroCard(
+                icon: Icons.qr_code_2_rounded,
+                around: [Icons.payments_rounded, Icons.check_rounded],
+                title: 'One scan, and it is paid',
+                text:
+                    'Add your bank or wallet and passengers can pay you '
+                    'without cash. Without it, they pay you in cash.',
               ),
             ),
           if (to?.qrUrl != null) ...[

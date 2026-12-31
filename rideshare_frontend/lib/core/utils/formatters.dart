@@ -1,3 +1,5 @@
+import '../i18n/app_language.dart';
+
 import 'package:intl/intl.dart';
 
 abstract final class Formatters {
@@ -18,7 +20,15 @@ abstract final class Formatters {
   }
 
   /// "8:30 AM"
-  static String time(DateTime date) => DateFormat('h:mm a').format(date);
+  /// Same clock text for a time without a date.
+  static String clock(int hour, int minute) =>
+      time(DateTime(2024, 1, 1, hour, minute));
+
+  static String time(DateTime date) {
+    final text = DateFormat('h:mm a', 'en_US').format(date);
+    // Keeps "8:30 PM" in this order between Urdu words.
+    return AppLanguage.isUrdu ? '\u2066$text\u2069' : text;
+  }
 
   /// "Today, 8:30 AM"
   static String dayTime(DateTime date, {DateTime? now}) =>

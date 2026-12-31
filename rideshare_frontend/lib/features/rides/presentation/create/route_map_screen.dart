@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../../core/widgets/osm_tiles.dart';
@@ -18,7 +20,22 @@ import 'ride_details_screen.dart';
 /// Step 1 of "Create ride": a full-screen map. The driver searches or taps
 /// the map to drop 2+ stops (start = green, stops = orange, end = red).
 class RouteMapScreen extends StatefulWidget {
-  const RouteMapScreen({super.key});
+  const RouteMapScreen({super.key, this.points});
+
+  /// Null: step 1 of a new ride. Otherwise exactly this many points are chosen
+  /// (1 a place, 2 a route) and returned.
+  final int? points;
+
+  /// Lets the user choose [points] points; null when they go back.
+  static Future<RouteDraft?> pick(
+    BuildContext context, {
+    required int points,
+  }) => Navigator.of(context).push<RouteDraft>(
+    MaterialPageRoute(
+      settings: const RouteSettings(name: '/pick-on-map'),
+      builder: (_) => RouteMapScreen(points: points),
+    ),
+  );
 
   static const routeName = '/create-ride/route';
 
@@ -41,7 +58,7 @@ class _Stop {
 
 class _RouteMapScreenState extends State<RouteMapScreen> {
   static const _lahore = LatLng(31.5204, 74.3587);
-  static const maxStops = 15;
+  int get maxStops => widget.points ?? 15;
 
   static const startColor = Color(0xFF2E7D32);
   static const middleColor = Color(0xFFEF6C00);
@@ -86,8 +103,14 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   // Stops
   // -------------------------------------------------------------------
   Future<void> _addStop(LatLng point, {Place? known}) async {
-    if (_stops.length >= maxStops) {
-      _toast('A ride can have at most $maxStops stops.');
+    if (widget.points == 1) {
+      _stops.clear(); // tapping again moves the place
+    } else if (_stops.length >= maxStops) {
+      _toast(
+        widget.points == null
+            ? 'A ride can have at most $maxStops stops.'
+            : 'Remove a point first to choose another one.',
+      );
       return;
     }
     final stop = _Stop(_nextId++, point);
@@ -268,6 +291,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       ],
       road: _road,
     );
+    if (widget.points != null) return Navigator.pop(context, draft);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: RideDetailsScreen.routeName),
@@ -291,7 +315,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     final line = _road?.points ?? [for (final s in _stops) s.position];
     // Wait for the road route, or the fare would use the previous stops' distance.
     final canContinue =
-        _stops.length >= 2 && !_routing && _stops.every((s) => !s.resolving);
+        _stops.length >= (widget.points ?? 2) &&
+        !_routing &&
+        _stops.every((s) => !s.resolving);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -361,7 +387,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                   children: [
                     _RoundButton(
                       icon: Icons.arrow_back,
-                      tooltip: 'Back',
+                      tooltip: tr('Back'),
                       onTap: () => Navigator.of(context).maybePop(),
                     ),
                     const SizedBox(width: 8),
@@ -382,7 +408,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
             bottom: _panelHeight(context) + 16,
             child: _RoundButton(
               icon: Icons.my_location,
-              tooltip: 'Centre on my location',
+              tooltip: tr('Centre on my location'),
               busy: _locating,
               onTap: () => _centerOnMe(),
             ),
@@ -431,7 +457,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
               : _search.text.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'Clear',
+                  tooltip: tr('Clear'),
                   icon: const Icon(Icons.close),
                   onPressed: () {
                     _search.clear();
@@ -489,7 +515,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       elevation: 3,
       shadowColor: Colors.black26,
       child: PopupMenuButton<String>(
-        tooltip: 'Menu',
+        tooltip: tr('Menu'),
         icon: const Icon(Icons.more_vert, color: AppColors.onSurface),
         onSelected: (value) {
           if (value == 'clear') _clearAll();
@@ -519,9 +545,14 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   }
 
   Widget _panel(bool canContinue) {
-    final hint = switch (_stops.length) {
-      0 => 'Tap the map (or search) to set where your ride starts.',
-      1 => 'Now tap where you are going. Add stops in between if you like.',
+    final hint = switch ((widget.points, _stops.length)) {
+      (1, _) => 'Tap the map or search. Tap again to move it.',
+      (2, 0) => 'Tap where you start.',
+      (2, 1) => 'Now tap where you go.',
+      (2, _) => 'Drag ☰ to swap the two.',
+      (_, 0) => 'Tap the map (or search) to set where your ride starts.',
+      (_, 1) =>
+        'Now tap where you are going. Add stops in between if you like.',
       _ => 'Tap the map to add more stops. Drag ☰ to reorder.',
     };
     final road = _road;
@@ -548,8 +579,11 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
             children: [
               Row(
                 children: [
-                  const Expanded(
-                    child: Text('Your route', style: AppText.headlineSm),
+                  Expanded(
+                    child: Text(
+                      widget.points == 1 ? 'Choose the place' : 'Your route',
+                      style: AppText.headlineSm,
+                    ),
                   ),
                   if (_routing)
                     const SizedBox.square(
@@ -600,8 +634,12 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                 iconAlignment: IconAlignment.end,
                 icon: const Icon(Icons.arrow_forward),
                 label: Text(
-                  _stops.length < 2
+                  widget.points == 1
+                      ? 'Use this place'
+                      : _stops.length < 2
                       ? 'Add at least 2 points'
+                      : widget.points == 2
+                      ? 'Use this route'
                       : 'Next: ride details (${_stops.length} stops)',
                 ),
               ),
@@ -614,7 +652,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
   Widget _stopTile(int i) {
     final stop = _stops[i];
-    final label = i == 0
+    final label = widget.points == 1
+        ? 'Place'
+        : i == 0
         ? 'Start'
         : (i == _stops.length - 1 && _stops.length > 1 ? 'End' : 'Stop $i');
     return Material(
@@ -647,7 +687,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label.toUpperCase(), style: AppText.fieldLabel),
+                    Text(tr(label).toUpperCase(), style: AppText.fieldLabel),
                     Text(
                       stop.name,
                       maxLines: 1,
@@ -661,12 +701,12 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Rename',
+              tooltip: tr('Rename'),
               icon: const Icon(Icons.edit_outlined, size: 20),
               onPressed: stop.resolving ? null : () => _rename(stop),
             ),
             IconButton(
-              tooltip: 'Remove stop',
+              tooltip: tr('Remove stop'),
               icon: const Icon(Icons.close, size: 20),
               onPressed: () => _removeStop(stop),
             ),

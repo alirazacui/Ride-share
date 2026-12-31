@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -99,8 +101,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.surface,
-    appBar: AppBar(title: Text(widget.title, style: AppText.headlineSm)),
+    appBar: BrandBar(title: widget.title),
     body: RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
@@ -137,6 +138,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
+                  boxShadow: AppColors.softShadow,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,7 +152,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                     ),
                     if (r.comment.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(r.comment, style: AppText.bodyMd),
+                      Text.asIs(r.comment, style: AppText.bodyMd),
                     ],
                   ],
                 ),

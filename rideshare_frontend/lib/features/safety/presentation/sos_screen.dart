@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -258,8 +261,10 @@ class _SosScreenState extends State<SosScreen> {
   Widget build(BuildContext context) {
     final incident = _incident;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Emergency help', style: AppText.headlineSm),
+      appBar: BrandBar(
+        title: 'Emergency help',
+        subtitle: 'We are with you',
+        colors: AppColors.dangerGradient,
       ),
       // Always in reach, however long the page is.
       bottomNavigationBar: incident == null
@@ -274,7 +279,7 @@ class _SosScreenState extends State<SosScreen> {
               ),
             ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
         children: [
           if (_error != null) ...[
             ErrorBanner(_error!),

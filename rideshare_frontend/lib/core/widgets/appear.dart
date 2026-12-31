@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 /// Staggered fade + slide-up entrance. Children with a higher [index]
 /// appear a little later, driven by one shared [controller].

@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/brand_bar.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
@@ -322,10 +324,8 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
     final editable =
         ride != null && ride.status == 'SCHEDULED' && _active.isEmpty;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text('Your ride', style: AppText.headlineSm),
+      appBar: BrandBar(
+        title: 'Your ride',
         actions: [
           if (ride?.status == 'IN_PROGRESS')
             const Padding(
@@ -390,6 +390,7 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
+      boxShadow: AppColors.softShadow,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -666,7 +667,7 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
                 if (b.payment != null) ...[
                   const SizedBox(height: 10),
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: _paymentPill(b),
                   ),
                 ],
@@ -695,7 +696,7 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
                 ] else if (b.myScore != null) ...[
                   const SizedBox(height: 10),
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Stars(b.myScore!),
                   ),
                 ] else if (const {
@@ -706,7 +707,7 @@ class _ManageRideScreenState extends State<ManageRideScreen> {
                     b.status == 'REQUESTED' && !myTurn) ...[
                   const SizedBox(height: 10),
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: StatusPill.booking(b.status),
                   ),
                 ],

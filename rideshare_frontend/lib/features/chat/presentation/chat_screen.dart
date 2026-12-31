@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -186,23 +188,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final messages = _messages;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _name.isEmpty ? 'Chat' : _name,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.headlineSm,
-            ),
-            Text(
-              widget.asDriver ? 'Your passenger' : 'Your driver',
-              style: AppText.bodySm,
-            ),
-          ],
-        ),
+      appBar: BrandBar(
+        title: _name.isEmpty ? 'Chat' : _name,
+        subtitle: widget.asDriver ? 'Your passenger' : 'Your driver',
       ),
       body: SafeArea(
         child: Column(
@@ -335,7 +323,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       label: Text(text),
                       onPressed: _sending
                           ? null
-                          : () => _send(text, typed: false),
+                          : () => _send(tr(text), typed: false),
                     ),
                   ),
               ],
@@ -362,7 +350,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(width: 8),
               IconButton.filled(
-                tooltip: 'Send',
+                tooltip: tr('Send'),
                 constraints: const BoxConstraints.tightFor(
                   width: 52,
                   height: 52,
@@ -394,7 +382,9 @@ class _Bubble extends StatelessWidget {
     final faint = mine ? AppColors.secondaryContainer : AppColors.textSecondary;
     const round = Radius.circular(18), sharp = Radius.circular(4);
     return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: mine
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Column(
         crossAxisAlignment: mine
             ? CrossAxisAlignment.end
@@ -433,7 +423,10 @@ class _Bubble extends StatelessWidget {
                       ],
                     ),
                   ),
-                Text(message.text, style: AppText.bodyMd.copyWith(color: ink)),
+                Text.asIs(
+                  message.text,
+                  style: AppText.bodyMd.copyWith(color: ink),
+                ),
                 Text(
                   Formatters.time(message.at),
                   style: AppText.bodySm.copyWith(color: faint),

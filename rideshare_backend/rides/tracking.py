@@ -21,6 +21,7 @@ from bookings.services import notify_driver_arrived, route_path
 from common.geo import haversine_km, path_length_km, project_on_path
 
 from .models import LiveLocation, Trip
+from .saved import check_arrival
 from .services import START_WINDOW
 
 CONF = settings.RIDESHARE
@@ -50,6 +51,7 @@ def save_location(trip, user, data):
         if trip.status == Trip.Status.IN_PROGRESS:
             from safety.watch import check_route  # local: safety depends on this app
             check_route(trip, location)
+    check_arrival(trip, user, location)
     return location
 
 

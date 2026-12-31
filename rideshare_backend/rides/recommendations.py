@@ -3,12 +3,14 @@
 
 What a user booked and searched before is turned into a small `Taste`. Every open
 ride becomes a row of numbers (FEATURES), and the trained weights turn that row
-into a score. Besides the user's own history it looks at where they are now, what
-people with the same drivers do, and how often a driver cancels. Train with `manage.py train_recommender`; the weights and the test
+into a score. Besides the user's own history it looks at their saved routes, where
+they are now, what people with the same drivers do, and how often a driver cancels.
+Train with `manage.py train_recommender`; the weights and the test
 results are kept in ml/ride_ranker.json.
 """
 import json
 import math
+import random
 from datetime import timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -18,10 +20,10 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.models import User
-from common.geo import project_on_path
+from common.geo import haversine_km, project_on_path
 from common.ml import dot
 
-from . import services
+from . import saved, services
 from .models import RideSearch, Trip
 
 MODEL_FILE = Path(__file__).parent / 'ml' / 'ride_ranker.json'
@@ -121,6 +123,8 @@ def features(taste, ride):
         return where[key]
 
     def hour(j):
+        if j['hour'] is None:
+            return None
         gap = abs(j['hour'] - ride['hour'])
         return math.exp(-(min(gap, 24 - gap) / 1.5) ** 2)
 
@@ -132,7 +136,8 @@ def features(taste, ride):
         taste.best(lambda j: places(j)[1]),
         taste.best(lambda j: math.sqrt(places(j)[0] * places(j)[1])),
         taste.best(hour),
-        taste.average(lambda j: float(j['weekend'] == ride['weekend'])),
+        taste.average(lambda j: None if j['weekend'] is None
+                      else float(j['weekend'] == ride['weekend'])),
         (ride['rating'] - 3) / 2 if ride['rating'] else 0.0,
         float(ride['driver'] in taste.liked_drivers),
         cheap,
@@ -180,6 +185,8 @@ def taste_of(user, before=None, here=None):
             'to': _point(s.to_latitude, s.to_longitude),
             'hour': at.hour + at.minute / 60, 'weekend': at.weekday() >= 5,
             'per_km': None, 'ac': None})
+    if before is None:  # in training only what was known back then may count
+        journeys += saved.journeys(user)
     return Taste(journeys, liked, here, similar_drivers(user, now))
 
 
@@ -259,6 +266,26 @@ def in_reach(taste, path):
     return not places or any(project_on_path(*p, path)[0] <= REACH_KM for p in places)
 
 
+def candidates(open_trips, taste):
+    """
+    The rides worth scoring. With thousands of open rides the soonest ones are mostly
+    somewhere else, so rides that start near the places of this user come first.
+    """
+    found = {}
+    starts = sorted((j for j in taste.journeys if j.get('from')), key=lambda j: -j['weight'])
+    tried = []
+    for journey in starts:
+        point = journey['from']
+        if len(tried) == 3 or any(haversine_km(*point, *t) < 2 for t in tried):
+            continue
+        tried.append(point)
+        for trip in services.with_stop_near(open_trips, *point, 4)[:MAX_CANDIDATES // 4]:
+            found[trip.pk] = trip
+    for trip in open_trips[:MAX_CANDIDATES - len(found)]:
+        found.setdefault(trip.pk, trip)
+    return list(found.values())
+
+
 def recommend(user, trips, limit=5, here=None, near_km=CONF['NEARBY_KM']):
     """
     (personal, [(trip, match, reasons)]) from the rides this user may join.
@@ -274,8 +301,8 @@ def recommend(user, trips, limit=5, here=None, near_km=CONF['NEARBY_KM']):
                                departure_time__lt=now + timedelta(days=DAYS_AHEAD))
                   .exclude(bookings__in=user.bookings.filter(
                       status__in=services.active_booking_statuses()))
-                  .order_by('departure_time')[:MAX_CANDIDATES])
-    open_trips = list(open_trips)
+                  .order_by('departure_time'))
+    open_trips = candidates(open_trips, taste)
     reliable = reliability({trip.driver_id for trip in open_trips}, now)
     scored = []
     for trip in open_trips:
@@ -322,26 +349,41 @@ def remember_search(user, from_point, to_point):
 # ---------------------------------------------------------------------------
 # Real training data
 # ---------------------------------------------------------------------------
-def real_choices(limit=3000):
+# Bookings do not tell how full a car was at that time or where the phone was, and
+# rides of one day all leave about equally soon.
+UNKNOWN_LATER = ('filling_up', 'near_now', 'soon')
+
+
+def real_choices(limit=3000, part=0, parts=1):
     """
-    Each booking of someone with a history: the rides that were open at that
-    moment, and which one was chosen. Grouped by user, for a fair test.
+    Each booking of someone with a history: rides that were open near the pickup at
+    that moment, and which one was chosen. Grouped by user, for a fair test.
+    Several processes can each prepare one `part`.
     """
     from bookings.models import Booking  # local: bookings depends on rides
 
     groups = []
     bookings = (Booking.objects.filter(passenger__personal_recommendations=True)
-                .select_related('passenger', 'trip').order_by('-created_at')[:limit])
+                .select_related('passenger', 'trip__route', 'trip__driver', 'trip__vehicle')
+                .prefetch_related('trip__route__stops').order_by('-created_at', 'pk')[part:limit:parts])
     for b in bookings:
         at = b.created_at
         allowed = Q(gender_preference=Trip.GenderPreference.ANY) | Q(
             gender_preference='FEMALE_ONLY' if b.passenger.gender == User.Gender.FEMALE
             else 'MALE_ONLY')
-        others = (Trip.objects.filter(allowed, created_at__lt=at, departure_time__gt=at,
-                                      departure_time__lt=at + timedelta(days=DAYS_AHEAD))
-                  .exclude(pk=b.trip_id).exclude(driver=b.passenger)
-                  .select_related('route', 'driver', 'vehicle').prefetch_related('route__stops')
-                  .order_by('departure_time')[:15])
+        # What else could they have taken that day?
+        half_day, leaves = timedelta(hours=12), b.trip.departure_time
+        others = (Trip.objects.filter(allowed, created_at__lt=at,
+                                      departure_time__gt=max(at, leaves - half_day),
+                                      departure_time__lt=leaves + half_day)
+                  .exclude(pk=b.trip_id).exclude(driver=b.passenger))
+        if b.pickup_latitude is not None:  # a ride in another city would be too easy
+            others = services.with_stop_near(
+                others, float(b.pickup_latitude), float(b.pickup_longitude), 10)
+        nearby = list(others.order_by('departure_time').values_list('pk', flat=True)[:400])
+        nearby = random.Random(b.pk).sample(nearby, min(len(nearby), 15))
+        others = (Trip.objects.filter(pk__in=nearby)
+                  .select_related('route', 'driver', 'vehicle').prefetch_related('route__stops'))
         rides = [b.trip, *others]
         if len(rides) >= 3:
             taste = taste_of(b.passenger, before=at)
@@ -349,7 +391,9 @@ def real_choices(limit=3000):
             rows = []
             for trip in rides:
                 facts = trip_facts(trip, at, reliable.get(trip.driver_id, 1.0))
-                facts['full'] = 0  # how full it was then is not known
-                rows.append(features(taste, facts))
+                x = features(taste, facts)
+                for name in UNKNOWN_LATER:
+                    x[FEATURES.index(name)] = 0.0
+                rows.append(x)
             groups.append((b.passenger_id, rows, 0))
     return groups

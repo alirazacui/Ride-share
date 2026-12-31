@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../core/widgets/osm_tiles.dart';
@@ -301,7 +303,7 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
               shape: const CircleBorder(),
               elevation: 3,
               child: IconButton(
-                tooltip: 'Back',
+                tooltip: tr('Back'),
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
@@ -691,7 +693,7 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label.toUpperCase(), style: AppText.fieldLabel),
+                    Text(tr(label).toUpperCase(), style: AppText.fieldLabel),
                     Text(
                       point?.name ?? 'Tap the route to choose',
                       overflow: TextOverflow.ellipsis,
@@ -734,7 +736,7 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
           const SizedBox(width: 10),
           Expanded(child: Text(label, style: AppText.labelLg)),
           IconButton(
-            tooltip: 'Fewer $label',
+            tooltip: tr('Fewer $label'),
             onPressed: value > 0 ? () => onChanged(value - 1) : null,
             icon: const Icon(Icons.remove_circle_outline),
           ),
@@ -747,7 +749,7 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'More $label',
+            tooltip: tr('More $label'),
             onPressed: _seats < max ? () => onChanged(value + 1) : null,
             icon: const Icon(Icons.add_circle_outline),
           ),
@@ -767,6 +769,7 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        boxShadow: AppColors.softShadow,
       ),
       child: Column(
         children: [
@@ -904,7 +907,7 @@ Future<int?> showFareOfferDialog(
     message: message,
     confirmLabel: 'Send offer',
     label: 'Fare per seat',
-    prefixText: 'Rs. ',
+    prefixText: AppLanguage.isUrdu ? 'روپے ' : 'Rs. ',
     helper: 'Between ${Formatters.rupees(min)} and ${Formatters.rupees(max)}',
     numeric: true,
     allowEmpty: false,

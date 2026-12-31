@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -89,10 +91,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   Widget build(BuildContext context) {
     final d = _dispute;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        title: Text('Report #${widget.disputeId}', style: AppText.headlineSm),
-      ),
+      appBar: BrandBar(title: 'Report #${widget.disputeId}'),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -219,7 +218,7 @@ class _Event extends StatelessWidget {
                   Text(Formatters.dayTime(e.at), style: AppText.bodySm),
                   if (e.text.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(e.text, style: AppText.bodyMd),
+                    Text.asIs(e.text, style: AppText.bodyMd),
                   ],
                   if (e.imageUrl != null) ...[
                     const SizedBox(height: 10),

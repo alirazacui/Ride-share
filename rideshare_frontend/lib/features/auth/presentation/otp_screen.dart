@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -166,7 +168,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     const SizedBox(height: 8),
                     Text.rich(
                       TextSpan(
-                        text: 'Enter the 6-digit code we sent to\n',
+                        text: tr('Enter the 6-digit code we sent to\n'),
                         children: [
                           TextSpan(
                             text: widget.email,

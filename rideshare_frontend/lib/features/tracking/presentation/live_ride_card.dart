@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 /// Main button of a form. Shows a spinner and ignores taps while [busy].
 class BusyButton extends StatelessWidget {

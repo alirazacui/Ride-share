@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -81,10 +83,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text('Notifications', style: AppText.headlineSm),
+      appBar: BrandBar(
+        title: 'Notifications',
         actions: [
           if (items != null && items.any((n) => !n.isRead))
             TextButton(onPressed: _readAll, child: const Text('Mark all read')),
@@ -113,7 +113,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ],
               )
             : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: items.length,
                 itemBuilder: (_, i) {
                   final n = items[i];

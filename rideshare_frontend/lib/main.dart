@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import 'app.dart';
@@ -16,6 +17,7 @@ import 'features/notifications/notifications_controller.dart';
 import 'features/profile/data/profile_repository.dart';
 import 'features/rides/data/rides_repository.dart';
 import 'features/safety/data/safety_repository.dart';
+import 'features/saved/data/saved_repository.dart';
 import 'features/assistant/data/assistant_repository.dart';
 import 'features/disputes/data/blocks_repository.dart';
 import 'features/disputes/data/disputes_repository.dart';
@@ -29,6 +31,7 @@ import 'features/vehicles/data/vehicles_repository.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiConfig.load();
+  await AppLanguage.load();
 
   final tokens = TokenStorage();
   final api = ApiClient(tokens);
@@ -52,6 +55,7 @@ Future<void> main() async {
         Provider<ChatRepository>.value(value: ChatRepository(api)),
         Provider<PaymentsRepository>.value(value: PaymentsRepository(api)),
         Provider<RatingsRepository>.value(value: RatingsRepository(api)),
+        Provider<SavedRepository>.value(value: SavedRepository(api)),
         Provider<LocationService>.value(value: LocationService()),
         ChangeNotifierProvider<LiveTracker>(
           create: (context) =>

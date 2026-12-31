@@ -1,9 +1,12 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/brand_bar.dart';
+import '../../../../core/widgets/intro_card.dart';
 import '../../../../core/network/api_exception.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/error_banner.dart';
@@ -118,13 +121,17 @@ class _EditRideScreenState extends State<EditRideScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit ride', style: AppText.headlineSm)),
+      appBar: BrandBar(title: 'Edit ride'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          Text(
-            '${widget.ride.stops.first.name} to ${widget.ride.stops.last.name}',
-            style: AppText.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
+          IntroCard(
+            icon: Icons.edit_road_rounded,
+            around: const [Icons.schedule_rounded, Icons.event_seat_rounded],
+            title: 'Your route',
+            text:
+                '${widget.ride.stops.first.name} to '
+                '${widget.ride.stops.last.name}',
           ),
           const SizedBox(height: 20),
           _section(
@@ -140,7 +147,7 @@ class _EditRideScreenState extends State<EditRideScreen> {
             Row(
               children: [
                 IconButton.filledTonal(
-                  tooltip: 'Fewer seats',
+                  tooltip: tr('Fewer seats'),
                   onPressed: _saving || _seats <= 1
                       ? null
                       : () => setState(() => _seats--),
@@ -155,7 +162,7 @@ class _EditRideScreenState extends State<EditRideScreen> {
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'More seats',
+                  tooltip: tr('More seats'),
                   onPressed: _saving || _seats >= _maxSeats
                       ? null
                       : () => setState(() => _seats++),
@@ -176,7 +183,9 @@ class _EditRideScreenState extends State<EditRideScreen> {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(6),
               ],
-              decoration: const InputDecoration(prefixText: 'Rs. '),
+              decoration: InputDecoration(
+                prefixText: AppLanguage.isUrdu ? 'روپے ' : 'Rs. ',
+              ),
             ),
           ),
           SwitchListTile(

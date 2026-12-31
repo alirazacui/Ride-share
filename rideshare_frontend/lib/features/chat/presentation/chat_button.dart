@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
 
 import '../../bookings/data/booking.dart';
 import 'chat_screen.dart';
@@ -28,7 +28,7 @@ class ChatButton extends StatelessWidget {
       count: unread,
       isLabelVisible: unread > 0,
       child: IconButton.filledTonal(
-        tooltip: 'Chat with $name',
+        tooltip: tr('Chat with $name'),
         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
         onPressed: () async {
           await ChatScreen(

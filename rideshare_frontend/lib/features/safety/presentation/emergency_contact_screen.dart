@@ -1,9 +1,11 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
+import '../../../core/widgets/intro_card.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/utils/phone_input_formatter.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/error_banner.dart';
@@ -94,8 +96,9 @@ class _EmergencyContactScreenState extends State<EmergencyContactScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Emergency contact', style: AppText.headlineSm),
+      appBar: BrandBar(
+        title: 'Emergency contact',
+        subtitle: 'Who we alert when you press SOS',
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -111,22 +114,32 @@ class _EmergencyContactScreenState extends State<EmergencyContactScreen> {
           : Form(
               key: _form,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
-                  Text(
-                    'When you press SOS, we email this person your location, '
-                    'your number and the details of your ride. Tell them you '
-                    'added them.',
-                    style: AppText.bodyMd.copyWith(
-                      color: AppColors.onSurfaceVariant,
-                    ),
+                  const IntroCard(
+                    icon: Icons.favorite_rounded,
+                    around: [
+                      Icons.call_rounded,
+                      Icons.location_on_rounded,
+                      Icons.mail_rounded,
+                    ],
+                    colors: IntroCard.danger,
+                    color: AppColors.error,
+                    title: 'Someone you trust',
+                    text:
+                        'When you press SOS, we email this person your '
+                        'location, your number and the details of your ride. '
+                        'Tell them you added them.',
                   ),
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(labelText: 'Full name'),
+                    decoration: const InputDecoration(
+                      labelText: 'Full name',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
                     validator: _required('their name'),
                   ),
                   const SizedBox(height: 14),
@@ -136,6 +149,7 @@ class _EmergencyContactScreenState extends State<EmergencyContactScreen> {
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Relation',
+                      prefixIcon: Icon(Icons.diversity_1_outlined),
                       hintText: 'Father, sister, friend',
                     ),
                     validator: _required('how you know them'),
@@ -148,6 +162,7 @@ class _EmergencyContactScreenState extends State<EmergencyContactScreen> {
                     inputFormatters: [PhoneInputFormatter()],
                     decoration: const InputDecoration(
                       labelText: 'Mobile number',
+                      prefixIcon: Icon(Icons.phone_outlined),
                       hintText: '03001234567',
                     ),
                     validator: Validators.phone,
@@ -156,7 +171,10 @@ class _EmergencyContactScreenState extends State<EmergencyContactScreen> {
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email'),
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: Icon(Icons.mail_outline),
+                    ),
                     validator: Validators.email,
                   ),
                 ],

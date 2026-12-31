@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
-import 'package:material_ui/material_ui.dart';
+
+import '../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../core/widgets/appear_in.dart';
@@ -260,7 +262,6 @@ class _ExploreTabState extends State<ExploreTab> {
           );
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       extendBodyBehindAppBar: true,
       appBar: HomeHeader(user: user, onAvatarTap: widget.onOpenProfile),
       body: Stack(
@@ -352,7 +353,7 @@ class _ExploreTabState extends State<ExploreTab> {
                             icon: Icons.forum_outlined,
                             title: 'Ask RideShare',
                             subtitle: const Text(
-                              'Questions in English or Roman Urdu',
+                              'Questions in English or Urdu',
                             ),
                             onTap: () => openAssistant(context),
                           ),

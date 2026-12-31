@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from . import services
+from . import ride_request, services
 from .answers import CHIPS, START
 from .models import Question, Ticket
 from .serializers import (
@@ -32,6 +32,14 @@ class AssistantViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(services.ask(request.user, serializer.validated_data['text']))
+
+    @extend_schema(responses={200: dict})
+    @action(detail=False, methods=['post'], url_path='ride-details')
+    def ride_details(self, request):
+        """Reads places, time and seats from a sentence, for the ride being created."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(ride_request.read(serializer.validated_data['text']))
 
     @extend_schema(request=FeedbackSerializer, responses={204: None})
     @action(detail=True, methods=['post'])

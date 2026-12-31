@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -6,6 +7,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/open_screen.dart';
 import '../../../core/widgets/appear_in.dart';
 import '../../../core/widgets/route_drive.dart';
+import '../../../core/widgets/language_switch.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/stars.dart';
 import '../../../core/widgets/status_pill.dart';
@@ -22,7 +24,10 @@ import '../../disputes/presentation/disputes_screen.dart';
 import '../../payments/presentation/money_screen.dart';
 import '../../payments/presentation/payment_details_screen.dart';
 import '../../ratings/presentation/reviews_screen.dart';
+import '../../rides/presentation/mine/analytics_screen.dart';
 import '../../safety/data/safety_repository.dart';
+import '../../saved/presentation/safe_places_screen.dart';
+import '../../saved/presentation/saved_routes_screen.dart';
 import '../../safety/presentation/emergency_contact_screen.dart';
 import '../../vehicles/presentation/my_vehicles_screen.dart';
 import 'edit_profile_screen.dart';
@@ -125,7 +130,7 @@ class ProfileTab extends StatelessWidget {
         children: [
           Expanded(
             child: _MoneyTile(
-              icon: Icons.trending_up_rounded,
+              icon: Icons.savings_outlined,
               title: 'My earnings',
               text: 'Paid to you',
               dark: true,
@@ -144,8 +149,34 @@ class ProfileTab extends StatelessWidget {
         ],
       ),
       SectionCard(
+        title: 'My travels',
+        children: [
+          LinkRow(
+            icon: Icons.add_road_rounded,
+            title: 'My routes',
+            subtitle: const Text('Hear about new rides on your way'),
+            onTap: () => const SavedRoutesScreen().open(context),
+          ),
+          LinkRow(
+            icon: Icons.family_restroom_rounded,
+            tint: AppColors.amberTint,
+            color: AppColors.tertiary,
+            title: 'Safe places',
+            subtitle: const Text('Your family knows you arrived'),
+            onTap: () => const SafePlacesScreen().open(context),
+          ),
+        ],
+      ),
+      SectionCard(
         title: 'Driving',
         children: [
+          if (user.canOfferRides)
+            LinkRow(
+              icon: Icons.insights_rounded,
+              title: 'Driving statistics',
+              subtitle: const Text('Rides, passengers and route history'),
+              onTap: () => const AnalyticsScreen().open(context),
+            ),
           LinkRow(
             icon: Icons.directions_car_outlined,
             title: 'My vehicles',
@@ -217,7 +248,7 @@ class ProfileTab extends StatelessWidget {
           LinkRow(
             icon: Icons.forum_outlined,
             title: 'Ask RideShare',
-            subtitle: const Text('Questions in English or Roman Urdu'),
+            subtitle: const Text('Questions in English or Urdu'),
             onTap: () => openAssistant(context),
           ),
           LinkRow(
@@ -234,6 +265,11 @@ class ProfileTab extends StatelessWidget {
       SectionCard(
         title: 'Account',
         children: [
+          const LinkRow(
+            icon: Icons.translate_rounded,
+            title: 'Language',
+            trailing: LanguageSwitch(),
+          ),
           LinkRow(
             icon: Icons.badge_outlined,
             title: 'CNIC check',
@@ -281,7 +317,6 @@ class ProfileTab extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       body: RefreshIndicator(
         edgeOffset: MediaQuery.paddingOf(context).top,
         onRefresh: () => auth.refreshUser().catchError((_) {}),
@@ -355,7 +390,7 @@ class _Header extends StatelessWidget {
                         strokeCap: StrokeCap.round,
                         color: AppColors.accent,
                         backgroundColor: AppColors.primaryDeep,
-                        semanticsLabel: 'Profile complete',
+                        semanticsLabel: tr('Profile complete'),
                         semanticsValue: '${(_progress * 100).round()}%',
                       ),
                     ),
@@ -395,11 +430,11 @@ class _Header extends StatelessWidget {
                         ),
                         if (user.status == 'VERIFIED') ...[
                           const SizedBox(width: 6),
-                          const Icon(
+                          Icon(
                             Icons.verified,
                             color: AppColors.accent,
                             size: 22,
-                            semanticLabel: 'Verified',
+                            semanticLabel: tr('Verified'),
                           ),
                         ],
                       ],
@@ -413,7 +448,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Edit profile',
+                tooltip: tr('Edit profile'),
                 onPressed: () => openScreen<void>(
                   context,
                   EditProfileScreen.routeName,

@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'city_scene.dart';
 
 /// The app's signature: a small car drives a dashed road to its pin, once.
 /// Decoration only, so screen readers skip it.
@@ -161,14 +162,17 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(32, 72, 32, 24),
+    padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
     child: Column(
       children: [
-        const SizedBox(
-          width: 240,
-          child: RouteDrive(height: 90, carColor: AppColors.secondary),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.all(Radius.circular(28)),
+            boxShadow: AppColors.softShadow,
+          ),
+          child: CityScene(),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         Text(title, textAlign: TextAlign.center, style: AppText.headlineSm),
         const SizedBox(height: 6),
         Text(

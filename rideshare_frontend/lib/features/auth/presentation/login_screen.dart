@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../core/config/api_config.dart';
@@ -10,6 +12,7 @@ import '../../../core/utils/open_screen.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/appear.dart';
 import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/language_switch.dart';
 import '../../../core/widgets/password_field.dart';
 import '../../../core/widgets/route_drive.dart';
 import '../../home/home_screen.dart';
@@ -168,6 +171,8 @@ class _LoginScreenState extends State<LoginScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        const Center(child: LanguageSwitch()),
+                        const SizedBox(height: 14),
                         const Center(child: AppLogo(width: 210)),
                         const SizedBox(height: 8),
                         const RouteDrive(

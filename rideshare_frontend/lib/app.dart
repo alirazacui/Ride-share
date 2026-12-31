@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:material_ui/material_ui.dart';
+import 'core/ui.dart';
+
 import 'package:provider/provider.dart';
 
 import 'core/network/api_client.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/brand_backdrop.dart';
 import 'core/widgets/load_problem.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/auth/auth_controller.dart';
@@ -37,6 +39,7 @@ class _RideShareAppState extends State<RideShareApp> {
   void initState() {
     super.initState();
     _auth.addListener(_onAuthChanged);
+    AppLanguage.locale.addListener(_onLanguage);
     _arrivals = context.read<NotificationsController>().arrivals.listen(
       _showBanner,
     );
@@ -45,8 +48,19 @@ class _RideShareAppState extends State<RideShareApp> {
   @override
   void dispose() {
     _auth.removeListener(_onAuthChanged);
+    AppLanguage.locale.removeListener(_onLanguage);
     _arrivals.cancel();
     super.dispose();
+  }
+
+  /// Every text on the open screens is written again.
+  void _onLanguage() {
+    void again(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(again);
+    }
+
+    (context as Element).visitChildren(again);
   }
 
   void _showBanner(AppNotification notification) {
@@ -122,7 +136,7 @@ class _RideShareAppState extends State<RideShareApp> {
       PageRouteBuilder<void>(
         settings: RouteSettings(name: name),
         transitionDuration: const Duration(milliseconds: 700),
-        pageBuilder: (_, _, _) => page,
+        pageBuilder: (_, _, _) => BrandBackdrop(child: page),
         transitionsBuilder: (_, animation, _, child) => FadeTransition(
           opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
           child: child,
@@ -130,9 +144,13 @@ class _RideShareAppState extends State<RideShareApp> {
       );
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: AppLanguage.locale,
+    builder: (context, locale, _) => MaterialApp(
       title: 'Ride Share',
+      locale: locale,
+      supportedLocales: const [AppLanguage.english, AppLanguage.urdu],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       theme: AppTheme.light,
@@ -141,11 +159,15 @@ class _RideShareAppState extends State<RideShareApp> {
         final api = context.read<ApiClient?>();
         return api == null
             ? child!
-            : OfflineBar(offline: api.offline, child: child!);
+            : OfflineBar(
+                offline: api.offline,
+                onRetry: api.checkConnection,
+                child: child!,
+              );
       },
       home: SplashScreen(onFinished: _afterSplash),
-    );
-  }
+    ),
+  );
 }
 
 /// In a browser Flutter scrolls only with the wheel. Dragging with the mouse

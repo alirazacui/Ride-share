@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 /// Opens the phone's dialler with [number] filled in.

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../ui.dart';
 
 import '../theme/app_colors.dart';
 
@@ -28,7 +29,7 @@ class CodeInput extends StatelessWidget {
   Widget build(BuildContext context) {
     final code = controller.text;
     return Semantics(
-      label: 'Verification code, ${code.length} of $length digits entered',
+      label: tr('Verification code, ${code.length} of $length digits entered'),
       child: Stack(
         children: [
           Row(

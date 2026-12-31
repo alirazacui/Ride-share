@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../../core/ui.dart';
 
 import '../assistant/presentation/support_screen.dart';
 import '../bookings/presentation/booking_screen.dart';

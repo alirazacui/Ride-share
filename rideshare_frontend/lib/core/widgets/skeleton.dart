@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 import '../theme/app_colors.dart';
 
@@ -49,7 +49,7 @@ class _SkeletonListState extends State<SkeletonList>
       ),
     );
     return Semantics(
-      label: 'Loading',
+      label: tr('Loading'),
       child: AnimatedBuilder(
         animation: _controller,
         builder: (_, child) => ShaderMask(
@@ -77,6 +77,7 @@ class _SkeletonListState extends State<SkeletonList>
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
+              boxShadow: AppColors.softShadow,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,

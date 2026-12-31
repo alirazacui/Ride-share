@@ -3,7 +3,7 @@ from django.db import transaction
 from notifications.models import Notification
 from notifications.services import notify
 
-from . import answers, brain
+from . import answers, brain, ride_request
 from .models import Question, Ticket, TicketMessage
 
 
@@ -11,7 +11,10 @@ def ask(user, text):
     topic, confidence, maybe = brain.understand(text)
     question = Question.objects.create(user=user, text=text, topic=topic,
                                        confidence=round(confidence, 3))
-    return {'id': question.id, 'topic': topic, **answers.answer(user, topic, maybe)}
+    result = {'id': question.id, 'topic': topic, **answers.answer(user, topic, maybe)}
+    if result['screen'] == answers.CREATE:
+        result['ride'] = ride_request.read(text)
+    return result
 
 
 @transaction.atomic

@@ -1,9 +1,12 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
+
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/brand_bar.dart';
+import '../../../core/widgets/intro_card.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/photo_picker.dart';
 import '../../../core/widgets/error_banner.dart';
@@ -102,18 +105,27 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
   Widget build(BuildContext context) {
     final hasQr = _qr != null || _qrUrl != null;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Payment details', style: AppText.headlineSm),
+      appBar: BrandBar(
+        title: 'Payment details',
+        subtitle: 'How passengers pay you',
       ),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            Text(
-              'Optional. When you drive, a passenger sees this after their ride '
-              'and pays you directly. Without it, they pay you in cash.',
-              style: AppText.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
+            const IntroCard(
+              icon: Icons.account_balance_wallet_rounded,
+              around: [
+                Icons.qr_code_2_rounded,
+                Icons.payments_rounded,
+                Icons.check_rounded,
+              ],
+              title: 'Get paid without cash',
+              text:
+                  'Optional. When you drive, a passenger sees this after their '
+                  'ride and pays you directly. Without it, they pay you in '
+                  'cash.',
             ),
             const SizedBox(height: 20),
             TextFormField(
@@ -123,6 +135,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
               maxLength: 100,
               decoration: const InputDecoration(
                 labelText: 'Bank or wallet',
+                prefixIcon: Icon(Icons.account_balance_outlined),
                 hintText: 'Meezan Bank',
                 counterText: '',
               ),
@@ -150,6 +163,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
               maxLength: 100,
               decoration: const InputDecoration(
                 labelText: 'Name on the account',
+                prefixIcon: Icon(Icons.person_outline),
                 counterText: '',
               ),
             ),
@@ -163,6 +177,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
               maxLength: 34,
               decoration: const InputDecoration(
                 labelText: 'Account number or IBAN',
+                prefixIcon: Icon(Icons.tag_rounded),
                 counterText: '',
               ),
               validator: (value) {

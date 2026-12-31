@@ -280,6 +280,10 @@ RIDESHARE = {
 
     # Search & booking
     'SEARCH_RADIUS_KM': 3,        # how close a stop must be to the searched point
+    'SAVED_ROUTE_KM': 1.5,        # a ride this close to both ends of a saved route fits it
+    'SAVED_ROUTE_MINUTES': 60,    # and leaves this close to its time
+    'MAX_SAVED': 10,              # saved routes, and safe places, per person
+    'SAFE_PLACE_KM': 0.3,         # this close to a safe place counts as arrived
     'NEARBY_KM': 100,             # rides shown around the user's position
     'BOOKING_REQUEST_TIMEOUT_MINUTES': 30,  # each side must reply within this time
     'BOOKING_MAX_OFF_ROUTE_KM': 0.5,        # pickup/drop-off must be this close to the route

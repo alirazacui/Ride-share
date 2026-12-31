@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+
+import '../../../core/ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -77,7 +78,7 @@ class QrPicture extends StatelessWidget {
       child: Image.network(
         url,
         fit: BoxFit.contain,
-        semanticLabel: 'Payment QR code',
+        semanticLabel: tr('Payment QR code'),
         errorBuilder: (_, _, _) => const Center(
           child: Text(
             'The QR picture did not load.',

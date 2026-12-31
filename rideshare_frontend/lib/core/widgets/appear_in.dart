@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import '../ui.dart';
 
 /// Fades and lifts its child into place once, when it is first shown.
 /// Give list items their [index] so they follow each other.

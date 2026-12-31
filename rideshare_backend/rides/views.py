@@ -14,14 +14,15 @@ from accounts.permissions import IsVerifiedDriver
 from accounts.models import User
 from bookings import services as booking_services
 
-from . import recommendations, services, sharing, tracking
+from . import recommendations, saved, services, sharing, tracking
 from .filters import MyRideFilter
-from .models import Trip, TripShare
+from .models import SafePlace, SavedRoute, Trip, TripShare
 from .permissions import IsTravelling, IsTripDriver
 from .serializers import (
     RecommendedTripSerializer,
     CancelTripSerializer, FareEstimateSerializer, LiveLocationSerializer, MyTripSerializer,
-    RideSearchSerializer, RouteDetailSerializer, TripDetailSerializer, TripSerializer, TripWriteSerializer,
+    RideSearchSerializer, RouteDetailSerializer, SafePlaceSerializer, SavedRouteSerializer,
+    TripDetailSerializer, TripSerializer, TripWriteSerializer,
 )
 
 
@@ -99,6 +100,12 @@ class MyRideViewSet(mixins.ListModelMixin,
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(serializer.to_representation(serializer.validated_data))
+
+    @extend_schema(responses={200: dict})
+    @action(detail=False, methods=['get'])
+    def analytics(self, request):
+        """Rides, passengers, distance, weekdays and the routes this driver drove."""
+        return Response(saved.driver_analytics(request.user))
 
     @extend_schema(responses={200: TripDetailSerializer})
     @action(detail=True, methods=['post'])
@@ -244,6 +251,46 @@ class BrowseRideViewSet(mixins.ListModelMixin,
                    'reasons': {trip.id: why for trip, _, why in picked}}
         serializer = RecommendedTripSerializer([p[0] for p in picked], many=True, context=context)
         return Response({'personal': personal, 'results': serializer.data})
+
+
+class _OwnViewSet(mixins.ListModelMixin,
+                  mixins.CreateModelMixin,
+                  mixins.UpdateModelMixin,
+                  mixins.DestroyModelMixin,
+                  viewsets.GenericViewSet):
+    """A short list that belongs to the logged-in user."""
+
+    permission_classes = (IsAuthenticated,)
+    filter_backends = ()
+    pagination_class = None  # at most MAX_SAVED
+
+    def get_queryset(self):
+        return self.queryset.model.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        most = services.CONF['MAX_SAVED']
+        if self.get_queryset().count() >= most:
+            raise ValidationError({'detail': f'You can save up to {most}. Delete one first.',
+                                   'code': 'too_many'})
+        serializer.save(user=self.request.user)
+
+    def list(self, request, *args, **kwargs):
+        serializer = self.get_serializer(self.get_queryset(), many=True)
+        return Response({'results': serializer.data})  # the same shape as the long lists
+
+
+class SavedRouteViewSet(_OwnViewSet):
+    """Journeys the user makes often. A new ride along one of them is notified."""
+
+    queryset = SavedRoute.objects.none()
+    serializer_class = SavedRouteSerializer
+
+
+class SafePlaceViewSet(_OwnViewSet):
+    """Places where the emergency contact is told "arrived safely"."""
+
+    queryset = SafePlace.objects.none()
+    serializer_class = SafePlaceSerializer
 
 
 class LiveRideViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
