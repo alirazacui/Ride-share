@@ -20,13 +20,14 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Exists, ExpressionWrapper, FloatField, OuterRef, Value
+from django.db.models import Exists, ExpressionWrapper, FloatField, OuterRef, Q, Value
 from django.db.models.functions import Cast
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from accounts.models import User
 from common.geo import haversine_km, path_length_km
+from common.test_people import finish_rides
 from notifications.models import Notification
 from notifications.services import notify
 
@@ -216,6 +217,12 @@ def with_stop_near(trips, latitude, longitude, km, boarding=True):
     return trips.filter(Exists(stops))
 
 
+def with_stop_named(trips, text):
+    """Rides with this text in the name or address of a stop, decided by the database."""
+    return trips.filter(Exists(RouteStop.objects.filter(route=OuterRef('route')).filter(
+        Q(name__icontains=text) | Q(address__icontains=text))))
+
+
 def _range(middle, half):
     return tuple(Decimal(str(round(v, 6))) for v in (middle - half, middle + half))
 
@@ -311,6 +318,7 @@ def complete_trip(trip, sure=True):
 def close_missed_trips():
     """A ride nobody started would stay "upcoming" for ever and keep people waiting."""
     late = timezone.now() - timedelta(hours=CONF['LIVE_MAX_DELAY_HOURS'])
+    finish_rides(before=late)
     for trip in Trip.objects.filter(status=Trip.Status.SCHEDULED, departure_time__lt=late):
         from bookings import pauses
         hours = pauses.driver_hours(trip)  # people were waiting for this driver

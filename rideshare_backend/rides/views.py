@@ -204,6 +204,9 @@ class BrowseRideViewSet(mixins.ListModelMixin,
                 qs = services.with_stop_near(qs, *from_point, radius)
             if to_point:
                 qs = services.with_stop_near(qs, *to_point, radius, boarding=False)
+            for text in ('from_q', 'to_q'):
+                if p.get(text):
+                    qs = services.with_stop_named(qs, p[text])
             trips = qs  # the order of the stops still has to be checked below
         else:
             trips = self.paginate_queryset(qs)  # only this page is loaded

@@ -33,8 +33,12 @@ def in_background(task, *args):
 
 
 def send_now(subject, message, recipients, html=''):
+    # Test people (common.test_people): the mail server would only bounce these.
+    recipients = [r for r in recipients if not r.lower().endswith('.invalid')]
+    if not recipients:
+        return 0
     email = EmailMultiAlternatives(subject, message, settings.DEFAULT_FROM_EMAIL,
-                                   list(recipients))
+                                   recipients)
     if html:
         email.attach_alternative(html, 'text/html')
         if 'cid:logo' in html:  # travels with the email, so it needs no public server

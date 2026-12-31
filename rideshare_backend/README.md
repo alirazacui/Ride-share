@@ -49,3 +49,18 @@ Errors from business rules look like `{"detail": "...", "code": "..."}`.
 
 Business rules (fare rates, OTP expiry, search radius, booking timeout…) are in
 `RIDESHARE` in `rideshare/settings.py`.
+
+## Test rides (speed test)
+
+`scripts/add_rides.sh` asks for a start, an end and the number of rides, and adds them to the
+current database, driven and booked by verified test people (`person1@test.rideshare.invalid` …).
+It also asks for the kind (inside cities, from city to city with stops on the way, or both) and
+the cities. More cities, places and roads: `CITIES`, `TOWNS` and `ROADS` in `add_test_rides.py`.
+Run it as often as you like; the same people are used again. `scripts/add_rides.sh --clear`
+removes all test people and their rides. Remove them before the server goes online: they all
+share the demo password.
+
+Measured on the laptop on 31 Dec 2026 with 1,011 people and 10,014 rides, inside the server
+(without Wi-Fi), middle of 6 tries: ride list 109 ms, rides near Multan 147 ms, search by place
+name 147 ms (about 4,000 ms before the search moved into the database), "Rides for you" 443 ms,
+admin panel pages 28 to 303 ms.
