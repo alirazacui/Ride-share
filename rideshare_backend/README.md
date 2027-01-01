@@ -56,6 +56,8 @@ Business rules (fare rates, OTP expiry, search radius, booking timeout…) are i
 current database, driven and booked by verified test people (`person1@test.rideshare.invalid` …).
 It also asks for the kind (inside cities, from city to city with stops on the way, or both) and
 the cities. More cities, places and roads: `CITIES`, `TOWNS` and `ROADS` in `add_test_rides.py`.
+The lines follow real roads (OSRM, © OpenStreetMap contributors), saved in `rides/test_roads.json.gz`;
+a new pair of places is looked up once and needs internet.
 Run it as often as you like; the same people are used again. `scripts/add_rides.sh --clear`
 removes all test people and their rides. Remove them before the server goes online: they all
 share the demo password.

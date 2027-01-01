@@ -2,15 +2,12 @@ import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import '../../core/ui.dart';
 
 import 'package:provider/provider.dart';
 
 import '../../core/widgets/appear_in.dart';
-import '../../core/widgets/section_card.dart';
-import '../assistant/presentation/assistant_screen.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -54,18 +51,6 @@ class _ExploreTabState extends State<ExploreTab> {
 
   /// A route search decides by itself where the rides are.
   LatLng? get _near => _everywhere || _query.hasRoute ? null : _here;
-
-  /// The floating bar makes room while the user scrolls down.
-  bool _barHidden = false;
-
-  bool _onScroll(UserScrollNotification n) {
-    if (n.metrics.axis == Axis.vertical &&
-        n.direction != ScrollDirection.idle) {
-      final hide = n.direction == ScrollDirection.reverse;
-      if (hide != _barHidden) setState(() => _barHidden = hide);
-    }
-    return false;
-  }
 
   int? _upcomingCount; // for the greeting card (unfiltered)
   int _page = 1;
@@ -264,125 +249,85 @@ class _ExploreTabState extends State<ExploreTab> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: HomeHeader(user: user, onAvatarTap: widget.onOpenProfile),
-      body: Stack(
-        children: [
-          NotificationListener<ScrollNotification>(
-            onNotification: (n) {
-              if (_showAll && n.metrics.extentAfter < 600) _loadMore();
-              return false;
-            },
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              edgeOffset: MediaQuery.paddingOf(context).top + 64,
-              child: NotificationListener<UserScrollNotification>(
-                onNotification: _onScroll,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: MediaQuery.paddingOf(context).top + 64 + 4,
-                      ),
-                    ),
-                    _padded(
-                      GreetingCard(
-                        firstName: user?.firstName ?? '',
-                        onOpenProfile: widget.onOpenProfile,
-                        activeRides: _upcomingCount,
-                      ),
-                    ),
-                    _padded(const ProfileStatusBanner(), top: 16),
-                    _padded(
-                      SearchCard(
-                        query: _query,
-                        locating: _locating,
-                        onSearch: _search,
-                        onUseMyLocation: _useMyLocation,
-                      ),
-                      top: 16,
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: PreferenceChips(
-                          query: _query,
-                          userGender: user?.gender,
-                          onChanged: _search,
-                        ),
-                      ),
-                    ),
-                    if (!_filtered && (_forYou?.rides.isNotEmpty ?? false))
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 20, bottom: 4),
-                          child: RidesForYou(
-                            data: _forYou!,
-                            onOpen: _openDetails,
-                          ),
-                        ),
-                      ),
-                    _padded(
-                      RidesSectionHeader(
-                        title: title,
-                        subtitle: subtitle,
-                        count: _loading ? null : _total,
-                        onClear: _filtered
-                            ? () => _search(const RideQuery())
-                            : null,
-                      ),
-                      top: 16,
-                    ),
-                    if (_here != null && !_query.hasRoute)
-                      _padded(
-                        Row(
-                          children: [
-                            _areaChip('Near me', !_everywhere),
-                            const SizedBox(width: 8),
-                            _areaChip('All Pakistan', _everywhere),
-                          ],
-                        ),
-                        top: 8,
-                      ),
-                    ..._rideSlivers(visible),
-                    if (!_loading && _rides.isNotEmpty) ...[
-                      _padded(MapPreviewCard(rides: _rides), top: 16),
-                    ],
-                    _padded(
-                      SectionCard(
-                        children: [
-                          LinkRow(
-                            icon: Icons.forum_outlined,
-                            title: 'Ask RideShare',
-                            subtitle: const Text(
-                              'Questions in English or Urdu',
-                            ),
-                            onTap: () => openAssistant(context),
-                          ),
-                        ],
-                      ),
-                      top: 16,
-                    ),
-                    _padded(const SafetyPromiseCard(), top: 16),
-                    const SliverToBoxAdapter(child: SizedBox(height: 96)),
-                  ],
+      body: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (_showAll && n.metrics.extentAfter < 600) _loadMore();
+          return false;
+        },
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          edgeOffset: MediaQuery.paddingOf(context).top + 64,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: MediaQuery.paddingOf(context).top + 64 + 4,
                 ),
               ),
-            ),
+              _padded(
+                GreetingCard(
+                  firstName: user?.firstName ?? '',
+                  onOpenProfile: widget.onOpenProfile,
+                  activeRides: _upcomingCount,
+                ),
+              ),
+              _padded(const ProfileStatusBanner(), top: 16),
+              _padded(
+                SearchCard(
+                  query: _query,
+                  locating: _locating,
+                  onSearch: _search,
+                  onUseMyLocation: _useMyLocation,
+                ),
+                top: 16,
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: PreferenceChips(
+                    query: _query,
+                    userGender: user?.gender,
+                    onChanged: _search,
+                  ),
+                ),
+              ),
+              if (!_filtered && (_forYou?.rides.isNotEmpty ?? false))
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 20, bottom: 4),
+                    child: RidesForYou(data: _forYou!, onOpen: _openDetails),
+                  ),
+                ),
+              _padded(
+                RidesSectionHeader(
+                  title: title,
+                  subtitle: subtitle,
+                  count: _loading ? null : _total,
+                  onClear: _filtered ? () => _search(const RideQuery()) : null,
+                ),
+                top: 16,
+              ),
+              if (_here != null && !_query.hasRoute)
+                _padded(
+                  Row(
+                    children: [
+                      _areaChip('Near me', !_everywhere),
+                      const SizedBox(width: 8),
+                      _areaChip('All Pakistan', _everywhere),
+                    ],
+                  ),
+                  top: 8,
+                ),
+              ..._rideSlivers(visible),
+              if (!_loading && _rides.isNotEmpty) ...[
+                _padded(MapPreviewCard(rides: _rides), top: 16),
+              ],
+              _padded(const SafetyPromiseCard(), top: 16),
+              const SliverToBoxAdapter(child: SizedBox(height: 28)),
+            ],
           ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 12,
-            child: AnimatedSlide(
-              offset: Offset(0, _barHidden ? 1.6 : 0),
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              child: OfferRideBar(onOffer: () => openOfferRide(context)),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

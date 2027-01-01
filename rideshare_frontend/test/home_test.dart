@@ -9,7 +9,10 @@ import 'package:rideshare_frontend/core/utils/location_service.dart';
 import 'package:rideshare_frontend/features/auth/auth_controller.dart';
 import 'package:rideshare_frontend/features/auth/data/app_user.dart';
 import 'package:rideshare_frontend/features/auth/data/auth_repository.dart';
+import 'package:rideshare_frontend/features/assistant/data/assistant_repository.dart';
+import 'package:rideshare_frontend/features/assistant/presentation/assistant_screen.dart';
 import 'package:rideshare_frontend/features/home/home_screen.dart';
+import 'package:rideshare_frontend/features/rides/presentation/my_rides_tab.dart';
 import 'package:rideshare_frontend/features/home/widgets/home_sections.dart';
 import 'package:rideshare_frontend/features/home/widgets/ride_card.dart';
 import 'package:rideshare_frontend/features/rides/presentation/ride_detail_screen.dart';
@@ -30,6 +33,10 @@ class _Auth extends AuthRepository {
     required String password,
     bool keepSignedIn = true,
   }) async => AppUser.fromJson(json);
+}
+
+class _NoAnswers extends AssistantRepository {
+  _NoAnswers() : super(ApiClient(TokenStorage()));
 }
 
 Future<FakeRidesRepository> pumpHome(
@@ -63,6 +70,7 @@ Future<FakeRidesRepository> pumpHome(
         if (location != null) Provider<LocationService>.value(value: location),
         Provider<VehiclesRepository>.value(value: FakeVehiclesRepository()),
         Provider<BookingsRepository>.value(value: FakeBookingsRepository()),
+        Provider<AssistantRepository>.value(value: _NoAnswers()),
         ChangeNotifierProvider(
           create: (_) => NotificationsController(FakeNotificationsRepository()),
         ),
@@ -188,5 +196,20 @@ void main() {
     await settle(tester);
     expect(find.text('Become a driver'), findsOneWidget);
     expect(find.text('Add driving license'), findsOneWidget);
+  });
+
+  testWidgets('the robot in the bar opens the assistant, and comes back', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    expect(find.text('Driving alone to work?'), findsNothing);
+    await tester.tap(find.text('Assistant'));
+    await settle(tester);
+    expect(find.byType(AssistantScreen), findsOneWidget);
+    // The answer of the assistant can open another tab of the home screen.
+    Navigator.of(tester.element(find.byType(AssistantScreen))).pop('rides');
+    await settle(tester);
+    expect(find.byType(AssistantScreen), findsNothing);
+    expect(tester.widget<MyRidesTab>(find.byType(MyRidesTab)).active, isTrue);
   });
 }

@@ -237,6 +237,8 @@ def open_trips(user):
              .exclude(driver__blocks_made__blocked=user)
              .exclude(driver__blocks_received__blocker=user)
              .select_related('driver', 'vehicle', 'route')
+             # Lists never draw the road line; the page of one ride still loads it.
+             .defer('route__geometry')
              .prefetch_related('route__stops'))
     # Respect driver-imposed gender rules: hide rides the user can never join.
     if user.gender == User.Gender.MALE:

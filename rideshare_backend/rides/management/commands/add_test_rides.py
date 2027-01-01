@@ -28,6 +28,7 @@ from common.geo import haversine_km
 from common.test_people import DOMAIN
 from rides import services
 from rides.models import Route, RouteStop, Trip
+from rides.test_roads import Roads
 from vehicles.models import Vehicle
 
 from .seed_demo_rides import COLORS, DEMO_PASSWORD, avatar, placeholder
@@ -127,6 +128,8 @@ ROADS = (
     ('Lahore', 'Gujranwala', 'Gujrat', 'Jhelum', 'Islamabad'),
     ('Karachi', 'Nooriabad', 'Hyderabad'),
 )
+# Left out of long journeys.
+SMALL_TOWNS = {'Qadirpur Ran', 'Kacha Khuh', 'Iqbal Nagar', 'Renala Khurd', 'Phool Nagar'}
 BETWEEN_CITIES = .35  # share of the rides, when both kinds are wanted
 ROAD_KMH = 65
 # How many rides leave in each hour of the day, compared with each other.
@@ -196,6 +199,10 @@ def _stop(name, point):
     return {'name': name, 'latitude': point[0], 'longitude': point[1]}
 
 
+def _points(stops):
+    return [(s['latitude'], s['longitude']) for s in stops]
+
+
 class Command(BaseCommand):
     help = 'Adds test rides between two dates, by verified test drivers and passengers.'
 
@@ -240,7 +247,7 @@ class Command(BaseCommand):
             f'{max(drivers - there, 0)} new test drivers.')
         self.go_ahead()
 
-        self.rng = random.Random()
+        self.rng, self.roads = random.Random(), Roads(say=self.stdout.write)
         with transaction.atomic():
             self.add_people(there, drivers)
             made, booked = self.add_rides(start, end, rides, between, where)
@@ -368,8 +375,9 @@ class Command(BaseCommand):
         part = list(road[min(home, other):max(home, other) + 1])
         if rng.random() < .5:
             part.reverse()
-        while len(part) > 7:  # not every small town
-            part.pop(rng.randrange(1, len(part) - 1))
+        if len(part) > 7:
+            part = [n for i, n in enumerate(part)
+                    if i in (0, len(part) - 1) or n not in SMALL_TOWNS]
         stops = []
         for name in part:
             if name in CITIES:
@@ -414,27 +422,30 @@ class Command(BaseCommand):
             raise CommandError('The time is too short for a ride.')
         weights = [BUSY[timezone.localtime(s).hour] for s in slots]
 
-        plans, tries = [], 0  # (driver, time, stops, km, distances, minutes)
+        plans, tries = [], 0  # (driver, time, stops, km, distances, minutes, line)
         while len(plans) < wanted and tries < wanted * 5:
+            drafts = []
             for at in rng.choices(slots, weights, k=wanted - len(plans)):
+                driver, far = rng.choice(drivers), rng.random() < between
+                drafts.append((at, driver, far, self.stops(driver.address, far)))
+            self.roads.learn([_points(stops) for *_, stops in drafts])
+            for at, driver, far, stops in drafts:
                 tries += 1
-                driver = rng.choice(drivers)
-                far = rng.random() < between
-                stops = self.stops(driver.address, far)
-                km, distances = services.route_metrics(stops)
+                line = self.roads.line(_points(stops))
+                km, distances = services.route_metrics(stops, line)
                 minutes = (max(1, round(km / ROAD_KMH * 60)) if far
                            else services.estimated_duration(km))
                 if calendar.add(driver.pk, at, minutes):
-                    plans.append((driver, at, stops, km, distances, minutes))
+                    plans.append((driver, at, stops, km, distances, minutes, line))
 
         routes = Route.objects.bulk_create([Route(
             name=f'{stops[0]["name"]} → {stops[-1]["name"]}', created_by=driver,
-            total_distance_km=Decimal(str(km)), estimated_duration_minutes=minutes)
-            for driver, _, stops, km, _, minutes in plans], batch_size=1000)
+            total_distance_km=Decimal(str(km)), estimated_duration_minutes=minutes, geometry=line)
+            for driver, _, stops, km, _, minutes, line in plans], batch_size=1000)
         rows = RouteStop.objects.bulk_create([RouteStop(
             route=route, order=i, name=stop['name'], latitude=stop['latitude'],
             longitude=stop['longitude'], distance_from_start_km=Decimal(str(distances[i])))
-            for route, (_, _, stops, _, distances, _) in zip(routes, plans)
+            for route, (_, _, stops, _, distances, *_) in zip(routes, plans)
             for i, stop in enumerate(stops)], batch_size=1000)
         ends = defaultdict(list)
         for row in rows:
@@ -442,7 +453,7 @@ class Command(BaseCommand):
         self.stdout.write(f'{len(plans)} routes added')
 
         trips, riders = [], []
-        for route, (driver, at, _, km, _, minutes) in zip(routes, plans):
+        for route, (driver, at, _, km, _, minutes, _) in zip(routes, plans):
             car = cars[driver.pk]
             fare = services.suggested_fare(km, car)
             rule = 'ANY'

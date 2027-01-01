@@ -266,11 +266,13 @@ def in_reach(taste, path):
     return not places or any(project_on_path(*p, path)[0] <= REACH_KM for p in places)
 
 
-def candidates(open_trips, taste):
+def candidates(open_trips, taste, here=None, near_km=0):
     """
     The rides worth scoring. With thousands of open rides the soonest ones are mostly
     somewhere else, so rides that start near the places of this user come first.
+    With `here`, only rides within `near_km` of it.
     """
+    around = services.with_stop_near(open_trips, *here, near_km) if here else open_trips
     found = {}
     starts = sorted((j for j in taste.journeys if j.get('from')), key=lambda j: -j['weight'])
     tried = []
@@ -278,10 +280,15 @@ def candidates(open_trips, taste):
         point = journey['from']
         if len(tried) == 3 or any(haversine_km(*point, *t) < 2 for t in tried):
             continue
+        away = haversine_km(*point, *here) if here else 0
+        if here and away > near_km + 4:
+            continue  # nothing there is near the phone
         tried.append(point)
-        for trip in services.with_stop_near(open_trips, *point, 4)[:MAX_CANDIDATES // 4]:
+        # Well inside the circle, its slow check is not needed a second time.
+        nearby = open_trips if away <= near_km - 4 else around
+        for trip in services.with_stop_near(nearby, *point, 4)[:MAX_CANDIDATES // 4]:
             found[trip.pk] = trip
-    for trip in open_trips[:MAX_CANDIDATES - len(found)]:
+    for trip in around[:MAX_CANDIDATES - len(found)]:
         found.setdefault(trip.pk, trip)
     return list(found.values())
 
@@ -295,14 +302,12 @@ def recommend(user, trips, limit=5, here=None, near_km=CONF['NEARBY_KM']):
     taste = taste_of(user, here=here) if user.personal_recommendations else Taste(here=here)
     weights = [model()['weights'][name] for name in FEATURES]
     now = timezone.now()
-    if here:
-        trips = services.with_stop_near(trips, *here, near_km)
     open_trips = (trips.filter(available_seats__gte=1,
                                departure_time__lt=now + timedelta(days=DAYS_AHEAD))
                   .exclude(bookings__in=user.bookings.filter(
                       status__in=services.active_booking_statuses()))
                   .order_by('departure_time'))
-    open_trips = candidates(open_trips, taste)
+    open_trips = candidates(open_trips, taste, here, near_km)
     reliable = reliability({trip.driver_id for trip in open_trips}, now)
     scored = []
     for trip in open_trips:

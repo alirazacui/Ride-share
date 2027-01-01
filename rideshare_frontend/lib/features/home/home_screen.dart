@@ -2,12 +2,14 @@ import '../../core/ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/robot_face.dart';
+import '../assistant/presentation/assistant_screen.dart';
 import '../profile/presentation/profile_tab.dart';
 import '../rides/presentation/my_rides_tab.dart';
 import '../rides/presentation/ride_gates.dart';
 import 'explore_tab.dart';
 
-/// Main screen after login: Explore (rides), Offer, My Rides, Profile.
+/// Main screen after login: Explore (rides), Offer, the assistant, My Rides, Profile.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -24,18 +26,17 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0; // 0 Explore, 1 My Rides, 2 Profile
 
-  void _onNav(int item) {
-    // Item 1 ("Offer") is an action, not a page.
-    if (item == 1) {
+  void _onNav(_Item item) {
+    if (item == _Item.offer) {
       openOfferRide(context);
-      return;
+    } else {
+      setState(() => _tab = _pages.indexOf(item));
     }
-    setState(() => _tab = item == 0 ? 0 : item - 1);
   }
 
-  void _show(int tab) => setState(() => _tab = tab);
+  static const _pages = [_Item.explore, _Item.myRides, _Item.profile];
 
-  int get _selectedItem => _tab == 0 ? 0 : _tab + 1;
+  void _show(int tab) => setState(() => _tab = tab);
 
   @override
   Widget build(BuildContext context) {
@@ -54,25 +55,32 @@ class _HomeScreenState extends State<HomeScreen> {
           _TabPage(active: _tab == 2, child: const ProfileTab()),
         ],
       ),
-      bottomNavigationBar: _BottomNav(selected: _selectedItem, onTap: _onNav),
+      bottomNavigationBar: _BottomNav(selected: _pages[_tab], onTap: _onNav),
     );
   }
 }
 
-/// Floating bar. The mint pill glides to the chosen tab; "Offer" is an action,
-/// so it is a button of its own.
+/// "Offer" and the assistant are actions; the others are pages.
+enum _Item {
+  explore(Icons.travel_explore, 'Explore'),
+  offer(Icons.add_rounded, 'Offer'),
+  assistant(Icons.smart_toy_rounded, 'Assistant'),
+  myRides(Icons.commute_rounded, 'My Rides'),
+  profile(Icons.person_rounded, 'Profile');
+
+  const _Item(this.icon, this.label);
+
+  final IconData icon;
+  final String label;
+}
+
+/// Floating bar. The mint pill glides to the chosen tab, and the robot in the
+/// middle looks over the edge.
 class _BottomNav extends StatelessWidget {
   const _BottomNav({required this.selected, required this.onTap});
 
-  final int selected;
-  final ValueChanged<int> onTap;
-
-  static const _items = [
-    (Icons.travel_explore, 'Explore'),
-    (Icons.add_rounded, 'Offer'),
-    (Icons.commute_rounded, 'My Rides'),
-    (Icons.person_rounded, 'Profile'),
-  ];
+  final _Item selected;
+  final ValueChanged<_Item> onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +107,7 @@ class _BottomNav extends StatelessWidget {
           ],
         ),
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             AnimatedAlign(
               duration: still
@@ -106,11 +115,11 @@ class _BottomNav extends StatelessWidget {
                   : const Duration(milliseconds: 380),
               curve: Curves.easeOutBack,
               alignment: AlignmentDirectional(
-                -1 + 2 * selected / (_items.length - 1),
+                -1 + 2 * selected.index / (_Item.values.length - 1),
                 0,
               ),
               child: FractionallySizedBox(
-                widthFactor: 1 / _items.length,
+                widthFactor: 1 / _Item.values.length,
                 child: Container(
                   height: 54,
                   margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -123,15 +132,17 @@ class _BottomNav extends StatelessWidget {
             ),
             Row(
               children: [
-                for (final (i, (icon, label)) in _items.indexed)
+                for (final item in _Item.values)
                   Expanded(
-                    child: _NavItem(
-                      icon: icon,
-                      label: label,
-                      selected: i == selected,
-                      action: i == 1,
-                      onTap: () => onTap(i),
-                    ),
+                    child: item == _Item.assistant
+                        ? _RobotItem(greeting: selected.index)
+                        : _NavItem(
+                            icon: item.icon,
+                            label: item.label,
+                            selected: item == selected,
+                            action: item == _Item.offer,
+                            onTap: () => onTap(item),
+                          ),
                   ),
               ],
             ),
@@ -140,6 +151,62 @@ class _BottomNav extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Opens the chatbot. The robot says hello whenever another tab is opened.
+class _RobotItem extends StatelessWidget {
+  const _RobotItem({required this.greeting});
+
+  final int greeting;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      // This context is inside HomeScreen, which openAssistant needs.
+      onTap: () => openAssistant(context),
+      child: SizedBox(
+        height: 68,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: -16,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x40004337),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: RobotFace(size: 52, greeting: greeting),
+              ),
+            ),
+            Positioned(
+              bottom: 12,
+              child: Text(
+                _Item.assistant.label,
+                maxLines: 1,
+                style: AppText.labelSm.copyWith(
+                  color: AppColors.onBrandSoft,
+                  letterSpacing: 0,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _NavItem extends StatelessWidget {

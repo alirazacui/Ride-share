@@ -1,6 +1,7 @@
 import tempfile
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.core import mail
@@ -10,6 +11,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from bookings.models import Booking
+from common.geo import haversine_km
 from common.test_people import DOMAIN
 from common.testing import client_for, make_user, make_vehicle
 from notifications.mail import send_now
@@ -23,6 +25,12 @@ from .services import close_missed_trips
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class AddTestRidesTests(TestCase):
     def setUp(self):
+        # Tests use the saved roads and never the internet.
+        ask = patch('rides.test_roads.Roads._ask', side_effect=OSError('no internet in tests'))
+        pause = patch('rides.test_roads.time.sleep')
+        for each in (ask, pause):
+            each.start()
+            self.addCleanup(each.stop)
         self.real = make_user('real@x.pk')
         make_vehicle(self.real)
         day = timezone.localtime() + timedelta(days=2)
@@ -92,6 +100,22 @@ class AddTestRidesTests(TestCase):
         for booking in Booking.objects.select_related('trip'):
             self.assertGreater(booking.dropoff_km, booking.pickup_km)
             self.assertLessEqual(booking.total_fare, booking.trip.fare_per_seat)
+
+    def test_lines_follow_saved_roads_and_are_straight_without(self):
+        self.add(cities='Vehari', kind='1')
+        bends = [len(r.geometry) for r in Route.objects.all()]
+        self.assertGreater(max(bends), 5)
+        for trip in Trip.objects.select_related('route').prefetch_related('route__stops'):
+            if trip.route.geometry:
+                line = trip.route.geometry
+                for stop, end in zip((trip.route.stops.first(), trip.route.stops.last()),
+                                     (line[0], line[-1])):
+                    self.assertLess(haversine_km(stop.latitude, stop.longitude, *end), .5)
+        with patch('rides.test_roads.FILE', Path('/nowhere/roads.gz')):
+            Trip.objects.all().delete()
+            Route.objects.all().delete()
+            self.assertIn('straight', self.add(cities='Vehari', kind='1'))
+        self.assertEqual({len(r.geometry) for r in Route.objects.all()}, {0})
 
     def test_every_road_uses_known_places(self):
         for road in ROADS:

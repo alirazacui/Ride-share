@@ -46,6 +46,7 @@ class MyRideViewSet(mixins.ListModelMixin,
     def get_queryset(self):
         return (Trip.objects.filter(driver=self.request.user)
                 .select_related('driver', 'vehicle', 'route')
+                .defer('route__geometry')
                 .prefetch_related('route__stops')
                 .annotate(pending_count=Count(
                     'bookings', filter=Q(bookings__status='REQUESTED')))
